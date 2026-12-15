@@ -1,0 +1,23 @@
+# SPDX-FileCopyrightText: 2026 Juan Medina
+# SPDX-License-Identifier: MIT
+
+# OS / Temp
+.DS_Store
+Thumbs.db
+desktop.ini
+~*
+*~
+*.tmp
+*.bak
+
+# Tooling / Caches / Build output
+.tools/
+.luarocks/
+coverage/
+dist/
+*.log
+
+# IDE / Editor
+.idea/
+.vs/
+*.user

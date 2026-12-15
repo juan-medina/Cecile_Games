@@ -1,0 +1,59 @@
+## Interface: 120000, 120001, 120005, 120007, 120100, 120105, 120107, 16001
+## Title: Games
+## Author: Cecile
+## Notes: Multi-game mini-game collection with interactive tutorials, shared XP progression, and flight-path auto-open. Type /game or /games to play.
+## Category: Mini Games
+## Version: 1.0.0
+## SavedVariables: GamesDB
+## IconTexture: Interface\AddOns\Games\media\icon
+## AddonCompartmentFunc: Games_OnAddonCompartmentClick
+## AddonCompartmentFuncOnEnter: Games_OnAddonCompartmentEnter
+## AddonCompartmentFuncOnLeave: Games_OnAddonCompartmentLeave
+
+Core\Util.lua
+Core\Pool.lua
+Core\UI.lua
+Core\FX.lua
+Core\Animator.lua
+Core\Sidebar.lua
+Core\Registry.lua
+Core\GameBase.lua
+Core\Minimap.lua
+Core\Shell.lua
+Core\Progression.lua
+Core\Picker.lua
+Core\Modals.lua
+Core\Lifecycle.lua
+Core\Events.lua
+
+Games\Runecraft\Game.lua
+Games\Runecraft\Tutorials.lua
+Games\Runecraft\Board.lua
+Games\Runecraft\Runecraft.lua
+
+Games\Tilecraft\ArtCatalog.lua
+Games\Tilecraft\Game.lua
+Games\Tilecraft\Tutorials.lua
+Games\Tilecraft\Board.lua
+Games\Tilecraft\Tilecraft.lua
+
+Games\Matchcraft\Creatures.lua
+Games\Matchcraft\Game.lua
+Games\Matchcraft\Tutorials.lua
+Games\Matchcraft\Board.lua
+Games\Matchcraft\Matchcraft.lua
+
+Games\Bubblecraft\Game.lua
+Games\Bubblecraft\Tutorials.lua
+Games\Bubblecraft\Board.lua
+Games\Bubblecraft\Bubblecraft.lua
+
+Games\Forgecraft\Game.lua
+Games\Forgecraft\Tutorials.lua
+Games\Forgecraft\Board.lua
+Games\Forgecraft\Forgecraft.lua
+
+Games\Triadcraft\Game.lua
+Games\Triadcraft\Tutorials.lua
+Games\Triadcraft\Board.lua
+Games\Triadcraft\Triadcraft.lua

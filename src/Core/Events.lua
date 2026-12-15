@@ -1,0 +1,123 @@
+-- Games: Blizzard AddOn options launcher, flight-path auto-open, WoW events, and slash commands.
+
+local ADDON, ns = ...
+
+local UI = ns.UI
+local Registry = ns.Registry
+local Addon = ns.Addon
+
+local MakeText = UI.MakeText
+local MakeButton = UI.MakeButton
+
+function Addon:RegisterBlizzardOptions()
+    if self.optionsRegistered then return end
+    self.optionsRegistered = true
+
+    local panel = CreateFrame("Frame")
+    local title = MakeText(panel, 20, UI.COLORS.teal)
+    title:SetPoint("TOPLEFT", 20, -20)
+    title:SetText("Games")
+
+    local desc = MakeText(panel, 12, 0.82, 0.86, 0.92)
+    desc:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -8)
+    desc:SetText("Configure Games settings or open the mini-game collection.")
+
+    local openBtn = MakeButton(panel, 210, 32, "Open Games Settings", function()
+        if Addon:GuardCombat() then return end
+        if SettingsPanel and SettingsPanel:IsShown() and HideUIPanel then
+            HideUIPanel(SettingsPanel)
+        end
+        C_Timer.After(0, function()
+            Addon:ShowSettings()
+        end)
+    end, "primary")
+    openBtn:SetPoint("TOPLEFT", desc, "BOTTOMLEFT", 0, -20)
+
+    if Settings and Settings.RegisterCanvasLayoutCategory and Settings.RegisterAddOnCategory then
+        local category = Settings.RegisterCanvasLayoutCategory(panel, "Games")
+        Settings.RegisterAddOnCategory(category)
+        self.settingsCategory = category
+    elseif InterfaceOptions_AddCategory then
+        panel.name = "Games"
+        InterfaceOptions_AddCategory(panel)
+    end
+end
+
+function Addon:CheckTaxi()
+    local nowOnTaxi = UnitOnTaxi("player") and true or false
+    if nowOnTaxi and not self.onTaxi then
+        self.onTaxi = true
+        if self.db and self.db.flightAutoOpen and not InCombatLockdown() then
+            if self.frame and not self.frame:IsShown() then
+                self.openedByFlight = true
+                self:ShowAndResume()
+            end
+        end
+    elseif not nowOnTaxi and self.onTaxi then
+        self.onTaxi = false
+        if self.openedByFlight and self.frame and self.frame:IsShown() then
+            self.openedByFlight = false
+            self.frame:Hide()
+            self:Print("Landed — your game state has been saved.")
+        else
+            self.openedByFlight = false
+        end
+    end
+end
+
+local events = CreateFrame("Frame")
+events:RegisterEvent("ADDON_LOADED")
+events:RegisterEvent("PLAYER_LOGIN")
+events:RegisterEvent("PLAYER_LOGOUT")
+events:RegisterEvent("PLAYER_REGEN_DISABLED")
+events:RegisterEvent("PLAYER_CONTROL_LOST")
+events:RegisterEvent("PLAYER_CONTROL_GAINED")
+events:RegisterEvent("DISPLAY_SIZE_CHANGED")
+events:RegisterEvent("UI_SCALE_CHANGED")
+
+events:SetScript("OnEvent", function(_, event, arg1)
+    if event == "ADDON_LOADED" and arg1 == ADDON then
+        Addon:InitDB()
+        Addon:CreateUI()
+        Addon:RegisterBlizzardOptions()
+        events:UnregisterEvent("ADDON_LOADED")
+    elseif event == "PLAYER_LOGIN" then
+        ns.Minimap:Create()
+        Addon:Print("Loaded! Type /game or /games to play.")
+        Addon:CheckTaxi()
+    elseif event == "PLAYER_LOGOUT" then
+        if Addon.activeGame and Addon.activeGame.SaveSession then
+            Addon.activeGame:SaveSession()
+        end
+    elseif event == "PLAYER_REGEN_DISABLED" then
+        if Addon.frame and Addon.frame:IsShown() then
+            Addon.frame:Hide()
+            Addon:Print("Hidden while in combat (game state saved).")
+        end
+    elseif event == "PLAYER_CONTROL_LOST" or event == "PLAYER_CONTROL_GAINED" then
+        C_Timer.After(0.5, function() Addon:CheckTaxi() end)
+    elseif event == "DISPLAY_SIZE_CHANGED" or event == "UI_SCALE_CHANGED" then
+        Addon:UpdateLayout()
+    end
+end)
+
+SLASH_GAMES1 = "/game"
+SLASH_GAMES2 = "/games"
+SlashCmdList.GAMES = function(input)
+    local cmd = strtrim(input or ""):lower()
+    if cmd == "" then
+        Addon:Toggle()
+    elseif cmd == "list" or cmd == "hub" or cmd == "games" then
+        Addon:OpenGamePicker()
+    elseif cmd == "tutorial" then
+        Addon:OpenAndStartTutorial()
+    elseif cmd == "settings" then
+        Addon:OpenSettings()
+    elseif cmd == "reset" then
+        Addon:ResetAllProgress()
+    elseif Registry:GetGame(cmd) then
+        Addon:OpenGame(cmd)
+    else
+        Addon:Print("Usage: /game | /games list | /games <game> | /games tutorial | /games settings | /games reset")
+    end
+end

@@ -1,0 +1,430 @@
+-- Forgecraft: WoW-rarity 2048 engine.
+-- Slides and merges Azeroth relics from Rough Stone (2) up to Sulfuras (2048) and beyond.
+
+local _, ns = ...
+
+local STATE = ns.STATE
+local Util = ns.Util
+
+ns.Forgecraft = ns.Forgecraft or {}
+
+local TIERS = {
+    [1]  = { value = 2,    name = "Rough Stone",          rarity = "Poor",      itemID = 2835,  fallback = 135233, border = { 0.62, 0.62, 0.62 }, bg = { 0.14, 0.15, 0.17 } },
+    [2]  = { value = 4,    name = "Copper Ore",           rarity = "Poor",      itemID = 2770,  fallback = 134567, border = { 0.74, 0.60, 0.48 }, bg = { 0.17, 0.15, 0.14 } },
+    [3]  = { value = 8,    name = "Copper Bar",           rarity = "Common",    itemID = 2840,  fallback = 133217, border = { 0.92, 0.92, 0.94 }, bg = { 0.18, 0.19, 0.22 } },
+    [4]  = { value = 16,   name = "Iron Bar",             rarity = "Common",    itemID = 3575,  fallback = 133233, border = { 0.80, 0.88, 0.98 }, bg = { 0.16, 0.19, 0.24 } },
+    [5]  = { value = 32,   name = "Mithril Bar",          rarity = "Uncommon",  itemID = 3860,  fallback = 133221, border = { 0.12, 0.95, 0.12 }, bg = { 0.10, 0.22, 0.12 } },
+    [6]  = { value = 64,   name = "Copper Shortsword",    rarity = "Uncommon",  itemID = 2847,  fallback = 135275, border = { 0.18, 0.92, 0.52 }, bg = { 0.09, 0.22, 0.17 } },
+    [7]  = { value = 128,  name = "Phantom Blade",        rarity = "Rare",      itemID = 7961,  fallback = 135329, border = { 0.08, 0.52, 0.98 }, bg = { 0.09, 0.16, 0.28 } },
+    [8]  = { value = 256,  name = "Elementium Bulwark",   rarity = "Rare",      itemID = 19349, fallback = 134953, border = { 0.24, 0.72, 1.00 }, bg = { 0.09, 0.20, 0.30 } },
+    [9]  = { value = 512,  name = "Arcanite Reaper",      rarity = "Epic",      itemID = 12784, fallback = 132401, border = { 0.68, 0.24, 0.96 }, bg = { 0.20, 0.10, 0.28 } },
+    [10] = { value = 1024, name = "Crown of Destruction", rarity = "Epic",      itemID = 18817, fallback = 132769, border = { 0.84, 0.36, 1.00 }, bg = { 0.24, 0.11, 0.30 } },
+    [11] = { value = 2048, name = "Sulfuras",             rarity = "Legendary", itemID = 17182, fallback = 133067, border = { 1.00, 0.52, 0.04 }, bg = { 0.30, 0.16, 0.05 } },
+    [12] = { value = 4096, name = "Thunderfury",          rarity = "Artifact",  itemID = 19019, fallback = 135350, border = { 0.92, 0.80, 0.48 }, bg = { 0.26, 0.22, 0.12 } },
+    [13] = { value = 8192, name = "Corrupted Ashbringer", rarity = "Mythic",    itemID = 22691, fallback = 135359, border = { 0.16, 0.92, 0.98 }, bg = { 0.07, 0.24, 0.28 } },
+}
+
+local Game = {}
+Game.__index = Game
+ns.Forgecraft.Game = Game
+
+Game.SIZES = { 3, 4, 5 }
+Game.DEFAULT_SIZE = 4
+Game.MIN_SIZE = 3
+Game.MAX_SIZE = 5
+Game.ICON_TEXTURE = 136241 -- Interface\ICONS\Trade_BlackSmithing.blp
+
+local SULFURAS_TIER = 11
+local TIER2_SPAWN_CHANCE = 10 -- 1-in-10 (10%) chance to spawn Copper Ore (4) instead of Rough Stone (2)
+
+function Game.ClampSize(n)
+    return Util.ClampInt(n, Game.DEFAULT_SIZE, Game.MIN_SIZE, Game.MAX_SIZE)
+end
+
+function Game.GetTierValue(tier)
+    local t = Util.ClampInt(tier, 1, 1)
+    if TIERS[t] then
+        return TIERS[t].value
+    end
+    return math.floor(2 ^ t)
+end
+
+function Game.GetTierInfo(tier)
+    local t = Util.ClampInt(tier, 1, 1)
+    if TIERS[t] then
+        return TIERS[t]
+    end
+    local top = TIERS[#TIERS]
+    return setmetatable({ value = math.floor(2 ^ t) }, { __index = top })
+end
+
+function Game.ResolveTierIcon(tier)
+    local info = Game.GetTierInfo(tier)
+    return Util.GetItemIconSafe(info.itemID, info.fallback)
+end
+
+function Game.New(randomFn)
+    local g = setmetatable({}, Game)
+    g.random = randomFn or math.random
+    g.nextTileId = 0
+    g:ResetRun(Game.DEFAULT_SIZE, false, nil)
+    g.state = STATE.IDLE
+    return g
+end
+
+function Game:ResetRun(size, isTutorial, tutorialStep)
+    self.isTutorial = isTutorial and true or false
+    self.tutorialStep = tutorialStep
+    self:ClearGrid(size or Game.DEFAULT_SIZE)
+    self.score = 0
+    self.moves = 0
+    self.highestTier = 1
+    self.forged2048 = false
+    self.milestoneAwarded = {}
+    self.runStartBest = 0
+    self.state = STATE.PLAYING
+end
+
+function Game:ResetToIdle()
+    self.state = STATE.IDLE
+end
+
+function Game:NewTile(tier)
+    self.nextTileId = self.nextTileId + 1
+    return {
+        id = self.nextTileId,
+        tier = Util.ClampInt(tier, 1, 1),
+    }
+end
+
+function Game:ClearGrid(size)
+    self.size = Game.ClampSize(size or self.size)
+    self.grid = {}
+    for r = 1, self.size do
+        self.grid[r] = {}
+    end
+end
+
+function Game:GetTile(r, c)
+    local row = self.grid[r]
+    return row and row[c] or nil
+end
+
+function Game:SetTile(r, c, tile)
+    self.grid[r] = self.grid[r] or {}
+    self.grid[r][c] = tile
+end
+
+function Game:SpawnRandomTile()
+    local empty = {}
+    for r = 1, self.size do
+        for c = 1, self.size do
+            if not self:GetTile(r, c) then
+                empty[#empty + 1] = { r, c }
+            end
+        end
+    end
+    if #empty == 0 then return nil end
+    local pick = empty[self.random(1, #empty)]
+    local tier = (self.random(1, TIER2_SPAWN_CHANCE) == 1) and 2 or 1
+    local tile = self:NewTile(tier)
+    self:SetTile(pick[1], pick[2], tile)
+    if tier > (self.highestTier or 1) then
+        self.highestTier = tier
+    end
+    return {
+        tile = tile,
+        r = pick[1],
+        c = pick[2],
+    }
+end
+
+function Game:RecalcHighestTier()
+    local best = 1
+    for r = 1, self.size do
+        for c = 1, self.size do
+            local t = self:GetTile(r, c)
+            if t and t.tier > best then
+                best = t.tier
+            end
+        end
+    end
+    self.highestTier = best
+    if best >= SULFURAS_TIER then
+        self.forged2048 = true
+    end
+end
+
+function Game:NewGame(size)
+    self:ResetRun(size, false, nil)
+    self:SpawnRandomTile()
+    self:SpawnRandomTile()
+    self:RecalcHighestTier()
+end
+
+function Game:LoadTutorialStep(step)
+    self:ResetRun(step.size or 3, true, step)
+    local tiles = step.tiles or {}
+    for r = 1, self.size do
+        for c = 1, self.size do
+            local tier = tonumber(tiles[(r - 1) * self.size + c]) or 0
+            if tier >= 1 then
+                self:SetTile(r, c, self:NewTile(tier))
+            end
+        end
+    end
+    self:RecalcHighestTier()
+end
+
+function Game:HasAnyMove()
+    local n = self.size
+    for r = 1, n do
+        for c = 1, n do
+            local t = self:GetTile(r, c)
+            if not t then
+                return true
+            end
+            if r < n then
+                local down = self:GetTile(r + 1, c)
+                if down and down.tier == t.tier then return true end
+            end
+            if c < n then
+                local right = self:GetTile(r, c + 1)
+                if right and right.tier == t.tier then return true end
+            end
+        end
+    end
+    return false
+end
+
+-- Returns cell coordinates ordered from the destination edge backward along the slide direction.
+local function LineCoords(size, dir, lineIdx)
+    local coords = {}
+    for k = 1, size do
+        if dir == "LEFT" then
+            coords[k] = { lineIdx, k }
+        elseif dir == "RIGHT" then
+            coords[k] = { lineIdx, size - k + 1 }
+        elseif dir == "UP" then
+            coords[k] = { k, lineIdx }
+        else -- "DOWN"
+            coords[k] = { size - k + 1, lineIdx }
+        end
+    end
+    return coords
+end
+
+-- Compacts and merges one row/col toward index 1 of coords.
+-- targetIdx is the current write slot; mergedAt ensures each destination merges at most once per move.
+function Game:SlideLine(coords, newGrid, slideList, mergeList)
+    local size = self.size
+    local targetIdx = 0
+    local resultTiles = {}
+    local mergedAt = {}
+    local anyMoved = false
+    local scoreDelta = 0
+
+    for i = 1, size do
+        local srcR, srcC = coords[i][1], coords[i][2]
+        local tile = self:GetTile(srcR, srcC)
+        if tile then
+            local top = (targetIdx >= 1) and resultTiles[targetIdx] or nil
+            if top and (not mergedAt[targetIdx]) and top.tier == tile.tier then
+                local dstR, dstC = coords[targetIdx][1], coords[targetIdx][2]
+                local newTier = tile.tier + 1
+                local mergedTile = self:NewTile(newTier)
+                local val = Game.GetTierValue(newTier)
+
+                mergedAt[targetIdx] = true
+                resultTiles[targetIdx] = mergedTile
+                anyMoved = true
+                scoreDelta = scoreDelta + val
+
+                slideList[#slideList + 1] = {
+                    tile = tile, fromR = srcR, fromC = srcC, toR = dstR, toC = dstC, consumed = true,
+                }
+                mergeList[#mergeList + 1] = {
+                    survivorId = top.id, absorbedId = tile.id, newTile = mergedTile,
+                    r = dstR, c = dstC, tier = newTier, value = val,
+                }
+            else
+                targetIdx = targetIdx + 1
+                local dstR, dstC = coords[targetIdx][1], coords[targetIdx][2]
+                resultTiles[targetIdx] = tile
+                if srcR ~= dstR or srcC ~= dstC then
+                    anyMoved = true
+                end
+                slideList[#slideList + 1] = {
+                    tile = tile, fromR = srcR, fromC = srcC, toR = dstR, toC = dstC, consumed = false,
+                }
+            end
+        end
+    end
+
+    for k = 1, size do
+        if resultTiles[k] then
+            local r, c = coords[k][1], coords[k][2]
+            newGrid[r][c] = resultTiles[k]
+        end
+    end
+
+    return anyMoved, scoreDelta
+end
+
+function Game:EvaluateOutcome(mergeCount)
+    local tutorialComplete, tutorialRetry, gameOver = false, false, false
+    if self.isTutorial and self.tutorialStep then
+        local step = self.tutorialStep
+        if (step.goalType or "reach_tier") == "double_merge" then
+            tutorialComplete = (mergeCount >= 2) and (self.highestTier >= (step.targetTier or 4))
+        else
+            tutorialComplete = (self.highestTier >= (step.targetTier or 2))
+        end
+
+        if tutorialComplete then
+            self.state = STATE.TUTORIAL_DONE
+        elseif not self:HasAnyMove() then
+            self.state = STATE.TUTORIAL_RETRY
+            tutorialRetry = true
+        end
+    elseif not self:HasAnyMove() then
+        self.state = STATE.LOST
+        gameOver = true
+    end
+    return tutorialComplete, tutorialRetry, gameOver
+end
+
+function Game:Move(dir)
+    if self.state ~= STATE.PLAYING then return nil end
+    if dir ~= "LEFT" and dir ~= "RIGHT" and dir ~= "UP" and dir ~= "DOWN" then
+        return nil
+    end
+    if self.isTutorial and self.tutorialStep and self.tutorialStep.requireDir and dir ~= self.tutorialStep.requireDir then
+        return nil
+    end
+
+    local size = self.size
+    local anyMoved = false
+    local slideList, mergeList = {}, {}
+    local scoreDelta = 0
+    local prevHighest = self.highestTier or 1
+    local newGrid = {}
+    for r = 1, size do newGrid[r] = {} end
+
+    for lineIdx = 1, size do
+        local moved, pts = self:SlideLine(LineCoords(size, dir, lineIdx), newGrid, slideList, mergeList)
+        if moved then anyMoved = true end
+        scoreDelta = scoreDelta + pts
+    end
+
+    if not anyMoved then
+        return nil
+    end
+
+    -- Mark both merging tiles as consumed so the merged replacement visual replaces them cleanly.
+    if #mergeList > 0 then
+        local consumedIds = {}
+        for _, m in ipairs(mergeList) do
+            consumedIds[m.survivorId] = true
+            consumedIds[m.absorbedId] = true
+        end
+        for _, s in ipairs(slideList) do
+            if consumedIds[s.tile.id] then
+                s.consumed = true
+            end
+        end
+    end
+
+    self.grid = newGrid
+    self.moves = (self.moves or 0) + 1
+    self.score = (self.score or 0) + scoreDelta
+
+    local prev2048 = self.forged2048
+    self:RecalcHighestTier()
+    local newBestTier = (self.highestTier > prevHighest) and self.highestTier or nil
+    local reached2048 = (not prev2048) and self.forged2048
+
+    local spawned = nil
+    if not (self.isTutorial and self.tutorialStep and self.tutorialStep.spawnAfterMove == false) then
+        spawned = self:SpawnRandomTile()
+    end
+
+    local tutorialComplete, tutorialRetry, gameOver = self:EvaluateOutcome(#mergeList)
+
+    return {
+        dir = dir,
+        moves = slideList,
+        merges = mergeList,
+        spawned = spawned,
+        scoreDelta = scoreDelta,
+        highestTier = self.highestTier,
+        newBestTier = newBestTier,
+        reached2048 = reached2048,
+        gameOver = gameOver,
+        tutorialComplete = tutorialComplete,
+        tutorialRetry = tutorialRetry,
+    }
+end
+
+function Game:Serialize()
+    local cells = {}
+    local idx = 0
+    for r = 1, self.size do
+        for c = 1, self.size do
+            idx = idx + 1
+            local t = self:GetTile(r, c)
+            cells[idx] = t and t.tier or 0
+        end
+    end
+
+    return {
+        version = 1,
+        size = self.size,
+        score = self.score,
+        moves = self.moves,
+        forged2048 = self.forged2048 and true or false,
+        milestoneAwarded = self.milestoneAwarded or {},
+        runStartBest = self.runStartBest or 0,
+        cells = cells,
+    }
+end
+
+function Game:RestoreState(data)
+    if type(data) ~= "table" or data.version ~= 1 or type(data.cells) ~= "table" then
+        return false
+    end
+
+    local size = Game.ClampSize(data.size)
+    if #data.cells ~= size * size then
+        return false
+    end
+
+    self:ResetRun(size, false, nil)
+    self.score = Util.ClampInt(data.score, 0, 0)
+    self.moves = Util.ClampInt(data.moves, 0, 0)
+    self.forged2048 = data.forged2048 and true or false
+    self.runStartBest = Util.ClampInt(data.runStartBest, 0, 0)
+    if type(data.milestoneAwarded) == "table" then
+        for k, v in pairs(data.milestoneAwarded) do
+            if v then self.milestoneAwarded[k] = true end
+        end
+    end
+
+    local count = 0
+    for r = 1, size do
+        for c = 1, size do
+            local tier = Util.ClampInt(data.cells[(r - 1) * size + c], 0, 0)
+            if tier >= 1 then
+                self:SetTile(r, c, self:NewTile(tier))
+                count = count + 1
+            end
+        end
+    end
+
+    if count == 0 or not self:HasAnyMove() then
+        return false
+    end
+
+    self:RecalcHighestTier()
+    return true
+end

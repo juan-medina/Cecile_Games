@@ -1,0 +1,21 @@
+# SPDX-FileCopyrightText: 2026 Juan Medina
+# SPDX-License-Identifier: MIT
+
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+trim_trailing_whitespace = true
+insert_final_newline = true
+
+[*.lua]
+indent_style = space
+indent_size = 4
+
+[*.{ps1,json,toml,yml,yaml}]
+indent_style = space
+indent_size = 4
+
+[*.toc]
+end_of_line = lf
