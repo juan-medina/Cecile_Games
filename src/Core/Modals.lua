@@ -273,7 +273,7 @@ function Addon:CreateSettingsModal(parent)
                 self:ShowTutorialOffer()
                 return
             end
-        elseif self.settingsReturnTo == "picker" then
+        elseif self.settingsReturnTo == "picker" or not self.activeGame then
             self:ShowGamePicker()
             return
         end

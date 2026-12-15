@@ -122,7 +122,7 @@ function Addon:InitDB()
         if g.InitDB then g:InitDB(gdb) end
     end
 
-    if type(db.activeGameId) ~= "string" or not Registry:GetGame(db.activeGameId) then db.activeGameId = Registry:GetDefaultGameId() end
+    if type(db.activeGameId) ~= "string" or not Registry:GetGame(db.activeGameId) then db.activeGameId = nil end
 
     self.db = db
 end
@@ -264,7 +264,7 @@ function Addon:CreateUI()
 
     local gamesBtn = MakeButton(header, 68, 26, L.BTN_GAMES, function()
         if self.gamePickerPage and self.gamePickerPage:IsShown() and self:IsOverlayShown() then
-            self:HideOverlays()
+            if self.activeGame then self:HideOverlays() end
         else
             self:ShowGamePicker()
         end
@@ -320,8 +320,12 @@ function Addon:CreateUI()
     self:UpdateLayout()
     f:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
 
-    local startId = (self.db and self.db.activeGameId) or Registry:GetDefaultGameId()
-    if startId then self:SelectGame(startId) end
+    local startId = self.db and self.db.activeGameId
+    if startId then
+        self:SelectGame(startId)
+    else
+        self:RefreshChrome()
+    end
 end
 
 ---@param bar any
@@ -468,12 +472,34 @@ function Addon:SetLanguage(lang)
 end
 
 function Addon:RefreshChrome()
-    local g = self.activeGame
-    if not g then return end
-
     if self.gamesBtn then
         local pickerOpen = self.gamePickerPage and self.gamePickerPage:IsShown() and self:IsOverlayShown()
         self.gamesBtn:SetStyle(pickerOpen and "active" or "default")
+    end
+
+    local g = self.activeGame
+    if not g then
+        if self.headerIcon then self.headerIcon:SetTexture(self.DEFAULT_ICON) end
+        if self.headerTitle then self.headerTitle:SetText(L.ADDON_NAME) end
+        if self.headerStatus then self.headerStatus:SetText("") end
+        if self.newRunBtn then self.newRunBtn:Hide() end
+        if self.tutorialBtn then self.tutorialBtn:Hide() end
+        if self.gamesBtn and self.settingsBtn then
+            self.gamesBtn:ClearAllPoints()
+            self.gamesBtn:SetPoint("RIGHT", self.settingsBtn, "LEFT", -6, 0)
+        end
+        return
+    end
+
+    if self.newRunBtn then self.newRunBtn:Show() end
+    local hasTut = self:HasTutorial(g)
+    if self.tutorialBtn then self.tutorialBtn:SetShown(hasTut) end
+    if self.gamesBtn then
+        local anchor = (hasTut and self.tutorialBtn) or self.newRunBtn or self.settingsBtn
+        if anchor then
+            self.gamesBtn:ClearAllPoints()
+            self.gamesBtn:SetPoint("RIGHT", anchor, "LEFT", -6, 0)
+        end
     end
 
     if self.inTutorial then

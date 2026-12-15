@@ -172,6 +172,10 @@ function Addon:CreateGamePickerModal(parent)
     self.pickerTip = hint
 
     local closeBtn = MakeButton(page, 120, 28, L.BTN_CLOSE, function()
+        if not self.activeGame then
+            if self.frame then self.frame:Hide() end
+            return
+        end
         if self.pickerReturnToOffer and self.activeGame then
             local gdb = self:GetGameDB(self.activeGame)
             if gdb and not gdb.seenTutorial and self:HasTutorial(self.activeGame) then
@@ -366,5 +370,5 @@ function Addon:ShowGamePicker()
     self:RefreshGamePicker()
     self.overlayFrame:Show()
     self.gamePickerPage:Show()
-    if self.gamesBtn then self.gamesBtn:SetStyle("active") end
+    self:RefreshChrome()
 end

@@ -103,7 +103,10 @@ end
 
 function Addon:RestoreLastSession()
     local g = self.activeGame
-    if not g then return end
+    if not g then
+        self:ShowGamePicker()
+        return
+    end
     local gdb = self:GetGameDB(g)
 
     if g.HasSavedSession and g:HasSavedSession() then
@@ -216,20 +219,31 @@ end
 
 function Addon:ResetAllProgress()
     if self:GuardCombat() then return end
+    if self.inTutorial and self.activeGame and self.activeGame.StopTutorial then self.activeGame:StopTutorial() end
+    self:ClearTutorialState()
+    if self.tutorialBanner then self.tutorialBanner:Hide() end
+    if self.tutSidebar then self.tutSidebar:Hide() end
+
     CecileGamesDB = {}
     self:InitDB()
     self:ResetRunXP()
     self:RefreshPlayerBar()
     ns.Minimap:SetVisible(self.db.minimap)
 
-    for id, _ in pairs(self.mounted or {}) do
+    for id, mount in pairs(self.mounted or {}) do
+        if mount.stage then mount.stage:Hide() end
+        if mount.sidebar then mount.sidebar:Hide() end
         local g = Registry:GetGame(id)
         if g and g.ResetProgress then g:ResetProgress() end
     end
 
-    local defaultId = Registry:GetDefaultGameId()
-    if defaultId then self:SelectGame(defaultId) end
+    self.activeGame = nil
     self:RefreshAllLocale()
+    if self.frame and self.frame:IsShown() then
+        self:ShowGamePicker()
+    else
+        self:HideOverlays()
+    end
     self:Print(L.MSG_PROGRESS_RESET)
 end
 
@@ -262,5 +276,9 @@ end
 function Addon:OpenAndStartTutorial()
     if self:GuardCombat() or not self.frame then return end
     if not self.frame:IsShown() then self.frame:Show() end
+    if not self.activeGame then
+        self:ShowGamePicker()
+        return
+    end
     self:StartTutorial(1)
 end
