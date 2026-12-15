@@ -216,7 +216,7 @@ end
 
 function Addon:ResetAllProgress()
     if self:GuardCombat() then return end
-    GamesDB = {}
+    CecileGamesDB = {}
     self:InitDB()
     self:ResetRunXP()
     self:RefreshPlayerBar()

@@ -8,7 +8,7 @@ Planned additions to expand the collection from 6 to 10 flight-path friendly, hi
 - **Tasks:**
   - [x] Pure-Lua engine (`src/Games/Sapcraft/Game.lua`) + unit tests
   - [x] EN/ES `Locale.lua` + `Tutorials.lua`
-  - [x] WoW `Board.lua` + `Sapcraft.lua` + `src/Games.toc` registration
+  - [x] WoW `Board.lua` + `Sapcraft.lua` + `src/Cecile_Games.toc` registration
   - [x] Verify with `scripts/verify.ps1` and test in-game
 
 ## 2. Glyphcraft — *Azeroth Nonograms / Picross*
@@ -17,7 +17,7 @@ Planned additions to expand the collection from 6 to 10 flight-path friendly, hi
 - **Tasks:**
   - [x] Pure-Lua engine + puzzle pack (`src/Games/Glyphcraft/Game.lua`, `Puzzles.lua`) + unit tests
   - [x] EN/ES `Locale.lua` + `Tutorials.lua`
-  - [x] WoW `Board.lua` + `Glyphcraft.lua` + `src/Games.toc` registration
+  - [x] WoW `Board.lua` + `Glyphcraft.lua` + `src/Cecile_Games.toc` registration
   - [x] Verify with `scripts/verify.ps1` and test in-game
 
 ## 3. Peakcraft — *TriPeaks Solitaire*
@@ -27,7 +27,7 @@ Planned additions to expand the collection from 6 to 10 flight-path friendly, hi
   - [x] Card/peak assets (`src/Games/Peakcraft/media/`)
   - [x] Pure-Lua engine (`src/Games/Peakcraft/Game.lua`) + unit tests
   - [x] EN/ES `Locale.lua` + `Tutorials.lua`
-  - [x] WoW `Board.lua` + `Peakcraft.lua` + `src/Games.toc` registration
+  - [x] WoW `Board.lua` + `Peakcraft.lua` + `src/Cecile_Games.toc` registration
   - [x] Verify with `scripts/verify.ps1` and test in-game
 
 ## 4. Rollcraft — *Tavern Dice Roguelike (Yahtzee × Balatro-lite)*
@@ -37,5 +37,5 @@ Planned additions to expand the collection from 6 to 10 flight-path friendly, hi
   - [x] Dice face `.tga` assets (`src/Games/Rollcraft/media/`)
   - [x] Pure-Lua engine + Relic catalog (`src/Games/Rollcraft/Game.lua`) + unit tests
   - [x] EN/ES `Locale.lua` + `Tutorials.lua`
-  - [x] WoW `Board.lua` + `Rollcraft.lua` + `src/Games.toc` registration
+  - [x] WoW `Board.lua` + `Rollcraft.lua` + `src/Cecile_Games.toc` registration
   - [x] Verify with `scripts/verify.ps1` and test in-game

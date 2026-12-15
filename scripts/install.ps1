@@ -10,7 +10,7 @@ param(
 
 $repoRoot = Split-Path $PSScriptRoot -Parent
 $srcDir = Join-Path $repoRoot "src"
-$tocPath = Join-Path $srcDir "Games.toc"
+$tocPath = Join-Path $srcDir "Cecile_Games.toc"
 
 if (-Not (Test-Path $tocPath)) {
     Write-Error "Addon source not found: $tocPath"
@@ -32,7 +32,7 @@ if ($Target -ne "") {
         foreach ($dir in $flavorDirs) {
             $addOnsDir = Join-Path $dir.FullName "Interface\AddOns"
             if (Test-Path $addOnsDir) {
-                $destinations += (Join-Path $addOnsDir "Games")
+                $destinations += (Join-Path $addOnsDir "Cecile_Games")
             }
         }
         if ($destinations.Count -eq 0) {
@@ -45,7 +45,7 @@ if ($Target -ne "") {
             Write-Error "WoW flavor directory not found: $flavorPath"
             exit 1
         }
-        $destinations += (Join-Path $flavorPath "Interface\AddOns\Games")
+        $destinations += (Join-Path $flavorPath "Interface\AddOns\Cecile_Games")
     }
 }
 
@@ -58,7 +58,7 @@ foreach ($destDir in $destinations) {
     if ($WhatIf) {
         Write-Host "[Dry Run] Checking mirror from $srcDir -> $destDir" -ForegroundColor Yellow
     } else {
-        Write-Host "Deploying $srcDir -> $destDir" -ForegroundColor Cyan
+        Write-Host "Installing $srcDir -> $destDir" -ForegroundColor Cyan
     }
 
     $robocopyArgs = @($srcDir, $destDir, "/MIR", "/NJH", "/NJS", "/NDL")
@@ -77,5 +77,5 @@ foreach ($destDir in $destinations) {
 if ($WhatIf) {
     Write-Host "`nDry run complete (no files modified)." -ForegroundColor Green
 } else {
-    Write-Host "`nDeployed to $($destinations.Count) destination(s). Run /reload in World of Warcraft to load changes." -ForegroundColor Green
+    Write-Host "`nInstalled to $($destinations.Count) destination(s). Run /reload in World of Warcraft to load changes." -ForegroundColor Green
 }

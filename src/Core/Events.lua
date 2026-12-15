@@ -115,9 +115,10 @@ events:SetScript("OnEvent", function(_, event, arg1)
     end
 end)
 
-SLASH_GAMES1 = "/game"
-SLASH_GAMES2 = "/games"
-SlashCmdList.GAMES = function(input)
+SLASH_CECILEGAMES1 = "/cg"
+SLASH_CECILEGAMES2 = "/cgames"
+SLASH_CECILEGAMES3 = "/cecilegames"
+SlashCmdList.CECILEGAMES = function(input)
     local cmd = strtrim(input or ""):lower()
     if cmd == "" then
         Addon:Toggle()

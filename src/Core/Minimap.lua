@@ -72,7 +72,7 @@ local function ShowTooltip(owner, canDrag)
 end
 
 function MinimapBtn:Create()
-    local b = CreateFrame("Button", "GamesMinimapButton", Minimap)
+    local b = CreateFrame("Button", "CecileGamesMinimapButton", Minimap)
     b:SetSize(31, 31)
     b:SetFrameStrata("MEDIUM")
     b:SetFrameLevel(8)
@@ -139,14 +139,14 @@ function MinimapBtn:SetVisible(shown)
     end
 end
 
-function Games_OnAddonCompartmentClick(_, mouseButton)
+function CecileGames_OnAddonCompartmentClick(_, mouseButton)
     OnClick(mouseButton)
 end
 
-function Games_OnAddonCompartmentEnter(_, menuButton)
+function CecileGames_OnAddonCompartmentEnter(_, menuButton)
     ShowTooltip(menuButton, false)
 end
 
-function Games_OnAddonCompartmentLeave()
+function CecileGames_OnAddonCompartmentLeave()
     UI.HideTooltip()
 end

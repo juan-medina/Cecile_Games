@@ -107,7 +107,7 @@ try {
     if ($lualsExe -and -Not $SkipLsp) {
         Write-Host "Running LuaLS static check..." -ForegroundColor Cyan
         $logDir = Join-Path $repoRoot ".tools\luals-log"
-        $metaDir = Join-Path ([System.IO.Path]::GetTempPath()) "wow-games-luals-meta"
+        $metaDir = Join-Path ([System.IO.Path]::GetTempPath()) "cecile-games-luals-meta"
         if (-Not (Test-Path $logDir)) {
             New-Item -ItemType Directory -Path $logDir -Force | Out-Null
         }

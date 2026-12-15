@@ -1,23 +1,23 @@
-# Agent guidelines for Games (WoW AddOn)
+# Agent guidelines for Cecile_Games (WoW AddOn)
 
 ## Start here
 
 - **Coding standards & philosophy:** Read `docs/coding-standards.md` before writing or refactoring any Lua code. Formatting, naming, Lua 5.1 compatibility, performance, and error handling rules apply to all code in `src/` and `tests/`.
-- **TOC load order:** Check `src/Games.toc` before adding, renaming, or moving files under `src/`. Whenever you add, rename, or remove a `.lua` file in `src/`, update `src/Games.toc` in strict dependency order.
+- **TOC load order:** Check `src/Cecile_Games.toc` before adding, renaming, or moving files under `src/`. Whenever you add, rename, or remove a `.lua` file in `src/`, update `src/Cecile_Games.toc` in strict dependency order.
 - **Pure-Lua vs WoW-UI boundary:** Keep `src/Core/Locale.lua`, `src/Core/Util.lua`, `src/Core/Pool.lua`, `src/Core/Registry.lua`, all `src/Games/*/Locale.lua`, and all `src/Games/*/Game.lua` files 100% pure Lua 5.1 with zero WoW API calls (`CreateFrame`, `C_Timer`, `UIParent`, etc.) so they run headlessly under `lua51` unit tests.
 - **Formatting, Linting & Unit Tests:** Always run the verification pipeline on modified Lua files using:
   `powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1 <file>...`
-  (this runs `stylua`, enforces LF line endings, runs `luacheck`, runs `lua-language-server --check` if available, and runs `scripts/test.ps1`). Never chain other commands (such as `deploy.ps1`, `git` commands, or multi-step scripts) onto `verify.ps1` or `test.ps1`—always invoke them as separate standalone commands.
-- **Deployment workflow:** Never edit the installed copy inside `C:\Program Files (x86)\World of Warcraft\...\Interface\AddOns\Games` directly. Make all changes in `src/` in this repository, verify and test locally, and deploy via:
-  `powershell -ExecutionPolicy Bypass -File .\scripts\deploy.ps1`
+  (this runs `stylua`, enforces LF line endings, runs `luacheck`, runs `lua-language-server --check` if available, and runs `scripts/test.ps1`). Never chain other commands (such as `install.ps1`, `git` commands, or multi-step scripts) onto `verify.ps1` or `test.ps1`—always invoke them as separate standalone commands.
+- **Install workflow:** Never edit the installed copy inside `C:\Program Files (x86)\World of Warcraft\...\Interface\AddOns\Cecile_Games` directly. Make all changes in `src/` in this repository, verify and test locally, and install via:
+  `powershell -ExecutionPolicy Bypass -File .\scripts\install.ps1`
   (supports `-Flavor _forever_|_retail_|_classic_era_|all`, `-Target <path>`, and `-WhatIf`), then run `/reload` in World of Warcraft.
 - **Lua 5.1 & WoW runtime safety:** Never use Lua 5.2+ or 5.3+ syntax (`goto`, `table.unpack`, `//`, native bitwise operators). Guard UI state changes with `InCombatLockdown()` / `Addon:GuardCombat()` and avoid per-frame allocations inside `OnUpdate` handlers.
 - **Scope & Restraint (Strict):** Never overextend the scope of what the user asks. Never implement, wire up, or 'tidy up' unasked systems (e.g., refactoring unrelated games, adding new mechanics, or modifying assets ahead of time). If you find unhandled stubs or related work, ask the user first instead of implementing them on your own.
 
 ## Localization & Translation
 
-- **File structure & side-by-side format:** Shell strings live in `src/Core/Locale.lua` (`ns.L`); each game owns `src/Games/<Game>/Locale.lua` (`ns.<Game>.L`), loaded first in its block in `src/Games.toc`. Keep entries side-by-side per key (`KEY = { enUS = "...", esES = "..." }`) with 100% key and `%d`/`%s` format-specifier parity (`tests/core/test_locale.lua`).
-- **Spanish (Spain) for all `es*` clients:** Translate into natural **Spanish (Spain) (`esES`)**; `ns.Locale.IsSpanish()` serves `esES` to every Spanish client (`esES`, `esMX`, etc.). Duplicate `esES` metadata into both `-esES` and `-esMX` tags in `src/Games.toc`.
+- **File structure & side-by-side format:** Shell strings live in `src/Core/Locale.lua` (`ns.L`); each game owns `src/Games/<Game>/Locale.lua` (`ns.<Game>.L`), loaded first in its block in `src/Cecile_Games.toc`. Keep entries side-by-side per key (`KEY = { enUS = "...", esES = "..." }`) with 100% key and `%d`/`%s` format-specifier parity (`tests/core/test_locale.lua`).
+- **Spanish (Spain) for all `es*` clients:** Translate into natural **Spanish (Spain) (`esES`)**; `ns.Locale.IsSpanish()` serves `esES` to every Spanish client (`esES`, `esMX`, etc.). Duplicate `esES` metadata into both `-esES` and `-esMX` tags in `src/Cecile_Games.toc`.
 - **Live switching & canonical keys:** Keep SavedVariables and logic keys canonical English (localize display labels only). Use `ns.Locale.OnChange` for pure-Lua tables, implement `<Game>:RefreshLocale()` for UI widgets, and use `ns.Locale.Upper()` for uppercase Spanish accented text.
 - **Natural Spain Spanish (no literal translations):** Translate meaning rather than English words verbatim—avoid calques, LatAm phrasing, and gender clashes (e.g., `Destapa cartas` not `Voltea cartas`, `Ver tutorial` not `Jugar tutorial`, `Al azar` not `Aleatoria`, `Vistazo` not `Espiar`, `al empezar el vuelo` not `al montar`, `Movimientos` / `MOVS.` / `¡No quedan movimientos!` not `Jugadas` / `¡Sin jugadas!`, `capturan sus cartas` not `voltean al rival`, `míticas`/`emblemáticas` instead of `icónicas`, and `Todas (%d)` instead of `Arte: Todas (%d)`).
 - **Concise, player-facing copy (EN & ES):** Drop `"interactive"` / `"interactivo"` (a tutorial is just a tutorial), strip dev jargon (`"game state"` → `"game"` / `"partida"`), omit redundant `"Games"` / `"mini-games"` self-references inside the addon, and keep button, sidebar, and XP-bar labels short and punchy.

@@ -1,18 +1,18 @@
 ## Interface: 120000, 120001, 120005, 120007, 120100, 120105, 120107, 11505, 11506, 11507, 16001
-## Title: Games
+## Title: Cecile_Games
 ## Author: Cecile
-## Notes: Mini-game collection with tutorials, shared XP progression, and flight-path auto-open. Type /game or /games to play.
-## Notes-esES: Colección de minijuegos con tutoriales, progreso de EXP compartido y apertura automática en vuelos. Escribe /game o /games para jugar.
-## Notes-esMX: Colección de minijuegos con tutoriales, progreso de EXP compartido y apertura automática en vuelos. Escribe /game o /games para jugar.
+## Notes: Mini-game collection with tutorials, shared XP progression, and flight-path auto-open. Type /cg, /cgames, or /cecilegames to play.
+## Notes-esES: Colección de minijuegos con tutoriales, progreso de EXP compartido y apertura automática en vuelos. Escribe /cg, /cgames o /cecilegames para jugar.
+## Notes-esMX: Colección de minijuegos con tutoriales, progreso de EXP compartido y apertura automática en vuelos. Escribe /cg, /cgames o /cecilegames para jugar.
 ## Category: Mini Games
 ## Category-esES: Minijuegos
 ## Category-esMX: Minijuegos
 ## Version: 1.0.0
-## SavedVariables: GamesDB
-## IconTexture: Interface\AddOns\Games\media\icon
-## AddonCompartmentFunc: Games_OnAddonCompartmentClick
-## AddonCompartmentFuncOnEnter: Games_OnAddonCompartmentEnter
-## AddonCompartmentFuncOnLeave: Games_OnAddonCompartmentLeave
+## SavedVariables: CecileGamesDB
+## IconTexture: Interface\AddOns\Cecile_Games\media\icon
+## AddonCompartmentFunc: CecileGames_OnAddonCompartmentClick
+## AddonCompartmentFuncOnEnter: CecileGames_OnAddonCompartmentEnter
+## AddonCompartmentFuncOnLeave: CecileGames_OnAddonCompartmentLeave
 
 Core\Locale.lua
 Core\Util.lua

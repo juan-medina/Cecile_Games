@@ -170,8 +170,8 @@ end
 
 ---@type table<string, table<string, string>>
 local STRINGS = {
-    ADDON_NAME = { enUS = "Games", esES = "Games" },
-    CHAT_PREFIX = { enUS = "|cff22d3ee[Games]|r ", esES = "|cff22d3ee[Games]|r " },
+    ADDON_NAME = { enUS = "Cecile Games", esES = "Cecile Games" },
+    CHAT_PREFIX = { enUS = "|cff22d3ee[Cecile Games]|r ", esES = "|cff22d3ee[Cecile Games]|r " },
 
     -- Buttons & common actions
     BTN_SETTINGS = { enUS = "Settings", esES = "Ajustes" },
@@ -255,8 +255,8 @@ local STRINGS = {
         esES = "Selecciona un minijuego para jugar o repetir su tutorial.",
     },
     PICKER_TIP = {
-        enUS = "Tip: /games <name> opens a game directly.",
-        esES = "Consejo: /games <nombre> abre un juego directamente.",
+        enUS = "Tip: /cg <name> opens a game directly.",
+        esES = "Consejo: /cg <nombre> abre un juego directamente.",
     },
     PICKER_ACTIVE = { enUS = "ACTIVE", esES = "ACTIVO" },
 
@@ -295,11 +295,11 @@ local STRINGS = {
         esES = "Configura los ajustes o abre la lista de juegos.",
     },
     MSG_LANDED = { enUS = "Landed — your game has been saved.", esES = "Has aterrizado — partida guardada." },
-    MSG_LOADED = { enUS = "Loaded! Type /game or /games to play.", esES = "¡Cargado! Escribe /game o /games para jugar." },
+    MSG_LOADED = { enUS = "Loaded! Type /cg, /cgames, or /cecilegames to play.", esES = "¡Cargado! Escribe /cg, /cgames o /cecilegames para jugar." },
     MSG_COMBAT_HIDDEN = { enUS = "Hidden while in combat (game saved).", esES = "Oculto en combate (partida guardada)." },
     MSG_USAGE = {
-        enUS = "Usage: /game | /games list | /games <game> | /games tutorial | /games settings | /games reset",
-        esES = "Uso: /game | /games list | /games <juego> | /games tutorial | /games settings | /games reset",
+        enUS = "Usage: /cg | /cg list | /cg <game> | /cg tutorial | /cg settings | /cg reset",
+        esES = "Uso: /cg | /cg list | /cg <juego> | /cg tutorial | /cg settings | /cg reset",
     },
 }
 

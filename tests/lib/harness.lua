@@ -158,7 +158,7 @@ function WowMock.LoadAddonFile(relPath, ns, addonName)
     local fullPath = "src/" .. relPath
     local chunk, err = loadfile(fullPath)
     if not chunk then error("Failed to load addon file '" .. fullPath .. "': " .. tostring(err), 2) end
-    chunk(addonName or "Games", ns)
+    chunk(addonName or "Cecile_Games", ns)
     return ns
 end
 

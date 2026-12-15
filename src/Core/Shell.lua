@@ -27,7 +27,7 @@ local XP_BAR_H = 28
 local MIN_W, MIN_H = 680, 520
 local TUTORIAL_BANNER_OFFSET = 94
 
----@class GamesDB
+---@class CecileGamesDB
 ---@field language string
 ---@field sound boolean
 ---@field minimap boolean
@@ -40,7 +40,7 @@ local TUTORIAL_BANNER_OFFSET = 94
 ---@field games table<string, table>
 
 ---@class GamesAddon
----@field db? GamesDB
+---@field db? CecileGamesDB
 ---@field frame? any
 ---@field mounted? table<string, { stage: any, sidebar: any }>
 ---@field activeGame? GamesGameDef
@@ -97,8 +97,8 @@ function Addon:IsOverlayShown()
 end
 
 function Addon:InitDB()
-    local db = type(GamesDB) == "table" and GamesDB or {}
-    GamesDB = db
+    local db = type(CecileGamesDB) == "table" and CecileGamesDB or {}
+    CecileGamesDB = db
     db.language = Locale.ClampLanguage(db.language)
     Locale.Apply(db.language)
     db.sound = db.sound ~= false
@@ -186,13 +186,13 @@ function Addon:CreateUI()
     self.runXpEarned = 0
     self.runLeveledUp = nil
 
-    local f = CreateFrame("Frame", "GamesFrame", UIParent)
+    local f = CreateFrame("Frame", "CecileGamesFrame", UIParent)
     f:SetToplevel(true)
     f:SetClampedToScreen(true)
     f:SetMovable(true)
     f:EnableMouse(true)
     f:Hide()
-    tinsert(UISpecialFrames, "GamesFrame")
+    tinsert(UISpecialFrames, "CecileGamesFrame")
     self.frame = f
 
     local bg = f:CreateTexture(nil, "BACKGROUND", nil, -8)

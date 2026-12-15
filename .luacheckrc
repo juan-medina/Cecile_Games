@@ -8,13 +8,14 @@ unused_secondaries = true
 self = false
 
 globals = {
-    "GamesDB",
-    "SLASH_GAMES1",
-    "SLASH_GAMES2",
+    "CecileGamesDB",
+    "SLASH_CECILEGAMES1",
+    "SLASH_CECILEGAMES2",
+    "SLASH_CECILEGAMES3",
     "SlashCmdList",
-    "Games_OnAddonCompartmentClick",
-    "Games_OnAddonCompartmentEnter",
-    "Games_OnAddonCompartmentLeave",
+    "CecileGames_OnAddonCompartmentClick",
+    "CecileGames_OnAddonCompartmentEnter",
+    "CecileGames_OnAddonCompartmentLeave",
 }
 
 read_globals = {

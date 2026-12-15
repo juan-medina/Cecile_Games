@@ -56,14 +56,14 @@
             }
         },
         {
-            "label": "Deploy to WoW (_forever_)",
+            "label": "Install to WoW (_forever_)",
             "type": "shell",
             "command": "powershell",
             "args": [
                 "-ExecutionPolicy",
                 "Bypass",
                 "-File",
-                "${workspaceFolder}/scripts/deploy.ps1"
+                "${workspaceFolder}/scripts/install.ps1"
             ],
             "problemMatcher": [],
             "presentation": {
