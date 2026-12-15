@@ -15,10 +15,10 @@ Planned additions to expand the collection from 6 to 10 flight-path friendly, hi
 - **Summary:** `5x5` / `10x10` / `15x15` logic clue grids revealing pixel-art WoW icons (Hearthstone, Murloc, Frostmourne, faction crests), left-click fill, right-click mark, instant auto-save mid-puzzle.
 - **Assets:** Pure colored UI tiles + curated pure-Lua puzzle pack (zero custom `.tga` textures required beyond optional icon).
 - **Tasks:**
-  - [ ] Pure-Lua engine + puzzle pack (`src/Games/Glyphcraft/Game.lua`, `Puzzles.lua`) + unit tests
-  - [ ] EN/ES `Locale.lua` + `Tutorials.lua`
-  - [ ] WoW `Board.lua` + `Glyphcraft.lua` + `src/Games.toc` registration
-  - [ ] Verify with `scripts/verify.ps1` and test in-game
+  - [x] Pure-Lua engine + puzzle pack (`src/Games/Glyphcraft/Game.lua`, `Puzzles.lua`) + unit tests
+  - [x] EN/ES `Locale.lua` + `Tutorials.lua`
+  - [x] WoW `Board.lua` + `Glyphcraft.lua` + `src/Games.toc` registration
+  - [x] Verify with `scripts/verify.ps1` and test in-game
 
 ## 3. Peakcraft — *TriPeaks Solitaire*
 - **Summary:** Clear three Azeroth card peaks by chaining cards ±1 rank with escalating streak multipliers, Hearthstone wild cards, and fast 1–2 min deals tailored to the 3/4-screen stage.

@@ -19,6 +19,7 @@ local MakeButton = UI.MakeButton
 ---@field title? string
 ---@field titleColor? number[]
 ---@field detail? string
+---@field icon? any
 ---@field showXP? boolean
 ---@field playAgainLabel? string
 
@@ -311,6 +312,18 @@ end
 function Addon:CreateResultModal(parent)
     local page = self:CreateModalPage(parent, 420, 285)
 
+    local iconFrame = CreateFrame("Frame", nil, page)
+    iconFrame:SetSize(58, 58)
+    iconFrame:SetPoint("TOP", 0, -22)
+    UI.AddRim(iconFrame, 0.94, 0.76, 0.28, 0.95, 0)
+    local iconTex = iconFrame:CreateTexture(nil, "ARTWORK")
+    iconTex:SetPoint("TOPLEFT", 2, -2)
+    iconTex:SetPoint("BOTTOMRIGHT", -2, 2)
+    iconTex:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    iconFrame:Hide()
+    self.resultIconFrame = iconFrame
+    self.resultIcon = iconTex
+
     self.resultTitle = MakeText(page, 24, COLORS.gold)
     self.resultTitle:SetPoint("TOP", 0, -28)
 
@@ -393,6 +406,22 @@ function Addon:ShowResult(opts)
     end
 
     self.resultDetail:SetText(detail)
+    if self.resultIconFrame and self.resultIcon then
+        self.resultTitle:ClearAllPoints()
+        self.resultDetail:ClearAllPoints()
+        if opts.icon then
+            self.resultPage:SetSize(420, 344)
+            self.resultIcon:SetTexture(opts.icon)
+            self.resultIconFrame:Show()
+            self.resultTitle:SetPoint("TOP", self.resultIconFrame, "BOTTOM", 0, -10)
+            self.resultDetail:SetPoint("TOP", self.resultTitle, "BOTTOM", 0, -10)
+        else
+            self.resultPage:SetSize(420, 285)
+            self.resultIconFrame:Hide()
+            self.resultTitle:SetPoint("TOP", 0, -28)
+            self.resultDetail:SetPoint("TOP", 0, -78)
+        end
+    end
     if self.resultPlayAgainBtn then self.resultPlayAgainBtn:SetText(opts.playAgainLabel or L.BTN_PLAY_AGAIN) end
     self.overlayFrame:Show()
     self.resultPage:Show()

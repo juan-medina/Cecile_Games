@@ -74,3 +74,10 @@ Games\Sapcraft\Game.lua
 Games\Sapcraft\Tutorials.lua
 Games\Sapcraft\Board.lua
 Games\Sapcraft\Sapcraft.lua
+
+Games\Glyphcraft\Locale.lua
+Games\Glyphcraft\Puzzles.lua
+Games\Glyphcraft\Game.lua
+Games\Glyphcraft\Tutorials.lua
+Games\Glyphcraft\Board.lua
+Games\Glyphcraft\Glyphcraft.lua
