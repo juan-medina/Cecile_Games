@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 Juan Medina
 -- SPDX-License-Identifier: MIT
 
--- TriadcraftTutorials: Interactive 3-step FFXIV Triple Triad tutorial (replayable, skippable).
+-- TriadcraftTutorials: 3-step Triple Triad tutorial inspired by Final Fantasy (replayable, skippable).
 
 local _, ns = ...
 

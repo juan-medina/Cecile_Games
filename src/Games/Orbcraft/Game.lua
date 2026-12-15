@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 Juan Medina
 -- SPDX-License-Identifier: MIT
 
--- BubblecraftGame: Pure Lua 5.1 hex-grid bubble shooter engine (no WoW API dependencies).
+-- OrbcraftGame: Pure Lua 5.1 hex-grid orb launcher engine (no WoW API dependencies).
 
 local _, ns = ...
 
@@ -51,18 +51,18 @@ local MIN_CEILING_INTERVALS = {
     [6] = 4,
 }
 
-ns.Bubblecraft = ns.Bubblecraft or {}
+ns.Orbcraft = ns.Orbcraft or {}
 
----@class BubblecraftBubble
+---@class OrbcraftOrb
 ---@field id integer
 ---@field color integer
 
----@class BubblecraftWaypoint
+---@class OrbcraftWaypoint
 ---@field x number
 ---@field y number
 
----@class BubblecraftSimResult
----@field waypoints BubblecraftWaypoint[]
+---@class OrbcraftSimResult
+---@field waypoints OrbcraftWaypoint[]
 ---@field waypointCount? integer
 ---@field snapR? integer
 ---@field snapC? integer
@@ -70,9 +70,9 @@ ns.Bubblecraft = ns.Bubblecraft or {}
 ---@field snapY? number
 ---@field bounced boolean
 
----@class BubblecraftGame
+---@class OrbcraftGame
 ---@field random fun(lo: integer, hi: integer): integer
----@field nextBubbleId integer
+---@field nextOrbId integer
 ---@field boardVersion integer
 ---@field numColors integer
 ---@field isTutorial boolean
@@ -90,7 +90,7 @@ ns.Bubblecraft = ns.Bubblecraft or {}
 ---@field nextColor integer
 ---@field runStartBest integer
 ---@field state string
----@field grid table<integer, table<integer, BubblecraftBubble|nil>>
+---@field grid table<integer, table<integer, OrbcraftOrb|nil>>
 local Game = {}
 Game.__index = Game
 Game.MIN_COLORS = 4
@@ -108,7 +108,7 @@ Game.MAX_ANGLE = MAX_ANGLE
 Game.COLLIDE_DIST = COLLIDE_DIST
 Game.SHOT_SPEED = SHOT_SPEED
 Game.CEILING_INTERVALS = CEILING_INTERVALS
-ns.Bubblecraft.Game = Game
+ns.Orbcraft.Game = Game
 
 local function Key(r, c)
     return r * KEY_STRIDE + c
@@ -168,11 +168,11 @@ function Game.Neighbors(r, c)
 end
 
 ---@param randomFn? fun(lo: integer, hi: integer): integer
----@return BubblecraftGame
+---@return OrbcraftGame
 function Game.New(randomFn)
     local g = setmetatable({}, Game)
     g.random = randomFn or random
-    g.nextBubbleId = 0
+    g.nextOrbId = 0
     g.boardVersion = 0
     g:ResetRun(Game.DEFAULT_COLORS, false, nil)
     g.state = STATE.IDLE
@@ -208,11 +208,11 @@ function Game:ResetToIdle()
 end
 
 ---@param color integer
----@return BubblecraftBubble
-function Game:NewBubble(color)
-    self.nextBubbleId = self.nextBubbleId + 1
+---@return OrbcraftOrb
+function Game:NewOrb(color)
+    self.nextOrbId = self.nextOrbId + 1
     return {
-        id = self.nextBubbleId,
+        id = self.nextOrbId,
         color = color,
     }
 end
@@ -240,18 +240,18 @@ end
 
 ---@param r integer
 ---@param c integer
----@return BubblecraftBubble|nil
-function Game:GetBubble(r, c)
+---@return OrbcraftOrb|nil
+function Game:GetOrb(r, c)
     local row = self.grid[r]
     return row and row[c] or nil
 end
 
 ---@param r integer
 ---@param c integer
----@param bubble BubblecraftBubble|nil
-function Game:SetBubble(r, c, bubble)
+---@param orb OrbcraftOrb|nil
+function Game:SetOrb(r, c, orb)
     self.grid[r] = self.grid[r] or {}
-    self.grid[r][c] = bubble
+    self.grid[r][c] = orb
 end
 
 function Game:ClearGrid()
@@ -261,8 +261,8 @@ function Game:ClearGrid()
     end
 end
 
----@param fn fun(r: integer, c: integer, bubble: BubblecraftBubble, row: table)
-function Game:ForEachBubble(fn)
+---@param fn fun(r: integer, c: integer, orb: OrbcraftOrb, row: table)
+function Game:ForEachOrb(fn)
     for r = 1, MAX_ROWS do
         local row = self.grid[r]
         if row then
@@ -275,7 +275,7 @@ function Game:ForEachBubble(fn)
 end
 
 ---@return integer
-function Game:CountBubbles()
+function Game:CountOrbs()
     local n = 0
     for r = 1, MAX_ROWS do
         local row = self.grid[r]
@@ -336,7 +336,7 @@ end
 ---@param r integer
 ---@param c integer
 ---@return boolean
-function Game:HasAdjacentBubble(r, c)
+function Game:HasAdjacentOrb(r, c)
     local row = self.grid[r]
     if row then
         local cols = Game.RowCols(r)
@@ -409,14 +409,14 @@ end
 function Game:PruneOrphans()
     local seeds = {}
     for c = 1, Game.RowCols(1) do
-        if self:GetBubble(1, c) then seeds[#seeds + 1] = { 1, c } end
+        if self:GetOrb(1, c) then seeds[#seeds + 1] = { 1, c } end
     end
     local _, anchored = self:FloodFill(seeds, function(r, c)
-        return self:GetBubble(r, c) ~= nil
+        return self:GetOrb(r, c) ~= nil
     end)
 
     local dropped = {}
-    self:ForEachBubble(function(r, c, b, row)
+    self:ForEachOrb(function(r, c, b, row)
         if not anchored[Key(r, c)] then
             local x, y = self:CellCenter(r, c)
             dropped[#dropped + 1] = { id = b.id, r = r, c = c, color = b.color, x = x, y = y }
@@ -449,12 +449,12 @@ function Game:GenerateWave(wave)
                 if self.random(1, 100) <= 60 then
                     local nbs = {}
                     for _, nb in ipairs(Game.Neighbors(r, c)) do
-                        local b = self:GetBubble(nb[1], nb[2])
+                        local b = self:GetOrb(nb[1], nb[2])
                         if b then nbs[#nbs + 1] = b.color end
                     end
                     if #nbs > 0 then color = nbs[self.random(1, #nbs)] end
                 end
-                self:SetBubble(r, c, self:NewBubble(color or self.random(1, numColors)))
+                self:SetOrb(r, c, self:NewOrb(color or self.random(1, numColors)))
             end
         end
     end
@@ -463,8 +463,8 @@ function Game:GenerateWave(wave)
 
     local present = self:GetPresentColors()
     if #present < 2 then
-        self:SetBubble(1, 1, self:NewBubble(1))
-        self:SetBubble(1, 2, self:NewBubble(2))
+        self:SetOrb(1, 1, self:NewOrb(1))
+        self:SetOrb(1, 2, self:NewOrb(2))
     end
 end
 
@@ -486,7 +486,7 @@ function Game:LoadTutorialStep(step)
             for ch in rowStr:gmatch("%S+") do
                 c = c + 1
                 local colNum = tonumber(ch)
-                if colNum and colNum >= 1 and Game.InBounds(r, c) then self:SetBubble(r, c, self:NewBubble(colNum)) end
+                if colNum and colNum >= 1 and Game.InBounds(r, c) then self:SetOrb(r, c, self:NewOrb(colNum)) end
             end
         end
     end
@@ -504,14 +504,14 @@ function Game:FindSnapCell(hitX, hitY)
 
     for r = 1, MAX_ROWS - 1 do
         for c = 1, Game.RowCols(r) do
-            if not self:GetBubble(r, c) then
+            if not self:GetOrb(r, c) then
                 local cx, cy = self:CellCenter(r, c)
                 local dx, dy = cx - hitX, cy - hitY
                 local d2 = dx * dx + dy * dy
                 if d2 < fallbackD2 then
                     fallbackD2, fallbackR, fallbackC = d2, r, c
                 end
-                local eligible = (r == 1) or self:HasAdjacentBubble(r, c)
+                local eligible = (r == 1) or self:HasAdjacentOrb(r, c)
                 if eligible and d2 < bestD2 then
                     bestD2, bestR, bestC = d2, r, c
                 end
@@ -525,8 +525,8 @@ end
 
 ---@param aimAngle number
 ---@param maxDist? number
----@param out? BubblecraftSimResult
----@return BubblecraftSimResult
+---@param out? OrbcraftSimResult
+---@return OrbcraftSimResult
 function Game:SimulateShot(aimAngle, maxDist, out)
     local angle = Util.Clamp(aimAngle or 0, -MAX_ANGLE, MAX_ANGLE)
     local x, y = LAUNCH_X, LAUNCH_Y
@@ -579,7 +579,7 @@ function Game:SimulateShot(aimAngle, maxDist, out)
             break
         end
 
-        local hitBubble = false
+        local hitOrb = false
         for r = 1, MAX_ROWS do
             local row = self.grid[r]
             if row then
@@ -588,17 +588,17 @@ function Game:SimulateShot(aimAngle, maxDist, out)
                         local bx, by = self:CellCenter(r, c)
                         local dx, dy = nx - bx, ny - by
                         if (dx * dx + dy * dy) <= collideD2 then
-                            hitBubble = true
+                            hitOrb = true
                             break
                         end
                     end
                 end
             end
-            if hitBubble then break end
+            if hitOrb then break end
         end
 
         x, y = nx, ny
-        if hitBubble then
+        if hitOrb then
             hit = true
             break
         end
@@ -643,17 +643,17 @@ end
 function Game:ResolveMatches(snapR, snapC, firedColor)
     local matched, dropped = {}, {}
     local cluster = self:FloodFill({ { snapR, snapC } }, function(r, c)
-        local b = self:GetBubble(r, c)
+        local b = self:GetOrb(r, c)
         return b ~= nil and b.color == firedColor
     end)
     if #cluster >= 3 then
         for _, pos in ipairs(cluster) do
             local r, c = pos[1], pos[2]
-            local b = self:GetBubble(r, c)
+            local b = self:GetOrb(r, c)
             if b then
                 local x, y = self:CellCenter(r, c)
                 matched[#matched + 1] = { id = b.id, r = r, c = c, color = b.color, x = x, y = y }
-                self:SetBubble(r, c, nil)
+                self:SetOrb(r, c, nil)
             end
         end
         dropped = self:PruneOrphans()
@@ -704,9 +704,9 @@ function Game:Fire(aimAngle)
 
     local sim = self:SimulateShot(aimAngle)
     local firedColor = self.currentColor
-    local bubble = self:NewBubble(firedColor)
+    local orb = self:NewOrb(firedColor)
     local snapR, snapC = sim.snapR or 1, sim.snapC or 1
-    self:SetBubble(snapR, snapC, bubble)
+    self:SetOrb(snapR, snapC, orb)
     self.shots = (self.shots or 0) + 1
 
     local matched, dropped = self:ResolveMatches(snapR, snapC, firedColor)
@@ -714,7 +714,7 @@ function Game:Fire(aimAngle)
     self.boardVersion = (self.boardVersion or 0) + 1
 
     local result = {
-        bubble = bubble,
+        orb = orb,
         color = firedColor,
         waypoints = sim.waypoints,
         snapX = sim.snapX,
@@ -738,7 +738,7 @@ function Game:Fire(aimAngle)
         return result
     end
 
-    if self:CountBubbles() == 0 then
+    if self:CountOrbs() == 0 then
         local waveBonus = 500 * self.wave
         self.score = (self.score or 0) + waveBonus
         result.waveCleared = true
@@ -797,7 +797,7 @@ function Game:Serialize()
     for r = 1, maxUsedRow do
         local chars = {}
         for c = 1, Game.RowCols(r) do
-            local b = self:GetBubble(r, c)
+            local b = self:GetOrb(r, c)
             chars[c] = b and tostring(b.color) or "0"
         end
         rowStrings[r] = concat(chars)
@@ -866,7 +866,7 @@ function Game:RestoreState(data)
 
     for r, rowCols in pairs(parsedColors) do
         for c, colVal in pairs(rowCols) do
-            self:SetBubble(r, c, self:NewBubble(colVal))
+            self:SetOrb(r, c, self:NewOrb(colVal))
         end
     end
 

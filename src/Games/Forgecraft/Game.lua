@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 Juan Medina
 -- SPDX-License-Identifier: MIT
 
--- ForgecraftGame: Pure Lua 5.1 WoW-rarity 2048 engine (no WoW API dependencies).
+-- ForgecraftGame: Pure Lua 5.1 WoW-rarity relic-merging puzzle engine (no WoW API dependencies).
 
 local _, ns = ...
 
@@ -194,7 +194,7 @@ local MAX_RESTORE_TIER = 20
 ---@field score integer
 ---@field moves integer
 ---@field highestTier integer
----@field forged2048 boolean
+---@field forgedSulfuras boolean
 ---@field milestoneAwarded table<integer, boolean>
 ---@field runStartBest integer
 ---@field isTutorial boolean
@@ -289,7 +289,7 @@ function Game:ResetRun(size, isTutorial, tutorialStep)
     self.score = 0
     self.moves = 0
     self.highestTier = 1
-    self.forged2048 = false
+    self.forgedSulfuras = false
     self.milestoneAwarded = {}
     self.runStartBest = 0
     self.state = STATE.PLAYING
@@ -363,7 +363,7 @@ function Game:RecalcHighestTier()
         end
     end
     self.highestTier = best
-    if best >= SULFURAS_TIER then self.forged2048 = true end
+    if best >= SULFURAS_TIER then self.forgedSulfuras = true end
 end
 
 ---@param size? integer
@@ -541,10 +541,10 @@ function Game:Move(dir)
     self.moves = (self.moves or 0) + 1
     self.score = (self.score or 0) + scoreDelta
 
-    local prev2048 = self.forged2048
+    local prevSulfuras = self.forgedSulfuras
     self:RecalcHighestTier()
     local newBestTier = (self.highestTier > prevHighest) and self.highestTier or nil
-    local reached2048 = (not prev2048) and self.forged2048
+    local reachedSulfuras = (not prevSulfuras) and self.forgedSulfuras
 
     local spawned = nil
     if not (self.isTutorial and self.tutorialStep and self.tutorialStep.spawnAfterMove == false) then spawned = self:SpawnRandomTile() end
@@ -559,7 +559,7 @@ function Game:Move(dir)
         scoreDelta = scoreDelta,
         highestTier = self.highestTier,
         newBestTier = newBestTier,
-        reached2048 = reached2048,
+        reachedSulfuras = reachedSulfuras,
         gameOver = gameOver,
         tutorialComplete = tutorialComplete,
         tutorialRetry = tutorialRetry,
@@ -583,7 +583,7 @@ function Game:Serialize()
         size = self.size,
         score = self.score,
         moves = self.moves,
-        forged2048 = self.forged2048 and true or false,
+        forgedSulfuras = self.forgedSulfuras and true or false,
         milestoneAwarded = self.milestoneAwarded or {},
         runStartBest = self.runStartBest or 0,
         cells = cells,
@@ -616,7 +616,7 @@ function Game:RestoreState(data)
     self:ResetRun(size, false, nil)
     self.score = Util.ClampInt(data.score, 0, 0)
     self.moves = Util.ClampInt(data.moves, 0, 0)
-    self.forged2048 = data.forged2048 and true or false
+    self.forgedSulfuras = (data.forgedSulfuras or data.forged2048) and true or false
     self.runStartBest = Util.ClampInt(data.runStartBest, 0, 0)
     if type(data.milestoneAwarded) == "table" then
         for k, v in pairs(data.milestoneAwarded) do

@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 Juan Medina
 -- SPDX-License-Identifier: MIT
 
--- BubblecraftBoard: Responsive hex-grid bubble shooter renderer, aim guide, flight, FX, and input.
+-- OrbcraftBoard: Responsive hex-grid orb launcher renderer, aim guide, flight, FX, and input.
 
 local _, ns = ...
 
@@ -25,11 +25,11 @@ local FX = ns.FX
 local Animator = ns.Animator
 local Addon = ns.Addon
 
-ns.Bubblecraft = ns.Bubblecraft or {}
-local L = ns.Bubblecraft.L
-local Game = ns.Bubblecraft.Game
+ns.Orbcraft = ns.Orbcraft or {}
+local L = ns.Orbcraft.L
+local Game = ns.Orbcraft.Game
 
-local Tex = Util.MediaPath("Bubblecraft")
+local Tex = Util.MediaPath("Orbcraft")
 
 local TEX_AIM_DOT = Tex("aim_dot")
 local TEX_CEILING = Tex("ceiling_tile")
@@ -40,12 +40,12 @@ local TEX_RING = Tex("ring")
 local TEX_SPARK = Tex("spark")
 
 local ORB_INFO = {
-    [1] = { tex = Tex("bubble_1"), rgb = { 0.96, 0.24, 0.24 } },
-    [2] = { tex = Tex("bubble_2"), rgb = { 1.00, 0.82, 0.20 } },
-    [3] = { tex = Tex("bubble_3"), rgb = { 0.22, 0.90, 0.42 } },
-    [4] = { tex = Tex("bubble_4"), rgb = { 0.24, 0.74, 1.00 } },
-    [5] = { tex = Tex("bubble_5"), rgb = { 0.80, 0.38, 1.00 } },
-    [6] = { tex = Tex("bubble_6"), rgb = { 0.86, 0.94, 1.00 } },
+    [1] = { tex = Tex("orb_1"), rgb = { 0.96, 0.24, 0.24 } },
+    [2] = { tex = Tex("orb_2"), rgb = { 1.00, 0.82, 0.20 } },
+    [3] = { tex = Tex("orb_3"), rgb = { 0.22, 0.90, 0.42 } },
+    [4] = { tex = Tex("orb_4"), rgb = { 0.24, 0.74, 1.00 } },
+    [5] = { tex = Tex("orb_5"), rgb = { 0.80, 0.38, 1.00 } },
+    [6] = { tex = Tex("orb_6"), rgb = { 0.86, 0.94, 1.00 } },
 }
 
 local ORB_VISUAL_SCALE = 0.96
@@ -64,12 +64,12 @@ local COMBO_SCORE_RGB = { 0.98, 0.82, 0.25 }
 local AVALANCHE_RGB = { 1.0, 0.84, 0.28 }
 local TUT_RETRY_RGB = { 1.0, 0.76, 0.28 }
 
----@class BubblecraftBoard
----@field owner BubblecraftModule
+---@class OrbcraftBoard
+---@field owner OrbcraftModule
 ---@field [string] any
 local Board = {}
 Board.__index = Board
-ns.Bubblecraft.Board = Board
+ns.Orbcraft.Board = Board
 
 local function CreateStageAndCeiling(b, parentFrame)
     local frame = CreateFrame("Frame", nil, parentFrame)
@@ -224,13 +224,13 @@ local function CreateLauncherAndFX(b, baseLevel)
 end
 
 ---@param parentFrame any
----@param owner BubblecraftModule
----@return BubblecraftBoard
+---@param owner OrbcraftModule
+---@return OrbcraftBoard
 function Board.New(parentFrame, owner)
     local b = setmetatable({}, Board)
     b.parent = parentFrame
     b.owner = owner
-    b.bubbleSize = 44
+    b.orbSize = 44
     b.aimAngle = 0
     b.visuals = {}
     b.falling = {}
@@ -275,7 +275,7 @@ function Board:Busy()
 end
 
 function Board:PlaceNorm(region, nx, ny, sx, sy)
-    local bs = self.bubbleSize
+    local bs = self.orbSize
     region:ClearAllPoints()
     region:SetPoint("CENTER", self.frame, "TOPLEFT", nx * bs + (sx or 0), -ny * bs + (sy or 0))
 end
@@ -283,7 +283,7 @@ end
 function Board:AcquireOrbTexture(color, nx, ny)
     local v = self.visualPool.Acquire()
     local info = ORB_INFO[color] or ORB_INFO[1]
-    local sz = self.bubbleSize * ORB_VISUAL_SCALE
+    local sz = self.orbSize * ORB_VISUAL_SCALE
     v.icon:SetTexture(info.tex)
     v.icon:SetSize(sz, sz)
     v.icon:SetAlpha(1)
@@ -292,10 +292,10 @@ function Board:AcquireOrbTexture(color, nx, ny)
     return v
 end
 
-function Board:SpawnVisual(bubble, nx, ny)
-    local v = self:AcquireOrbTexture(bubble.color, nx, ny)
+function Board:SpawnVisual(orb, nx, ny)
+    local v = self:AcquireOrbTexture(orb.color, nx, ny)
     v.nx, v.ny = nx, ny
-    self.visuals[bubble.id] = v
+    self.visuals[orb.id] = v
     return v
 end
 
@@ -327,7 +327,7 @@ function Board:ClearAllAnimations()
     self.tutRing:Hide()
 end
 
----@param game BubblecraftGame
+---@param game OrbcraftGame
 function Board:BindGame(game)
     self.game = game
     self:ClearAllAnimations()
@@ -347,7 +347,7 @@ function Board:SyncFromGame()
     if not self.game then return end
 
     self.visualCeilingRows = self.game.ceilingRows or 0
-    self.game:ForEachBubble(function(r, c, b)
+    self.game:ForEachOrb(function(r, c, b)
         local x, y = self.game:CellCenter(r, c, self.visualCeilingRows)
         self:SpawnVisual(b, x, y)
     end)
@@ -374,7 +374,7 @@ function Board:SyncQueueVisuals()
 end
 
 function Board:LayoutCeilingAndDanger()
-    local bs = self.bubbleSize
+    local bs = self.orbSize
     local ceilH = max(4, self.visualCeilingRows * Game.ROW_STEP * bs + 4)
     self.ceilingSlab:SetHeight(ceilH)
 
@@ -426,7 +426,7 @@ end
 function Board:Resize(availW, availH)
     if not availW or availW <= 0 or not availH or availH <= 0 then return end
     local bs = Util.Clamp(floor(min((availW - 24) / Game.BOARD_W, (availH - 24) / Game.BOARD_H)), 24, 64)
-    self.bubbleSize = bs
+    self.orbSize = bs
 
     self.frame:ClearAllPoints()
     self.frame:SetPoint("CENTER", self.parent, "CENTER", 0, 0)
@@ -460,7 +460,7 @@ function Board:Resize(availW, availH)
 end
 
 function Board:SpawnPopup(nx, ny, text, size, rgb)
-    local bs = self.bubbleSize
+    local bs = self.orbSize
     local px, py = nx * bs, -ny * bs
     local fontSize = max(12, floor((size or 18) * (bs / 44)))
     FX.Popup(self.anim, self.textPool, self.frame, px, py, text, fontSize, rgb, {
@@ -497,7 +497,7 @@ function Board:SpawnBurst(nx, ny, rgb, count, ringScale)
                 return true
             end
             local p = rt / rDur
-            local sz = self.bubbleSize * (0.7 + p * (ringScale or 1.45))
+            local sz = self.orbSize * (0.7 + p * (ringScale or 1.45))
             ring:SetSize(sz, sz)
             ring:SetAlpha(1 - p)
             self:PlaceNorm(ring, nx, ny)
@@ -529,7 +529,7 @@ function Board:SpawnBurst(nx, ny, rgb, count, ringScale)
                     return true
                 end
                 local p = st / sDur
-                local sz = self.bubbleSize * (0.42 * (1 - p * 0.5))
+                local sz = self.orbSize * (0.42 * (1 - p * 0.5))
                 sp:SetSize(sz, sz)
                 sp:SetAlpha(1 - p)
                 sp:SetRotation(st * 8)
@@ -556,7 +556,7 @@ function Board:SpawnPopVisual(entry)
                 return true
             end
             local p = t / dur
-            local sz = self.bubbleSize * ORB_VISUAL_SCALE * (1.0 + 0.38 * sin(p * pi))
+            local sz = self.orbSize * ORB_VISUAL_SCALE * (1.0 + 0.38 * sin(p * pi))
             v.icon:SetSize(sz, sz)
             v.icon:SetAlpha(1 - p)
             self:PlaceNorm(v.icon, entry.x, entry.y)
@@ -589,7 +589,7 @@ function Board:CursorBoardCoords()
     local py = top - cy / scale
     local w, h = self.pieceLayer:GetWidth(), self.pieceLayer:GetHeight()
     if px < 0 or px > w or py < 0 or py > h then return nil end
-    local bs = self.bubbleSize
+    local bs = self.orbSize
     return px / bs, py / bs
 end
 
@@ -626,7 +626,7 @@ function Board:UpdateAimGuide()
     local info = ORB_INFO[self.game.currentColor] or ORB_INFO[1]
     local wps = self.cachedAimWaypoints
     local wpCount = self.cachedAimWaypointCount
-    local dotSize = self.bubbleSize * 0.24
+    local dotSize = self.orbSize * 0.24
 
     local phase = (self.time * 1.4) % AIM_DOT_STEP
     local dotIdx = 1
@@ -722,7 +722,7 @@ function Board:StartCeilingTween(fromRows, toRows)
 end
 
 function Board:CommitShotArrival(res)
-    self:SpawnVisual(res.bubble, res.snapX, res.snapY)
+    self:SpawnVisual(res.orb, res.snapX, res.snapY)
 
     if #res.matched >= 3 then
         for _, entry in ipairs(res.matched) do
@@ -926,7 +926,7 @@ function Board:UpdateTutorialRing(canInteract)
     local tx, ty = self.game:CellCenter(tc[1], tc[2], self.visualCeilingRows)
     local sinVal = sin(self.time * 6)
     local pulse = 0.65 + 0.35 * sinVal
-    local bs = self.bubbleSize
+    local bs = self.orbSize
     self.tutGlow:SetSize(bs * 1.45, bs * 1.45)
     self.tutGlow:SetAlpha(pulse * 0.75)
     self:PlaceNorm(self.tutGlow, tx, ty)

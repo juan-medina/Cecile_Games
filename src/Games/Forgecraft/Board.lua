@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 Juan Medina
 -- SPDX-License-Identifier: MIT
 
--- ForgecraftBoard: Responsive 2048 relic board renderer, item-icon tiles, drag input, tooltips, and animations.
+-- ForgecraftBoard: Responsive relic-merging board renderer, item-icon tiles, drag input, tooltips, and animations.
 
 local _, ns = ...
 
@@ -34,7 +34,7 @@ local OUTCOME_DELAY = 0.70
 local RETRY_DELAY = 0.85
 local KEY_STRIDE = 16 -- Supports grids up to 15x15
 
-local FORGED_2048_RGB = { 1.00, 0.58, 0.12 }
+local FORGED_SULFURAS_RGB = { 1.00, 0.58, 0.12 }
 local MERGE_SCORE_RGB = { 0.30, 0.96, 0.72 }
 local TUT_RETRY_RGB = { 1.0, 0.72, 0.25 }
 
@@ -437,9 +437,9 @@ function Board:ApplySlideResult(res)
     end
 
     if #res.merges > 0 then
-        if res.reached2048 then
+        if res.reachedSulfuras then
             Addon:PlaySound("QUEST_COMPLETED")
-            self:SpawnCenterPopup(L.POPUP_SULFURAS_2048, 22, FORGED_2048_RGB)
+            self:SpawnCenterPopup(L.POPUP_SULFURAS_FORGED, 22, FORGED_SULFURAS_RGB)
         elseif maxMergedTier >= 9 then
             Addon:PlaySound("QUEST_COMPLETED")
             local info = Game.GetTierInfo(maxMergedTier)

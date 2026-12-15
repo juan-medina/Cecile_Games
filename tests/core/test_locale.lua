@@ -6,7 +6,7 @@ describe("Core.Locale", function()
         "Games/Runecraft/Locale.lua",
         "Games/Tilecraft/Locale.lua",
         "Games/Matchcraft/Locale.lua",
-        "Games/Bubblecraft/Locale.lua",
+        "Games/Orbcraft/Locale.lua",
         "Games/Forgecraft/Locale.lua",
         "Games/Triadcraft/Locale.lua",
     }
@@ -133,7 +133,7 @@ describe("Core.Locale", function()
         assert.same(nsMx.Runecraft.L, nsEs.Runecraft.L)
         assert.same(nsMx.Tilecraft.L, nsEs.Tilecraft.L)
         assert.same(nsMx.Matchcraft.L, nsEs.Matchcraft.L)
-        assert.same(nsMx.Bubblecraft.L, nsEs.Bubblecraft.L)
+        assert.same(nsMx.Orbcraft.L, nsEs.Orbcraft.L)
         assert.same(nsMx.Forgecraft.L, nsEs.Forgecraft.L)
         assert.same(nsMx.Triadcraft.L, nsEs.Triadcraft.L)
     end)
@@ -163,7 +163,7 @@ describe("Core.Locale", function()
         assert.equal(runeRef.BTN_HINT, "Pista")
         assert.equal(ns.Tilecraft.L.BTN_SHUFFLE, "Mezclar")
         assert.equal(ns.Matchcraft.L.BTN_NEW_DEAL, "Nueva partida")
-        assert.equal(ns.Bubblecraft.L.BTN_SWAP_ORB, "Cambiar orbe")
+        assert.equal(ns.Orbcraft.L.BTN_SWAP_ORB, "Cambiar orbe")
         assert.equal(ns.Forgecraft.L.BTN_NEW_FORGE, "Nueva forja")
         assert.equal(ns.Triadcraft.L.BTN_NEW_MATCH, "Nueva partida")
 

@@ -11,17 +11,19 @@ ns.Triadcraft = ns.Triadcraft or {}
 local STRINGS = {
     NAME = { enUS = "Triadcraft", esES = "Triadcraft" },
     SHORT_DESC = {
-        enUS = "FFXIV-style Triple Triad with Azeroth cards, Plus/Same combos, Reverse, and Fallen Ace.",
-        esES = "Triple Triad al estilo FFXIV con cartas de Azeroth, combos Suma/Igual, Inverso y As caído.",
+        enUS = "Triple Triad inspired by Final Fantasy with Azeroth cards, Plus/Same combos, Reverse, and Fallen Ace.",
+        esES = "Triple Triad inspirado en Final Fantasy con cartas de Azeroth, combos Suma/Igual, Inverso y As caído.",
     },
     TUT_OFFER_BODY = {
         enUS = "Outscore your opponent on a 3x3 board using Azeroth hero & creature cards! "
-            .. "Features authentic FFXIV Plus, Same, Combo, Reverse, and Fallen Ace rules.\n\nWould you like a quick tutorial?",
+            .. "Inspired by Final Fantasy's Triple Triad with Plus, Same, Combo, Reverse, and Fallen Ace rules.\n\n"
+            .. "Would you like a quick tutorial?",
         esES = "Supera a tu rival en un tablero de 3x3 con cartas de héroes y criaturas de Azeroth. "
-            .. "Incluye las reglas Suma, Igual, Combo, Inverso y As caído.\n\n¿Quieres ver un tutorial?",
+            .. "Inspirado en Triple Triad de Final Fantasy, con las reglas Suma, Igual, Combo, Inverso y As caído.\n\n"
+            .. "¿Quieres ver un tutorial?",
     },
     TUT_COMPLETE_BODY = {
-        enUS = "You've mastered FFXIV Triple Triad rules!\n\nChoose an opponent difficulty and match rule to begin.",
+        enUS = "You've mastered Triple Triad rules!\n\nChoose an opponent difficulty and match rule to begin.",
         esES = "¡Ya dominas las reglas de Triple Triad!\n\nElige dificultad y regla para empezar.",
     },
     TUT_GUIDE_TEXT = {

@@ -1,14 +1,14 @@
 -- SPDX-FileCopyrightText: 2026 Juan Medina
 -- SPDX-License-Identifier: MIT
 
-describe("Games.Bubblecraft", function()
+describe("Games.Orbcraft", function()
     local Game
     local STATE
 
     before_each(function()
         local ns = WowMock.LoadCorePure()
-        WowMock.LoadAddonFile("Games/Bubblecraft/Game.lua", ns)
-        Game = ns.Bubblecraft.Game
+        WowMock.LoadAddonFile("Games/Orbcraft/Game.lua", ns)
+        Game = ns.Orbcraft.Game
         STATE = ns.STATE
     end)
 
@@ -19,9 +19,9 @@ describe("Games.Bubblecraft", function()
         g2:StartRun(5)
 
         assert.equal(g1.state, STATE.PLAYING)
-        assert.is_true(g1:CountBubbles() > 0)
+        assert.is_true(g1:CountOrbs() > 0)
         assert.equal(g1:GetMaxEffectiveRow(), 5)
-        assert.equal(g1:CountBubbles(), g2:CountBubbles())
+        assert.equal(g1:CountOrbs(), g2:CountOrbs())
         assert.equal(g1.currentColor, g2.currentColor)
     end)
 
@@ -44,16 +44,16 @@ describe("Games.Bubblecraft", function()
         assert.equal(sim1.snapR, sim2.snapR)
         assert.equal(sim1.snapC, sim2.snapC)
         assert.equal(#sim1.waypoints, sim2.waypointCount)
-        assert.is_true(g:HasAdjacentBubble(sim1.snapR, sim1.snapC))
+        assert.is_true(g:HasAdjacentOrb(sim1.snapR, sim1.snapC))
     end)
 
     it("pops matching clusters, drops floating orphans, and handles ceiling drops/deadline loss", function()
         local g = Game.New(WowMock.SeededRng(55))
         g:ResetRun(4, false, nil)
-        g:SetBubble(1, 4, g:NewBubble(3))
-        g:SetBubble(1, 5, g:NewBubble(3))
-        g:SetBubble(2, 5, g:NewBubble(1))
-        g:SetBubble(3, 6, g:NewBubble(2))
+        g:SetOrb(1, 4, g:NewOrb(3))
+        g:SetOrb(1, 5, g:NewOrb(3))
+        g:SetOrb(2, 5, g:NewOrb(1))
+        g:SetOrb(3, 6, g:NewOrb(2))
         g.currentColor = 3
         g.nextColor = 1
         g.shotsUntilDrop = 1
@@ -67,7 +67,7 @@ describe("Games.Bubblecraft", function()
 
         -- Verify deadline loss when ceiling drops to deadline row.
         g:ResetRun(4, false, nil)
-        g:SetBubble(10, 1, g:NewBubble(1))
+        g:SetOrb(10, 1, g:NewOrb(1))
         g.currentColor = 2
         g.nextColor = 2
         g.shotsUntilDrop = 1
@@ -89,6 +89,6 @@ describe("Games.Bubblecraft", function()
         saved.rows[1] = "1611" -- color 6 invalid for 4-color run
         assert.is_true(g:RestoreState(saved))
         assert.equal(g.shotsUntilDrop, g:GetCeilingInterval())
-        assert.is_nil(g:GetBubble(1, 2))
+        assert.is_nil(g:GetOrb(1, 2))
     end)
 end)

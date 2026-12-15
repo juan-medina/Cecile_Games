@@ -1,15 +1,15 @@
 -- SPDX-FileCopyrightText: 2026 Juan Medina
 -- SPDX-License-Identifier: MIT
 
--- BubblecraftLocale: Localization strings for Bubblecraft (enUS + esES for all Spanish clients).
+-- OrbcraftLocale: Localization strings for Orbcraft (enUS + esES for all Spanish clients).
 
 local _, ns = ...
 
-ns.Bubblecraft = ns.Bubblecraft or {}
+ns.Orbcraft = ns.Orbcraft or {}
 
 ---@type table<string, table<string, string>>
 local STRINGS = {
-    NAME = { enUS = "Bubblecraft", esES = "Bubblecraft" },
+    NAME = { enUS = "Orbcraft", esES = "Orbcraft" },
     SHORT_DESC = {
         enUS = "Aim and launch elemental orbs to pop clusters of 3+ and trigger huge avalanches.",
         esES = "Apunta y lanza orbes elementales para explotar grupos de 3 o más y provocar grandes avalanchas.",
@@ -21,8 +21,8 @@ local STRINGS = {
             .. "y haz caer racimos sueltos.\n\n¿Quieres ver un tutorial?",
     },
     TUT_COMPLETE_BODY = {
-        enUS = "You've mastered Bubblecraft!\n\nReady to play?",
-        esES = "¡Ya dominas Bubblecraft!\n\n¿Listo para jugar?",
+        enUS = "You've mastered Orbcraft!\n\nReady to play?",
+        esES = "¡Ya dominas Orbcraft!\n\n¿Listo para jugar?",
     },
     TUT_GUIDE_TEXT = {
         enUS = "Aim with your mouse and left-click to fire at the glowing ring!",
@@ -96,4 +96,4 @@ local STRINGS = {
     },
 }
 
-ns.Bubblecraft.L = ns.Locale.Register("Bubblecraft", STRINGS)
+ns.Orbcraft.L = ns.Locale.Register("Orbcraft", STRINGS)

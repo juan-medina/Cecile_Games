@@ -19,10 +19,10 @@
 
 - **Runecraft:** Match-3 elemental rune puzzle with striped, wrapped, and prismatic core combos.
 - **Tilecraft:** Sliding image puzzle (`3x3` to `6x6`) with solvable shuffling and an Azeroth art catalog.
-- **Matchcraft:** Memory card-matching game (`3x4`, `4x4`, `4x5`) featuring Azeroth creature decks.
-- **Bubblecraft:** Hex-grid bubble shooter with wall bank shots, flood-fill pops, and ceiling-anchor avalanches.
-- **Forgecraft:** WoW-rarity 2048 puzzle merging Azeroth relics from Rough Stone (`2`) up to Sulfuras (`2048`) and beyond.
-- **Triadcraft:** Triple Triad card game with 20 Azeroth cards (`1★–5★`), Plus/Same/Reverse/Fallen Ace rules, combo cascades, and 3 AI difficulties.
+- **Matchcraft:** 3D card-matching game (`3x4`, `4x4`, `4x5`) featuring Azeroth creature, mount, and boss decks.
+- **Orbcraft:** Hex-grid elemental orb launcher with wall bank shots, cluster pops, and ceiling-anchor avalanches.
+- **Forgecraft:** Relic-merging puzzle upgrading Azeroth items up the WoW rarity ladder from Rough Stone to Legendary Sulfuras and beyond.
+- **Triadcraft:** Triple Triad card game inspired by Final Fantasy with 20 Azeroth cards (`1★–5★`), Plus/Same/Reverse/Fallen Ace rules, combo cascades, and 3 AI difficulties.
 
 ## In-Game Usage
 
@@ -105,7 +105,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\deploy.ps1 -Target "D:\Games\
 ├── scripts/        # Setup, verification, test runner, and WoW deploy scripts
 ├── src/            # Addon source deployed to Interface\AddOns\Games
 │   ├── Core/       # Shared shell, UI, pooling, registry, progression, events
-│   ├── Games/      # Individual mini-games (Runecraft, Tilecraft, Matchcraft, Bubblecraft, Forgecraft, Triadcraft)
+│   ├── Games/      # Individual mini-games (Runecraft, Tilecraft, Matchcraft, Orbcraft, Forgecraft, Triadcraft)
 │   ├── media/      # Shared addon textures
 │   └── Games.toc   # WoW addon manifest and load order
 └── tests/          # Pure Lua 5.1 unit tests and mock harness

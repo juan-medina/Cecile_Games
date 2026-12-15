@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 Juan Medina
 -- SPDX-License-Identifier: MIT
 
--- TriadcraftGame: Pure Lua 5.1 FFXIV Triple Triad engine (no WoW API dependencies).
+-- TriadcraftGame: Pure Lua 5.1 Triple Triad engine inspired by Final Fantasy (no WoW API dependencies).
 
 local _, ns = ...
 

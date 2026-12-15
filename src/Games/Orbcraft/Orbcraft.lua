@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 Juan Medina
 -- SPDX-License-Identifier: MIT
 
--- Bubblecraft: Game module registered with the shared Games shell.
+-- Orbcraft: Game module registered with the shared Games shell.
 
 local _, ns = ...
 
@@ -15,15 +15,15 @@ local Util = ns.Util
 local Sidebar = ns.Sidebar
 local Registry = ns.Registry
 
-local BC = ns.Bubblecraft
-local L = BC.L
-local Game = BC.Game
-local Tutorials = BC.Tutorials
-local Board = BC.Board
+local OC = ns.Orbcraft
+local L = OC.L
+local Game = OC.Game
+local Tutorials = OC.Tutorials
+local Board = OC.Board
 
 local MakeText = UI.MakeText
 local MakeButton = UI.MakeButton
-local Tex = Util.MediaPath("Bubblecraft")
+local Tex = Util.MediaPath("Orbcraft")
 
 local COLOR_LABELS = {
     [4] = L.DIFF_EASY,
@@ -33,14 +33,14 @@ local COLOR_LABELS = {
 
 local GAME_OVER_ORANGE = { 1.0, 0.45, 0.28 }
 
----@class BubblecraftModule : GamesGameDef
----@field game BubblecraftGame
----@field board BubblecraftBoard
+---@class OrbcraftModule : GamesGameDef
+---@field game OrbcraftGame
+---@field board OrbcraftBoard
 ---@field shell GamesAddon
 ---@field db table
 ---@field [string] any
-local Bubblecraft = {
-    id = "bubblecraft",
+local Orbcraft = {
+    id = "orbcraft",
     name = L.NAME,
     shortDesc = L.SHORT_DESC,
     icon = Tex("icon"),
@@ -71,7 +71,7 @@ local function ScoreDescCmp(a, b)
 end
 
 ---@param gameDB table
-function Bubblecraft:InitDB(gameDB)
+function Orbcraft:InitDB(gameDB)
     gameDB.numColors = Game.ClampColors(gameDB.numColors)
     if type(gameDB.bestByColors) ~= "table" then gameDB.bestByColors = {} end
     if type(gameDB.scoresByColors) ~= "table" then gameDB.scoresByColors = {} end
@@ -83,25 +83,25 @@ function Bubblecraft:InitDB(gameDB)
 end
 
 ---@return integer
-function Bubblecraft:GetActiveColors()
+function Orbcraft:GetActiveColors()
     local c = (self.game and not self.game.isTutorial and self.game.numColors) or self.db.numColors or Game.DEFAULT_COLORS
     return Game.ClampColors(c)
 end
 
 ---@param colors integer
 ---@return integer
-function Bubblecraft:GetBestScore(colors)
+function Orbcraft:GetBestScore(colors)
     return self.db.bestByColors[Game.ClampColors(colors)] or 0
 end
 
 ---@param colors integer
 ---@return table[]
-function Bubblecraft:GetTopScores(colors)
+function Orbcraft:GetTopScores(colors)
     return self.db.scoresByColors[Game.ClampColors(colors)] or {}
 end
 
 ---@param side any
-function Bubblecraft:CreateSidebar(side)
+function Orbcraft:CreateSidebar(side)
     self.colorHeader = Sidebar.Header(side, L.HDR_ORB_COLORS, -12)
 
     local colorItems = BuildColorOptions()
@@ -178,7 +178,7 @@ function Bubblecraft:CreateSidebar(side)
     self.newRunBtn = newRunBtn
 end
 
-function Bubblecraft:RefreshLocale()
+function Orbcraft:RefreshLocale()
     RefreshLocaleTables()
     if self.colorHeader then self.colorHeader:SetText(L.HDR_ORB_COLORS) end
     if self.colorRow then
@@ -199,7 +199,7 @@ end
 
 ---@param stepIdx integer
 ---@return GamesTutorialStep|nil
-function Bubblecraft:StartTutorialStep(stepIdx)
+function Orbcraft:StartTutorialStep(stepIdx)
     local step = Tutorials.Get(stepIdx)
     if not step then return nil end
     self.game:LoadTutorialStep(step)
@@ -212,7 +212,7 @@ function Bubblecraft:StartTutorialStep(stepIdx)
     }
 end
 
-function Bubblecraft:NewRun()
+function Orbcraft:NewRun()
     local colors = Game.ClampColors(self.db.numColors)
     local best = self:GetBestScore(colors)
     self.runStartBest = best
@@ -220,7 +220,7 @@ function Bubblecraft:NewRun()
     self.game.runStartBest = best
 end
 
-function Bubblecraft:OnRestored()
+function Orbcraft:OnRestored()
     self.db.numColors = self.game.numColors
     if (self.game.runStartBest or 0) > 0 then
         self.runStartBest = self.game.runStartBest
@@ -231,19 +231,19 @@ function Bubblecraft:OnRestored()
 end
 
 ---@return string
-function Bubblecraft:GetHeaderStatus()
+function Orbcraft:GetHeaderStatus()
     local colors = self:GetActiveColors()
     local wave = (self.game and not self.game.isTutorial and self.game.wave) or 1
     return L.STATUS_FMT:format(wave, colors, COLOR_LABELS[colors])
 end
 
 ---@return string
-function Bubblecraft:GetPickerStats()
+function Orbcraft:GetPickerStats()
     local colors = self:GetActiveColors()
     return L.PICKER_BEST_FMT:format(colors, self:GetBestScore(colors))
 end
 
-function Bubblecraft:RefreshSidebar()
+function Orbcraft:RefreshSidebar()
     if self.shell.inTutorial or self.game.isTutorial then return end
     local g = self.game
     local colors = self:GetActiveColors()
@@ -275,7 +275,7 @@ function Bubblecraft:RefreshSidebar()
     end)
 end
 
-function Bubblecraft:ChangeColorCount(numColors)
+function Orbcraft:ChangeColorCount(numColors)
     numColors = Game.ClampColors(numColors)
     self.db.numColors = numColors
 
@@ -286,7 +286,7 @@ function Bubblecraft:ChangeColorCount(numColors)
     self:RefreshSidebar()
 end
 
-function Bubblecraft:SwapOrb()
+function Orbcraft:SwapOrb()
     if not self.game or not self.board or self.board:Busy() then return end
     if self.game:SwapQueue() then
         self.shell:PlaySound("U_CHAT_SCROLL_BUTTON")
@@ -298,7 +298,7 @@ end
 
 -- Board Owner Callbacks --------------------------------------------------------------
 
-function Bubblecraft:OnShotResolved(res)
+function Orbcraft:OnShotResolved(res)
     if self.game.isTutorial then return end
 
     -- Pop XP: 6 base + scoreDelta/25; Wave clear bonus: 50 + 15*wave.
@@ -316,19 +316,19 @@ function Bubblecraft:OnShotResolved(res)
     self:RefreshSidebar()
 end
 
-function Bubblecraft:OnTutorialRetry()
+function Orbcraft:OnTutorialRetry()
     if self.game.isTutorial and self.game.tutorialStep then
         self.game:LoadTutorialStep(self.game.tutorialStep)
         self.board:BindGame(self.game)
     end
 end
 
-function Bubblecraft:RecordResult(colors, finalScore, wave)
+function Orbcraft:RecordResult(colors, finalScore, wave)
     if finalScore > (self.db.bestByColors[colors] or 0) then self.db.bestByColors[colors] = finalScore end
     Util.InsertTopN(self.db.scoresByColors[colors], { score = finalScore, wave = wave }, ScoreDescCmp, 5)
 end
 
-function Bubblecraft:OnGameOver()
+function Orbcraft:OnGameOver()
     self:ClearSession()
     local g = self.game
     local colors = Game.ClampColors(g.numColors or self:GetActiveColors())
@@ -357,13 +357,13 @@ end
 if ns.Locale and ns.Locale.OnChange then
     ns.Locale.OnChange(function()
         RefreshLocaleTables()
-        Bubblecraft.name = L.NAME
-        Bubblecraft.shortDesc = L.SHORT_DESC
-        Bubblecraft.tutorialOfferBody = L.TUT_OFFER_BODY
-        Bubblecraft.tutorialCompleteBody = L.TUT_COMPLETE_BODY
-        Bubblecraft.tutorialGuideText = L.TUT_GUIDE_TEXT
+        Orbcraft.name = L.NAME
+        Orbcraft.shortDesc = L.SHORT_DESC
+        Orbcraft.tutorialOfferBody = L.TUT_OFFER_BODY
+        Orbcraft.tutorialCompleteBody = L.TUT_COMPLETE_BODY
+        Orbcraft.tutorialGuideText = L.TUT_GUIDE_TEXT
     end)
 end
 
-ns.GameBase.Apply(Bubblecraft)
-Registry:RegisterGame(Bubblecraft)
+ns.GameBase.Apply(Orbcraft)
+Registry:RegisterGame(Orbcraft)

@@ -51,11 +51,11 @@ Games\Matchcraft\Tutorials.lua
 Games\Matchcraft\Board.lua
 Games\Matchcraft\Matchcraft.lua
 
-Games\Bubblecraft\Locale.lua
-Games\Bubblecraft\Game.lua
-Games\Bubblecraft\Tutorials.lua
-Games\Bubblecraft\Board.lua
-Games\Bubblecraft\Bubblecraft.lua
+Games\Orbcraft\Locale.lua
+Games\Orbcraft\Game.lua
+Games\Orbcraft\Tutorials.lua
+Games\Orbcraft\Board.lua
+Games\Orbcraft\Orbcraft.lua
 
 Games\Forgecraft\Locale.lua
 Games\Forgecraft\Game.lua

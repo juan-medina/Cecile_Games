@@ -1,17 +1,17 @@
 -- SPDX-FileCopyrightText: 2026 Juan Medina
 -- SPDX-License-Identifier: MIT
 
--- BubblecraftTutorials: Interactive 3-step mechanics tutorial (replayable, skippable).
+-- OrbcraftTutorials: 3-step mechanics tutorial (replayable, skippable).
 
 local _, ns = ...
 
-ns.Bubblecraft = ns.Bubblecraft or {}
-local L = ns.Bubblecraft.L
+ns.Orbcraft = ns.Orbcraft or {}
+local L = ns.Orbcraft.L
 
 local STEPS = {
     {
         title = L.TUT_STEP_1_TITLE,
-        icon = "bubble_1",
+        icon = "orb_1",
         prompt = L.TUT_STEP_1_PROMPT,
         colors = 4,
         currentColor = 1,
@@ -25,7 +25,7 @@ local STEPS = {
     },
     {
         title = L.TUT_STEP_2_TITLE,
-        icon = "bubble_4",
+        icon = "orb_4",
         prompt = L.TUT_STEP_2_PROMPT,
         colors = 4,
         currentColor = 4,
@@ -42,7 +42,7 @@ local STEPS = {
     },
     {
         title = L.TUT_STEP_3_TITLE,
-        icon = "bubble_3",
+        icon = "orb_3",
         prompt = L.TUT_STEP_3_PROMPT,
         colors = 4,
         currentColor = 3,
@@ -60,9 +60,9 @@ local STEPS = {
     },
 }
 
----@class BubblecraftTutorials
+---@class OrbcraftTutorials
 local Tutorials = {}
-ns.Bubblecraft.Tutorials = Tutorials
+ns.Orbcraft.Tutorials = Tutorials
 
 local function RefreshLocale()
     for i, step in ipairs(STEPS) do

@@ -27,7 +27,7 @@ local MakeButton = UI.MakeButton
 local MILESTONE_XP = {
     [7] = 15, -- Phantom Blade (128)
     [9] = 40, -- Arcanite Reaper (512)
-    [11] = 150, -- Sulfuras (2048)
+    [11] = 150, -- Sulfuras
     [12] = 250, -- Thunderfury (4096)
 }
 

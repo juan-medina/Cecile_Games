@@ -11,14 +11,14 @@ ns.Forgecraft = ns.Forgecraft or {}
 local STRINGS = {
     NAME = { enUS = "Forgecraft", esES = "Forgecraft" },
     SHORT_DESC = {
-        enUS = "Slide and merge Azeroth relics from Rough Stone up to Legendary Sulfuras (2048).",
-        esES = "Desliza y fusiona reliquias de Azeroth desde Piedra basta hasta la legendaria Sulfuras (2048).",
+        enUS = "Slide and merge Azeroth relics from Rough Stone up to Legendary Sulfuras.",
+        esES = "Desliza y fusiona reliquias de Azeroth desde Piedra basta hasta la legendaria Sulfuras.",
     },
     TUT_OFFER_BODY = {
         enUS = "Slide relics across the forge to merge matching pairs up the WoW rarity ladder — "
-            .. "all the way to Legendary Sulfuras (2048)!\n\nChoose 3x3, 4x4, or 5x5 grids. Would you like a quick tutorial?",
+            .. "all the way to Legendary Sulfuras!\n\nChoose 3x3, 4x4, or 5x5 grids. Would you like a quick tutorial?",
         esES = "Desliza reliquias por la forja para fusionar parejas y subir por las rarezas de WoW "
-            .. "hasta llegar a la legendaria Sulfuras (2048).\n\nElige tableros de 3x3, 4x4 o 5x5. ¿Quieres ver un tutorial?",
+            .. "hasta llegar a la legendaria Sulfuras.\n\nElige tableros de 3x3, 4x4 o 5x5. ¿Quieres ver un tutorial?",
     },
     TUT_COMPLETE_BODY = {
         enUS = "You've mastered Forgecraft!\n\nDrag across the forge (or use the sidebar arrows) to begin.",
@@ -56,7 +56,7 @@ local STRINGS = {
     CUE_LEFT = { enUS = "<<<  DRAG LEFT  <<<", esES = "<<<  ARRASTRA A LA IZQUIERDA  <<<" },
     CUE_UP = { enUS = "^^^  DRAG UP  ^^^", esES = "^^^  ARRASTRA ARRIBA  ^^^" },
     CUE_DOWN = { enUS = "vvv  DRAG DOWN  vvv", esES = "vvv  ARRASTRA ABAJO  vvv" },
-    POPUP_SULFURAS_2048 = { enUS = "SULFURAS FORGED! (2048)", esES = "¡SULFURAS FORJADA! (2048)" },
+    POPUP_SULFURAS_FORGED = { enUS = "SULFURAS FORGED!", esES = "¡SULFURAS FORJADA!" },
     POPUP_TIER_NAME_FMT = { enUS = "%s!", esES = "¡%s!" },
     POPUP_NEW_TIER_FMT = { enUS = "NEW: %s (%d)", esES = "NUEVA: %s (%d)" },
     POPUP_FORGED = { enUS = "FORGED!", esES = "¡FORJADA!" },
