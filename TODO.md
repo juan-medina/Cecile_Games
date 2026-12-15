@@ -6,10 +6,10 @@ Planned additions to expand the collection from 6 to 10 flight-path friendly, hi
 - **Summary:** `9x9` / `12x12` / `16x16` Minesweeper with guaranteed safe first click, click-number chording, right-click flagging, optional 1-use Goblin Gadget (Scanner/Defuse), and auto-paused timer on hide/combat.
 - **Assets:** 100% WoW icons (Goblin Land Mine, Engineering flag, Pickaxe, stone/crater visuals) + WoW sound kits.
 - **Tasks:**
-  - [ ] Pure-Lua engine (`src/Games/Sapcraft/Game.lua`) + unit tests
-  - [ ] EN/ES `Locale.lua` + `Tutorials.lua`
-  - [ ] WoW `Board.lua` + `Sapcraft.lua` + `src/Games.toc` registration
-  - [ ] Verify with `scripts/verify.ps1` and test in-game
+  - [x] Pure-Lua engine (`src/Games/Sapcraft/Game.lua`) + unit tests
+  - [x] EN/ES `Locale.lua` + `Tutorials.lua`
+  - [x] WoW `Board.lua` + `Sapcraft.lua` + `src/Games.toc` registration
+  - [x] Verify with `scripts/verify.ps1` and test in-game
 
 ## 2. Glyphcraft — *Azeroth Nonograms / Picross*
 - **Summary:** `5x5` / `10x10` / `15x15` logic clue grids revealing pixel-art WoW icons (Hearthstone, Murloc, Frostmourne, faction crests), left-click fill, right-click mark, instant auto-save mid-puzzle.

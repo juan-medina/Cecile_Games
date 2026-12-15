@@ -24,9 +24,29 @@ local MakeButton = UI.MakeButton
 local CARD_RIM_ACTIVE = { 0.16, 0.84, 0.78, 0.95 }
 local CARD_RIM_IDLE = { 0.26, 0.30, 0.38, 0.90 }
 
+local MIN_PAGE_W = 648
+local MAX_PAGE_W = 1120
+local MIN_PAGE_H = 420
+local MAX_PAGE_H = 468
+local SCROLL_LEFT = 16
+local SCROLL_RIGHT = 22
+local SCROLL_TOP = 60
+local SCROLL_BOTTOM = 50
+local SCROLL_INSET_H = SCROLL_LEFT + SCROLL_RIGHT
+local SCROLL_INSET_V = SCROLL_TOP + SCROLL_BOTTOM
+local MIN_COLS = 3
+local MAX_COLS = 5
+local TARGET_ROWS = 2
+local MIN_CARD_W = 160
+local MIN_CARD_H = 148
+local GAP_X = 8
+local GAP_Y = 10
+local CARD_PAD = 8
+
 local function ScrollMetrics(scroll, content)
-    local viewH = scroll:GetHeight()
-    if not viewH or viewH <= 0 then viewH = 310 end
+    local viewH = scroll._viewH
+    if not viewH or viewH <= 0 then viewH = scroll:GetHeight() end
+    if not viewH or viewH <= 0 then viewH = MIN_PAGE_H - SCROLL_INSET_V end
     local contentH = content:GetHeight() or 1
     local maxScroll = max(0, contentH - viewH)
     return viewH, contentH, maxScroll
@@ -34,7 +54,7 @@ end
 
 ---@param parent any
 function Addon:CreateGamePickerModal(parent)
-    local page = self:CreateModalPage(parent, 760, 420)
+    local page = self:CreateModalPage(parent, MAX_PAGE_W, MAX_PAGE_H)
 
     local heading = MakeText(page, 20, COLORS.teal)
     heading:SetPoint("TOP", 0, -18)
@@ -47,17 +67,17 @@ function Addon:CreateGamePickerModal(parent)
     self.pickerSub = sub
 
     local scroll = CreateFrame("ScrollFrame", nil, page)
-    scroll:SetPoint("TOPLEFT", 16, -60)
-    scroll:SetPoint("BOTTOMRIGHT", -26, 50)
+    scroll:SetPoint("TOPLEFT", SCROLL_LEFT, -SCROLL_TOP)
+    scroll:SetPoint("BOTTOMRIGHT", -SCROLL_RIGHT, SCROLL_BOTTOM)
     scroll:EnableMouseWheel(true)
 
     local content = CreateFrame("Frame", nil, scroll)
-    content:SetSize(718, 1)
+    content:SetSize(MAX_PAGE_W - SCROLL_INSET_H, 1)
     scroll:SetScrollChild(content)
 
     local track = CreateFrame("Frame", nil, page)
-    track:SetPoint("TOPLEFT", scroll, "TOPRIGHT", 6, 0)
-    track:SetPoint("BOTTOMLEFT", scroll, "BOTTOMRIGHT", 6, 0)
+    track:SetPoint("TOPLEFT", scroll, "TOPRIGHT", 4, 0)
+    track:SetPoint("BOTTOMLEFT", scroll, "BOTTOMRIGHT", 4, 0)
     track:SetWidth(8)
     track:EnableMouse(true)
     track:Hide()
@@ -210,23 +230,30 @@ function Addon:RefreshGamePicker()
     end
 
     local overlayW = (self.overlayFrame and self.overlayFrame:GetWidth()) or 0
-    if overlayW <= 0 then
-        local fw = self:FrameSize()
-        overlayW = max(676, fw - 4)
+    local overlayH = (self.overlayFrame and self.overlayFrame:GetHeight()) or 0
+    if overlayW <= 0 or overlayH <= 0 then
+        local fw, fh = self:FrameSize()
+        if overlayW <= 0 then overlayW = max(676, fw - 4) end
+        if overlayH <= 0 then overlayH = max(444, fh - self.HEADER_H - self.XP_BAR_H - 4) end
     end
-    local pageW = max(648, min(760, floor(overlayW - 24)))
-    local pageH = 420
-    local viewW = pageW - 42
+    local pageW = max(MIN_PAGE_W, min(MAX_PAGE_W, floor(overlayW - 24)))
+    local pageH = max(MIN_PAGE_H, min(MAX_PAGE_H, floor(overlayH - 20)))
+    local viewW = pageW - SCROLL_INSET_H
+    local viewH = pageH - SCROLL_INSET_V
 
     self.gamePickerPage:SetSize(pageW, pageH)
+    self.gamePickerScroll._viewH = viewH
     self.gamePickerContent:SetWidth(viewW)
 
     local games = Registry:GetGames()
-    local cols = 3
-    local gapX = 8
-    local gapY = 10
-    local cardH = 148
-    local cardW = floor((viewW - 4 - gapX * (cols - 1)) / cols)
+    local cols = max(MIN_COLS, min(MAX_COLS, floor((viewW - 4 + GAP_X) / (MIN_CARD_W + GAP_X))))
+    local cardW = floor((viewW - 4 - GAP_X * (cols - 1)) / cols)
+    local cardH = max(MIN_CARD_H, floor((viewH - 4 - GAP_Y * (TARGET_ROWS - 1)) / TARGET_ROWS))
+    local btnGap = 6
+    local innerW = cardW - CARD_PAD * 2
+    local playW = min(78, max(68, floor((innerW - btnGap) * 0.52)))
+    local tutW = min(68, max(60, innerW - btnGap - playW))
+    local descMaxLines = cardH >= 164 and 5 or 4
 
     for idx, g in ipairs(games) do
         local card = self.gamePickerCards[idx]
@@ -237,42 +264,40 @@ function Addon:RefreshGamePicker()
             card.rim = AddRim(card, 0.24, 0.28, 0.36, 0.90, 0)
 
             card.icon = card:CreateTexture(nil, "ARTWORK")
-            card.icon:SetSize(36, 36)
-            card.icon:SetPoint("TOPLEFT", 10, -10)
+            card.icon:SetSize(32, 32)
+            card.icon:SetPoint("TOPLEFT", CARD_PAD, -10)
 
-            card.badge = MakeText(card, 9, 0.22, 0.94, 0.88)
-            card.badge:SetPoint("TOPRIGHT", -10, -11)
+            card.badge = MakeText(card, 8, 0.22, 0.94, 0.88)
+            card.badge:SetPoint("TOPRIGHT", -CARD_PAD, -11)
             card.badge:SetText(L.PICKER_ACTIVE)
 
-            card.title = MakeText(card, 13, 0.96, 0.98, 1.0)
-            card.title:SetPoint("TOPLEFT", card.icon, "TOPRIGHT", 8, -1)
-            card.title:SetPoint("RIGHT", card, "RIGHT", -50, 0)
+            card.title = MakeText(card, 12, 0.96, 0.98, 1.0)
             card.title:SetJustifyH("LEFT")
             card.title:SetWordWrap(false)
 
             card.stats = MakeText(card, 9, COLORS.gold)
             card.stats:SetPoint("TOPLEFT", card.title, "BOTTOMLEFT", 0, -3)
-            card.stats:SetPoint("RIGHT", card, "RIGHT", -10, 0)
+            card.stats:SetPoint("RIGHT", card, "RIGHT", -CARD_PAD, 0)
             card.stats:SetJustifyH("LEFT")
             card.stats:SetWordWrap(false)
 
             card.desc = MakeText(card, 10, 0.78, 0.82, 0.90)
-            card.desc:SetPoint("TOPLEFT", 10, -52)
-            card.desc:SetPoint("RIGHT", card, "RIGHT", -10, 0)
+            card.desc:SetPoint("TOPLEFT", CARD_PAD, -48)
+            card.desc:SetPoint("BOTTOMRIGHT", -CARD_PAD, 38)
             card.desc:SetJustifyH("LEFT")
+            card.desc:SetJustifyV("TOP")
             card.desc:SetWordWrap(true)
-            if card.desc.SetMaxLines then card.desc:SetMaxLines(3) end
 
             local boundCard = card
             card.playBtn = MakeButton(card, 78, 24, L.BTN_PLAY, function()
                 if boundCard._gameId then self:SelectGame(boundCard._gameId) end
-            end, "primary", 11)
-            card.playBtn:SetPoint("BOTTOMRIGHT", -10, 10)
+            end, "primary", 10)
+            card.playBtn:SetPoint("BOTTOMRIGHT", -CARD_PAD, 8)
 
             card.tutBtn = MakeButton(card, 68, 24, L.BTN_TUTORIAL, function()
                 if boundCard._gameId then self:SelectGame(boundCard._gameId, { startTutorial = true }) end
-            end, "default", 11)
-            card.tutBtn:SetPoint("RIGHT", card.playBtn, "LEFT", -6, 0)
+            end, "default", 10)
+            card.tutBtn:SetPoint("RIGHT", card.playBtn, "LEFT", -btnGap, 0)
 
             self.gamePickerCards[idx] = card
         end
@@ -282,8 +307,8 @@ function Addon:RefreshGamePicker()
 
         local col = (idx - 1) % cols
         local row = floor((idx - 1) / cols)
-        local x = 2 + col * (cardW + gapX)
-        local y = 2 + row * (cardH + gapY)
+        local x = 2 + col * (cardW + GAP_X)
+        local y = 2 + row * (cardH + GAP_Y)
 
         card:ClearAllPoints()
         card:SetPoint("TOPLEFT", self.gamePickerContent, "TOPLEFT", x, -y)
@@ -299,9 +324,19 @@ function Addon:RefreshGamePicker()
         card.title:SetText(g.name)
         card.badge:SetText(L.PICKER_ACTIVE)
         card.badge:SetShown(isActive)
+        card.title:ClearAllPoints()
+        card.title:SetPoint("TOPLEFT", card.icon, "TOPRIGHT", 6, -1)
+        if isActive then
+            card.title:SetPoint("RIGHT", card.badge, "LEFT", -4, 0)
+        else
+            card.title:SetPoint("RIGHT", card, "RIGHT", -CARD_PAD, 0)
+        end
+        if card.desc.SetMaxLines then card.desc:SetMaxLines(descMaxLines) end
         card.desc:SetText(g.shortDesc or "")
         card.stats:SetText((g.GetPickerStats and g:GetPickerStats()) or "")
 
+        card.playBtn:SetWidth(playW)
+        card.tutBtn:SetWidth(tutW)
         card.playBtn:SetText(hasSaved and L.BTN_RESUME or L.BTN_PLAY)
         card.tutBtn:SetText(L.BTN_TUTORIAL)
         card.tutBtn:SetShown(hasTut)
@@ -310,7 +345,7 @@ function Addon:RefreshGamePicker()
     end
 
     local totalRows = ceil(#games / cols)
-    local totalH = (#games > 0) and (4 + totalRows * cardH + (totalRows - 1) * gapY) or 1
+    local totalH = (#games > 0) and (4 + totalRows * cardH + (totalRows - 1) * GAP_Y) or 1
     self.gamePickerContent:SetHeight(totalH)
     self:SetGamePickerScroll(0)
 end

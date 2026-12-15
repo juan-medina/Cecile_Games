@@ -68,3 +68,9 @@ Games\Triadcraft\Game.lua
 Games\Triadcraft\Tutorials.lua
 Games\Triadcraft\Board.lua
 Games\Triadcraft\Triadcraft.lua
+
+Games\Sapcraft\Locale.lua
+Games\Sapcraft\Game.lua
+Games\Sapcraft\Tutorials.lua
+Games\Sapcraft\Board.lua
+Games\Sapcraft\Sapcraft.lua

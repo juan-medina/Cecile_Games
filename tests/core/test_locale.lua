@@ -9,6 +9,7 @@ describe("Core.Locale", function()
         "Games/Orbcraft/Locale.lua",
         "Games/Forgecraft/Locale.lua",
         "Games/Triadcraft/Locale.lua",
+        "Games/Sapcraft/Locale.lua",
     }
 
     local function ExtractFormatSpecs(str)
@@ -96,7 +97,7 @@ describe("Core.Locale", function()
         assert.equal(L_de.HELLO, "Hello")
     end)
 
-    it("has 100% key and format-specifier parity between enUS and esES across all 7 bundles", function()
+    it("has 100% key and format-specifier parity between enUS and esES across all 8 bundles", function()
         local ns = LoadAllLocales("enUS")
         local count = 0
         for domain, bundle in pairs(ns.Locale.bundles) do
@@ -122,10 +123,10 @@ describe("Core.Locale", function()
                 end
             end
         end
-        assert.equal(count, 7)
+        assert.equal(count, 8)
     end)
 
-    it("serves identical esES translations for esES and esMX across Core and all 6 games", function()
+    it("serves identical esES translations for esES and esMX across Core and all 7 games", function()
         local nsEs = LoadAllLocales("esES")
         local nsMx = LoadAllLocales("esMX")
 
@@ -136,9 +137,10 @@ describe("Core.Locale", function()
         assert.same(nsMx.Orbcraft.L, nsEs.Orbcraft.L)
         assert.same(nsMx.Forgecraft.L, nsEs.Forgecraft.L)
         assert.same(nsMx.Triadcraft.L, nsEs.Triadcraft.L)
+        assert.same(nsMx.Sapcraft.L, nsEs.Sapcraft.L)
     end)
 
-    it("clamps invalid language settings to auto and switches all 7 bundles in-place", function()
+    it("clamps invalid language settings to auto and switches all 8 bundles in-place", function()
         local ns = LoadAllLocales("enUS")
         local Locale = ns.Locale
         local coreRef = ns.L
@@ -166,6 +168,7 @@ describe("Core.Locale", function()
         assert.equal(ns.Orbcraft.L.BTN_SWAP_ORB, "Cambiar orbe")
         assert.equal(ns.Forgecraft.L.BTN_NEW_FORGE, "Nueva forja")
         assert.equal(ns.Triadcraft.L.BTN_NEW_MATCH, "Nueva partida")
+        assert.equal(ns.Sapcraft.L.BTN_NEW_FIELD, "Nuevo campo")
 
         -- Switch back to system ("auto" -> enUS)
         assert.equal(Locale.Apply("auto"), "enUS")
