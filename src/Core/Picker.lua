@@ -68,7 +68,9 @@ function Addon:CreateGamePickerModal(parent)
         end
     end
 
-    thumb:SetScript("OnEnter", function() SetThumbColor(true) end)
+    thumb:SetScript("OnEnter", function()
+        SetThumbColor(true)
+    end)
     thumb:SetScript("OnLeave", function()
         if not thumb._dragging then SetThumbColor(false) end
     end)
@@ -277,11 +279,9 @@ function Addon:RefreshGamePicker()
         end)
 
         card.tutBtn:SetShown(hasTut)
-        if hasTut then
-            card.tutBtn:SetScript("OnClick", function()
-                self:SelectGame(g.id, { startTutorial = true })
-            end)
-        end
+        if hasTut then card.tutBtn:SetScript("OnClick", function()
+            self:SelectGame(g.id, { startTutorial = true })
+        end) end
 
         card:Show()
     end

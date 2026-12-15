@@ -10,26 +10,26 @@ UI.FONT_FILE = "Fonts\\FRIZQT__.TTF"
 local RIM_SIDES = { "TOP", "BOTTOM", "LEFT", "RIGHT" }
 
 UI.COLORS = {
-    teal       = { 0.18, 0.90, 0.85, 1.00 },
+    teal = { 0.18, 0.90, 0.85, 1.00 },
     tealBright = { 0.30, 0.96, 0.92, 1.00 },
     tealAccent = { 0.16, 0.84, 0.78, 0.95 },
-    tealDim    = { 0.14, 0.78, 0.72, 0.55 },
+    tealDim = { 0.14, 0.78, 0.72, 0.55 },
     headerTeal = { 0.22, 0.92, 0.88, 1.00 },
-    labelTeal  = { 0.18, 0.88, 0.84, 1.00 },
-    gold       = { 0.94, 0.76, 0.28, 1.00 },
+    labelTeal = { 0.18, 0.88, 0.84, 1.00 },
+    gold = { 0.94, 0.76, 0.28, 1.00 },
     goldBright = { 0.98, 0.84, 0.25, 1.00 },
-    green      = { 0.30, 0.96, 0.65, 1.00 },
-    red        = { 1.00, 0.42, 0.36, 1.00 },
-    orange     = { 1.00, 0.55, 0.25, 1.00 },
-    blue       = { 0.36, 0.78, 1.00, 1.00 },
-    white      = { 1.00, 1.00, 1.00, 1.00 },
-    text       = { 0.92, 0.94, 0.98, 1.00 },
-    muted      = { 0.65, 0.72, 0.82, 1.00 },
-    dim        = { 0.62, 0.66, 0.74, 1.00 },
-    panelBg    = { 0.10, 0.11, 0.16, 0.92 },
-    panelRim   = { 0.24, 0.28, 0.36, 0.85 },
-    modalBg    = { 0.10, 0.12, 0.17, 0.98 },
-    modalRim   = { 0.16, 0.84, 0.78, 0.95 },
+    green = { 0.30, 0.96, 0.65, 1.00 },
+    red = { 1.00, 0.42, 0.36, 1.00 },
+    orange = { 1.00, 0.55, 0.25, 1.00 },
+    blue = { 0.36, 0.78, 1.00, 1.00 },
+    white = { 1.00, 1.00, 1.00, 1.00 },
+    text = { 0.92, 0.94, 0.98, 1.00 },
+    muted = { 0.65, 0.72, 0.82, 1.00 },
+    dim = { 0.62, 0.66, 0.74, 1.00 },
+    panelBg = { 0.10, 0.11, 0.16, 0.92 },
+    panelRim = { 0.24, 0.28, 0.36, 0.85 },
+    modalBg = { 0.10, 0.12, 0.17, 0.98 },
+    modalRim = { 0.16, 0.84, 0.78, 0.95 },
 }
 
 UI.BTN_STYLES = {
@@ -217,9 +217,7 @@ function UI.MakeButton(parent, w, h, label, onClick, variant, fontSize)
     b:SetScript("OnMouseUp", function(self)
         self._fs:SetPoint("CENTER", 0, 0)
     end)
-    if onClick then
-        b:SetScript("OnClick", onClick)
-    end
+    if onClick then b:SetScript("OnClick", onClick) end
 
     ApplyButtonVisual(b, false)
     return b

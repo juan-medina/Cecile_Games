@@ -28,9 +28,7 @@ local BASE_SOLVE_XP = {
 }
 
 local function RecordAscCmp(a, b)
-    if (a.moves or 0) ~= (b.moves or 0) then
-        return (a.moves or 0) < (b.moves or 0)
-    end
+    if (a.moves or 0) ~= (b.moves or 0) then return (a.moves or 0) < (b.moves or 0) end
     return (a.time or 0) < (b.time or 0)
 end
 
@@ -51,9 +49,7 @@ ns.GameBase.Apply(Tilecraft)
 function Tilecraft:InitDB(gameDB)
     gameDB.gridSize = Game.ClampSize(gameDB.gridSize)
     gameDB.showNumbers = gameDB.showNumbers and true or false
-    if type(gameDB.category) ~= "string" or gameDB.category == "" then
-        gameDB.category = "All"
-    end
+    if type(gameDB.category) ~= "string" or gameDB.category == "" then gameDB.category = "All" end
     gameDB.solvedCount = Util.ClampInt(gameDB.solvedCount, 0, 0)
     gameDB.bestBySize = gameDB.bestBySize or {}
     gameDB.recordsBySize = gameDB.recordsBySize or {}
@@ -125,30 +121,44 @@ function Tilecraft:CreateArtCard(side)
     navRow:SetPoint("BOTTOMRIGHT", -8, 6)
     navRow:SetHeight(22)
 
-    local prevBtn = MakeButton(navRow, 46, 22, "<", function() self:StepArtwork(-1) end)
+    local prevBtn = MakeButton(navRow, 46, 22, "<", function()
+        self:StepArtwork(-1)
+    end)
     prevBtn:SetPoint("LEFT", 0, 0)
 
-    local nextBtn = MakeButton(navRow, 46, 22, ">", function() self:StepArtwork(1) end)
+    local nextBtn = MakeButton(navRow, 46, 22, ">", function()
+        self:StepArtwork(1)
+    end)
     nextBtn:SetPoint("RIGHT", 0, 0)
 
-    local randBtn = MakeButton(navRow, 90, 22, "Random", function() self:PickRandomArtwork() end, "default", 11)
+    local randBtn = MakeButton(navRow, 90, 22, "Random", function()
+        self:PickRandomArtwork()
+    end, "default", 11)
     randBtn:SetPoint("LEFT", prevBtn, "RIGHT", 6, 0)
     randBtn:SetPoint("RIGHT", nextBtn, "LEFT", -6, 0)
 end
 
 function Tilecraft:CreateBottomBar(side)
-    local numBtn = MakeButton(side, 70, 26, "Numbers", function() self:ToggleNumbers() end, "default", 11)
+    local numBtn = MakeButton(side, 70, 26, "Numbers", function()
+        self:ToggleNumbers()
+    end, "default", 11)
     numBtn:SetPoint("BOTTOMLEFT", side, "BOTTOMLEFT", 12, 12)
     self.numBtn = numBtn
 
-    local shufBtn = MakeButton(side, 74, 26, "Shuffle", function() self.shell:StartGame(true) end, "primary", 11)
+    local shufBtn = MakeButton(side, 74, 26, "Shuffle", function()
+        self.shell:StartGame(true)
+    end, "primary", 11)
     shufBtn:SetPoint("BOTTOMRIGHT", side, "BOTTOMRIGHT", -12, 12)
 
     local peekBtn = MakeButton(side, 56, 26, "Peek", nil, "default", 11)
     peekBtn:SetPoint("LEFT", numBtn, "RIGHT", 6, 0)
     peekBtn:SetPoint("RIGHT", shufBtn, "LEFT", -6, 0)
-    peekBtn:HookScript("OnMouseDown", function() self.board:SetPeek(true) end)
-    peekBtn:HookScript("OnMouseUp", function() self.board:SetPeek(false) end)
+    peekBtn:HookScript("OnMouseDown", function()
+        self.board:SetPeek(true)
+    end)
+    peekBtn:HookScript("OnMouseUp", function()
+        self.board:SetPeek(false)
+    end)
     peekBtn:HookScript("OnLeave", function()
         self.board:SetPeek(false)
         UI.HideTooltip()
@@ -169,8 +179,12 @@ function Tilecraft:CreateSidebar(side)
         sizeItems[#sizeItems + 1] = { key = s, label = ("%dx%d"):format(s, s) }
     end
     self.sizeRow = Sidebar.OptionRow(side, sizeItems, -30, {
-        btnW = 50, btnH = 24, gap = 5,
-        onSelect = function(s) self:ChangeSize(s) end,
+        btnW = 50,
+        btnH = 24,
+        gap = 5,
+        onSelect = function(s)
+            self:ChangeSize(s)
+        end,
     })
 
     self:CreateArtCard(side)
@@ -194,12 +208,22 @@ function Tilecraft:CreateSidebar(side)
     self.movesStat = Sidebar.StatPair(side, "MOVES", { point = "TOPLEFT", x = 14, y = -214, valOffsetY = -14, valueSize = 18 })
     self.timeStat = Sidebar.StatPair(side, "TIME", { point = "TOP", x = 0, y = -214, valOffsetY = -14, valueSize = 18 })
     self.placedStat = Sidebar.StatPair(side, "PLACED", {
-        point = "TOPRIGHT", x = -14, y = -214, valOffsetY = -14, valueSize = 18,
-        labelColor = UI.COLORS.labelTeal, valueColor = UI.COLORS.green,
+        point = "TOPRIGHT",
+        x = -14,
+        y = -214,
+        valOffsetY = -14,
+        valueSize = 18,
+        labelColor = UI.COLORS.labelTeal,
+        valueColor = UI.COLORS.green,
     })
 
     self.topList = Sidebar.TopList(side, {
-        top = -256, bottom = 48, sidePad = 12, rowHeight = 18, rowPitch = 19, headerHeight = 28,
+        top = -256,
+        bottom = 48,
+        sidePad = 12,
+        rowHeight = 18,
+        rowPitch = 19,
+        headerHeight = 28,
         emptyText = "No solves yet",
     })
 
@@ -214,14 +238,10 @@ function Tilecraft:ResolveStartingArt()
     local savedKey = self.db.artKey
     if savedKey then
         local found = ArtCatalog.GetByKey(savedKey)
-        if found and (cat == "All" or found.category == cat) then
-            return found
-        end
+        if found and (cat == "All" or found.category == cat) then return found end
     end
     local pick = ArtCatalog.GetRandom(cat, nil)
-    if pick then
-        self.db.artKey = pick.key
-    end
+    if pick then self.db.artKey = pick.key end
     return pick
 end
 
@@ -275,7 +295,10 @@ function Tilecraft:CycleCategory(delta, resetToAll)
         local cur = self.db.category or "All"
         local curIdx = 1
         for i, c in ipairs(cats) do
-            if c == cur then curIdx = i; break end
+            if c == cur then
+                curIdx = i
+                break
+            end
         end
         nextCat = cats[((curIdx - 1 + (delta or 1)) % #cats) + 1]
     end
@@ -346,9 +369,7 @@ end
 function Tilecraft:GetPickerStats()
     local s = self:GetActiveSize()
     local best = self:GetBestRecord(s)
-    if best then
-        return ("Best (%dx%d): %d moves (%s)"):format(s, s, best.moves or 0, Util.FormatTime(best.time or 0))
-    end
+    if best then return ("Best (%dx%d): %d moves (%s)"):format(s, s, best.moves or 0, Util.FormatTime(best.time or 0)) end
     return ("Solved: %d"):format(self.db.solvedCount or 0)
 end
 
@@ -426,14 +447,10 @@ end
 function Tilecraft:RecordSolve(size, moves, elapsed)
     local prevBest = self:GetBestRecord(size)
     -- Fewer moves wins; ties break on faster solve time.
-    local isBest = (not prevBest)
-        or (moves < (prevBest.moves or math.huge))
-        or (moves == prevBest.moves and elapsed < (prevBest.time or math.huge))
+    local isBest = (not prevBest) or (moves < (prevBest.moves or math.huge)) or (moves == prevBest.moves and elapsed < (prevBest.time or math.huge))
 
     self.db.solvedCount = (self.db.solvedCount or 0) + 1
-    if isBest then
-        self.db.bestBySize[size] = { moves = moves, time = elapsed }
-    end
+    if isBest then self.db.bestBySize[size] = { moves = moves, time = elapsed } end
     Util.InsertTopN(self.db.recordsBySize[size], { moves = moves, time = elapsed }, RecordAscCmp, 5)
     return isBest
 end
@@ -457,7 +474,16 @@ function Tilecraft:OnPuzzleSolved()
         title = isBest and "New Best Solve!" or "Puzzle Complete!",
         titleColor = isBest and UI.COLORS.gold or UI.COLORS.green,
         detail = ("Artwork: %s\nGrid: %dx%d (%d tiles)\nMoves: %d\nTime: %s\nBest (%dx%d): %s"):format(
-            artTitle, size, size, size * size - 1, moves, Util.FormatTime(elapsed), size, size, bestLine),
+            artTitle,
+            size,
+            size,
+            size * size - 1,
+            moves,
+            Util.FormatTime(elapsed),
+            size,
+            size,
+            bestLine
+        ),
         showXP = true,
     })
 end

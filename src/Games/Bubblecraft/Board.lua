@@ -118,7 +118,9 @@ local function CreateLauncherAndFX(b, baseLevel)
     pieceLayer:SetClipsChildren(true)
     pieceLayer:SetFrameLevel(baseLevel + 3)
     pieceLayer:EnableMouse(true)
-    pieceLayer:SetScript("OnMouseDown", function(_, button) b:OnMouseDown(button) end)
+    pieceLayer:SetScript("OnMouseDown", function(_, button)
+        b:OnMouseDown(button)
+    end)
     b.pieceLayer = pieceLayer
 
     local launcherBase = pieceLayer:CreateTexture(nil, "ARTWORK", nil, 0)
@@ -136,7 +138,9 @@ local function CreateLauncherAndFX(b, baseLevel)
     local nextBtn = CreateFrame("Button", nil, pieceLayer)
     nextBtn:SetFrameLevel(baseLevel + 6)
     nextBtn:RegisterForClicks("LeftButtonUp")
-    nextBtn:SetScript("OnClick", function() b.owner:SwapOrb() end)
+    nextBtn:SetScript("OnClick", function()
+        b.owner:SwapOrb()
+    end)
     nextBtn:SetScript("OnEnter", function(btn)
         if b.game and b.game.isTutorial then return end
         UI.ShowTooltip(btn, "ANCHOR_TOP", "Next Orb", {
@@ -235,9 +239,7 @@ function Board.New(parentFrame, owner)
 end
 
 function Board:Busy()
-    return self.flight ~= nil
-        or self.anim:HasTag("ceiling")
-        or self.anim:HasTag("flow")
+    return self.flight ~= nil or self.anim:HasTag("ceiling") or self.anim:HasTag("flow")
 end
 
 function Board:PlaceNorm(region, nx, ny, sx, sy)
@@ -281,9 +283,7 @@ function Board:ClearFalling()
 end
 
 function Board:ClearAllAnimations()
-    if self.flight and self.flight.visual then
-        self.visualPool.Release(self.flight.visual)
-    end
+    if self.flight and self.flight.visual then self.visualPool.Release(self.flight.visual) end
     self.flight = nil
     self.shakeTime = 0
     self.anim:Clear()
@@ -303,9 +303,7 @@ function Board:BindGame(game)
     self.cachedAimVersion = -1
     self.cachedAimWaypoints = nil
     self:SyncFromGame()
-    if self.parent then
-        self:Resize(self.parent:GetWidth(), self.parent:GetHeight())
-    end
+    if self.parent then self:Resize(self.parent:GetWidth(), self.parent:GetHeight()) end
 end
 
 function Board:SyncFromGame()
@@ -443,11 +441,16 @@ function Board:SpawnBurst(nx, ny, rgb, count, ringScale)
     ring:Show()
 
     local rt, rDur = 0, 0.28
-    local function rFinish() self.fxPool.Release(ring) end
+    local function rFinish()
+        self.fxPool.Release(ring)
+    end
     self.anim:Add({
         update = function(dt)
             rt = rt + dt
-            if rt >= rDur then rFinish(); return true end
+            if rt >= rDur then
+                rFinish()
+                return true
+            end
             local p = rt / rDur
             local sz = self.bubbleSize * (0.7 + p * (ringScale or 1.45))
             ring:SetSize(sz, sz)
@@ -470,11 +473,16 @@ function Board:SpawnBurst(nx, ny, rgb, count, ringScale)
         local spd = 1.6 + math.random() * 1.8
         local vx, vy = math.cos(ang) * spd, math.sin(ang) * spd
         local st, sDur = 0, 0.32 + math.random() * 0.14
-        local function sFinish() self.fxPool.Release(sp) end
+        local function sFinish()
+            self.fxPool.Release(sp)
+        end
         self.anim:Add({
             update = function(dt)
                 st = st + dt
-                if st >= sDur then sFinish(); return true end
+                if st >= sDur then
+                    sFinish()
+                    return true
+                end
                 local p = st / sDur
                 local sz = self.bubbleSize * (0.42 * (1 - p * 0.5))
                 sp:SetSize(sz, sz)
@@ -492,11 +500,16 @@ function Board:SpawnPopVisual(entry)
     local v = self:AcquireOrbTexture(entry.color, entry.x, entry.y)
     local info = ORB_INFO[entry.color] or ORB_INFO[1]
     local t, dur = 0, 0.22
-    local function finish() self.visualPool.Release(v) end
+    local function finish()
+        self.visualPool.Release(v)
+    end
     self.anim:Add({
         update = function(dt)
             t = t + dt
-            if t >= dur then finish(); return true end
+            if t >= dur then
+                finish()
+                return true
+            end
             local p = t / dur
             local sz = self.bubbleSize * ORB_VISUAL_SCALE * (1.0 + 0.38 * math.sin(p * math.pi))
             v.icon:SetSize(sz, sz)
@@ -545,21 +558,19 @@ function Board:UpdateAimFromCursor()
 end
 
 function Board:UpdateAimGuide()
-    local show = self.game
-        and self.game.state == STATE.PLAYING
-        and not self:Busy()
-        and self.frame:IsVisible()
-        and not Addon:IsOverlayShown()
+    local show = self.game and self.game.state == STATE.PLAYING and not self:Busy() and self.frame:IsVisible() and not Addon:IsOverlayShown()
 
     if not show then
-        for _, dot in ipairs(self.aimDots) do dot:Hide() end
+        for _, dot in ipairs(self.aimDots) do
+            dot:Hide()
+        end
         return
     end
 
     local ver = self.game.boardVersion or 0
     if not self.cachedAimWaypoints or self.cachedAimAngle ~= self.aimAngle or self.cachedAimVersion ~= ver then
-        local maxDist = (self.game.isTutorial and self.game.tutorialStep and self.game.tutorialStep.fullPreview)
-            and AIM_TUT_BANK_DIST or AIM_PREVIEW_DIST
+        local maxDist = (self.game.isTutorial and self.game.tutorialStep and self.game.tutorialStep.fullPreview) and AIM_TUT_BANK_DIST
+            or AIM_PREVIEW_DIST
         local sim = self.game:SimulateShot(self.aimAngle, maxDist)
         self.cachedAimWaypoints = sim.waypoints
         self.cachedAimAngle = self.aimAngle
@@ -700,23 +711,27 @@ function Board:CommitShotArrival(res)
         Addon:PlaySound("QUEST_COMPLETED")
         self.anim:After(0.90, function()
             self:SyncFromGame()
-            if self.parent then
-                self:Resize(self.parent:GetWidth(), self.parent:GetHeight())
-            end
+            if self.parent then self:Resize(self.parent:GetWidth(), self.parent:GetHeight()) end
             self:SpawnPopup(Game.BOARD_W * 0.5, 4.6, ("WAVE %d"):format(self.game and self.game.wave or 2), 26, UI.COLORS.tealBright)
             self.owner:RefreshSidebar()
         end, "flow")
     elseif res.gameOver then
         self:SpawnPopup(Game.BOARD_W * 0.5, 5.2, "DANGER LINE CROSSED!", 22, UI.COLORS.red)
         Addon:PlaySound("IG_MAINMENU_CLOSE")
-        self.anim:After(0.65, function() self.owner:OnGameOver() end, "flow")
+        self.anim:After(0.65, function()
+            self.owner:OnGameOver()
+        end, "flow")
     elseif res.tutorialComplete then
         self:SpawnPopup(res.snapX, res.snapY - 0.4, "NICE SHOT!", 20, UI.COLORS.green)
         Addon:PlaySound("QUEST_COMPLETED")
-        self.anim:After(0.75, function() self.owner:OnTutorialStepDone() end, "flow")
+        self.anim:After(0.75, function()
+            self.owner:OnTutorialStepDone()
+        end, "flow")
     elseif res.tutorialRetry then
         self:SpawnPopup(Game.BOARD_W * 0.5, 5.4, "Aim at the glowing ring!", 18, { 1.0, 0.76, 0.28 })
-        self.anim:After(0.85, function() self.owner:OnTutorialRetry() end, "flow")
+        self.anim:After(0.85, function()
+            self.owner:OnTutorialRetry()
+        end, "flow")
     end
 
     self:SyncQueueVisuals()
@@ -755,9 +770,7 @@ function Board:FinishAndSnap()
     self:ClearFalling()
     if self.game then
         self:SyncFromGame()
-        if self.parent then
-            self:Resize(self.parent:GetWidth(), self.parent:GetHeight())
-        end
+        if self.parent then self:Resize(self.parent:GetWidth(), self.parent:GetHeight()) end
     end
 end
 
@@ -839,8 +852,11 @@ end
 
 function Board:UpdateTutorialRing(canInteract)
     local tc = canInteract
-        and self.game and self.game.isTutorial and self.game.tutorialStep
-        and self.game.state == STATE.PLAYING and not self:Busy()
+        and self.game
+        and self.game.isTutorial
+        and self.game.tutorialStep
+        and self.game.state == STATE.PLAYING
+        and not self:Busy()
         and self.game.tutorialStep.targetCell
     if not tc then
         self.tutGlow:Hide()
@@ -867,9 +883,7 @@ function Board:OnUpdate(dt)
     self.time = self.time + dt
     local canInteract = self.frame:IsVisible() and not Addon:IsOverlayShown()
 
-    if canInteract and self.game and self.game.state == STATE.PLAYING and not self:Busy() then
-        self:UpdateAimFromCursor()
-    end
+    if canInteract and self.game and self.game.state == STATE.PLAYING and not self:Busy() then self:UpdateAimFromCursor() end
     self:UpdateAimGuide()
     self:UpdateTutorialRing(canInteract)
     self:UpdateFlight(dt)

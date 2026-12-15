@@ -46,9 +46,7 @@ local function ApplyModelLight(model)
         diffuseIntensity = 0.95,
         diffuseColor = col,
     })
-    if not ok then
-        pcall(model.SetLight, model, true, false, -0.6, 0.8, -0.7, 0.85, 1, 1, 1, 0.95, 1, 1, 1)
-    end
+    if not ok then pcall(model.SetLight, model, true, false, -0.6, 0.8, -0.7, 0.85, 1, 1, 1, 0.95, 1, 1, 1) end
 end
 
 function Board.New(parentFrame, owner)
@@ -203,9 +201,7 @@ end
 
 function Board:ApplyCardAppearance(slot)
     local card = slot and slot.activeCard
-    if not card or card.state == "DOWN" or not slot.frontFrame:IsShown() then
-        return
-    end
+    if not card or card.state == "DOWN" or not slot.frontFrame:IsShown() then return end
     slot.modelApplied = true
     local m = slot.model
 
@@ -221,9 +217,7 @@ function Board:ShowCardModel(slot, card)
     slot.modelApplied = false
     slot.model:Show()
     local displayID = card.creature and card.creature.displayID
-    if displayID and slot.model.SetDisplayInfo then
-        pcall(slot.model.SetDisplayInfo, slot.model, displayID)
-    end
+    if displayID and slot.model.SetDisplayInfo then pcall(slot.model.SetDisplayInfo, slot.model, displayID) end
     -- Defer one frame because OnModelLoaded doesn't always fire for already-cached displayIDs.
     C_Timer.After(0, function()
         if slot:IsVisible() and slot.frontFrame:IsShown() and slot.activeCard == card and not slot.modelApplied then
@@ -235,9 +229,7 @@ end
 function Board:HideCardModel(slot)
     slot.modelApplied = false
     slot.model:Hide()
-    if slot.model.ClearModel then
-        pcall(slot.model.ClearModel, slot.model)
-    end
+    if slot.model.ClearModel then pcall(slot.model.ClearModel, slot.model) end
 end
 
 function Board:SyncSlot(idx, isMismatch)
@@ -270,9 +262,7 @@ function Board:SyncSlot(idx, isMismatch)
 
     local wasHidden = not slot.frontFrame:IsShown()
     slot.frontFrame:Show()
-    if wasHidden then
-        self:ShowCardModel(slot, card)
-    end
+    if wasHidden then self:ShowCardModel(slot, card) end
 end
 
 function Board:RefreshVisibleModels()
@@ -280,9 +270,7 @@ function Board:RefreshVisibleModels()
     if not g or not g.cards then return end
     for idx, card in ipairs(g.cards) do
         local slot = self.slots[idx]
-        if slot and card.state ~= "DOWN" and slot.frontFrame:IsShown() then
-            self:ShowCardModel(slot, card)
-        end
+        if slot and card.state ~= "DOWN" and slot.frontFrame:IsShown() then self:ShowCardModel(slot, card) end
     end
 end
 
@@ -394,7 +382,9 @@ function Board:SpawnPopupXY(x, y, text, fontSize, color)
         rise = 28,
         dur = 1.05,
         fadeStart = 0,
-        ease = function(p) return p end,
+        ease = function(p)
+            return p
+        end,
     })
 end
 
@@ -406,25 +396,17 @@ end
 
 function Board:TryFlip(idx)
     local g = self.game
-    if not g or g.state ~= STATE.PLAYING or self.wonPending then
-        return
-    end
+    if not g or g.state ~= STATE.PLAYING or self.wonPending then return end
 
     local res = g:FlipCard(idx)
-    if not res then
-        return
-    end
+    if not res then return end
 
-    if res.clearedMismatch then
-        self:CancelMismatchTimerAndSync(res.clearedMismatch)
-    end
+    if res.clearedMismatch then self:CancelMismatchTimerAndSync(res.clearedMismatch) end
 
     self:SyncSlot(idx, false)
     Addon:PlaySound("IG_MAINMENU_OPTION_CHECKBOX_ON")
 
-    if not res.secondFlip then
-        return
-    end
+    if not res.secondFlip then return end
 
     if res.matched then
         self:SyncSlot(res.a, false)

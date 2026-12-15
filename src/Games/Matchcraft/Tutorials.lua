@@ -26,8 +26,8 @@ local STEPS = {
         layout = { 1, 2, 3, 2, 3, 1 },
         pairs = {
             { displayID = 11121, name = "Ragnaros" },
-            { displayID = 8570,  name = "Onyxia" },
-            { displayID = 856,   name = "Sheep" },
+            { displayID = 8570, name = "Onyxia" },
+            { displayID = 856, name = "Sheep" },
         },
     },
 }

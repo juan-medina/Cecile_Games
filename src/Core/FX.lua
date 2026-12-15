@@ -9,16 +9,13 @@ local FX = {}
 ns.FX = FX
 
 function FX.CreateTextPool(parent, defaultSize)
-    return ns.CreatePool(
-        function()
-            return UI.MakeText(parent, defaultSize or 16, 1, 1, 1)
-        end,
-        function(fs)
-            fs:Hide()
-            fs:SetAlpha(1)
-            fs:SetText("")
-        end
-    )
+    return ns.CreatePool(function()
+        return UI.MakeText(parent, defaultSize or 16, 1, 1, 1)
+    end, function(fs)
+        fs:Hide()
+        fs:SetAlpha(1)
+        fs:SetText("")
+    end)
 end
 
 -- Spawns a pooled floating popup anchored at (x, y) relative to anchorPoint (default "CENTER").

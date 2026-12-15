@@ -15,9 +15,9 @@ Game.MIN_SIZE = 3
 Game.MAX_SIZE = 6
 Game.DEFAULT_SIZE = 3
 
-local SHUFFLE_MULT = 18       -- Blank-walk steps per cell for thorough mixing
+local SHUFFLE_MULT = 18 -- Blank-walk steps per cell for thorough mixing
 local EXTRA_SHUFFLE_MULT = 12 -- Extra steps if too many tiles remain solved
-local MAX_SOLVED_FRAC = 0.40  -- Ensure at least 60% of tiles start out of place
+local MAX_SOLVED_FRAC = 0.40 -- Ensure at least 60% of tiles start out of place
 
 local DIRS = {
     { -1, 0 },
@@ -72,22 +72,16 @@ function Game:CountCorrectTiles()
     local total = self.size * self.size
     local correct = 0
     for i = 1, total - 1 do
-        if self.tiles[i] == i then
-            correct = correct + 1
-        end
+        if self.tiles[i] == i then correct = correct + 1 end
     end
     return correct
 end
 
 function Game:IsSolved()
     local total = self.size * self.size
-    if self.tiles[total] ~= 0 then
-        return false
-    end
+    if self.tiles[total] ~= 0 then return false end
     for i = 1, total - 1 do
-        if self.tiles[i] ~= i then
-            return false
-        end
+        if self.tiles[i] ~= i then return false end
     end
     return true
 end
@@ -101,14 +95,10 @@ function Game:PerformRandomBlankStep(prevEr, prevEc)
     for _, d in ipairs(DIRS) do
         local nr, nc = er + d[1], ec + d[2]
         if nr >= 1 and nr <= s and nc >= 1 and nc <= s then
-            if not (prevEr and nr == prevEr and nc == prevEc) then
-                candidates[#candidates + 1] = { nr, nc }
-            end
+            if not (prevEr and nr == prevEr and nc == prevEc) then candidates[#candidates + 1] = { nr, nc } end
         end
     end
-    if #candidates == 0 then
-        return er, ec
-    end
+    if #candidates == 0 then return er, ec end
     local pick = candidates[math.random(1, #candidates)]
     local nextIdx = self:RCToIndex(pick[1], pick[2])
     self.tiles[self.emptyIdx] = self.tiles[nextIdx]
@@ -140,9 +130,7 @@ function Game:NewPuzzle(size, art)
         prevEr, prevEc = self:PerformRandomBlankStep(prevEr, prevEc)
         extra = extra + 1
     end
-    if self:IsSolved() then
-        self:PerformRandomBlankStep(prevEr, prevEc)
-    end
+    if self:IsSolved() then self:PerformRandomBlankStep(prevEr, prevEc) end
 end
 
 function Game:LoadTutorialStep(step, art)
@@ -154,26 +142,18 @@ function Game:LoadTutorialStep(step, art)
     for i = 1, total do
         local v = step and step.tiles and step.tiles[i] or 0
         self.tiles[i] = v
-        if v == 0 then
-            emptyIdx = i
-        end
+        if v == 0 then emptyIdx = i end
     end
     self.emptyIdx = emptyIdx
 end
 
 -- Returns (ok, dr, dc, count) where (dr, dc) is the unit direction from (r, c) toward the blank.
 function Game:CanSlide(r, c)
-    if self.state ~= STATE.PLAYING then
-        return false
-    end
+    if self.state ~= STATE.PLAYING then return false end
     local s = self.size
-    if not r or not c or r < 1 or r > s or c < 1 or c > s then
-        return false
-    end
+    if not r or not c or r < 1 or r > s or c < 1 or c > s then return false end
     local er, ec = self:IndexToRC(self.emptyIdx)
-    if (r == er and c == ec) or (r ~= er and c ~= ec) then
-        return false
-    end
+    if (r == er and c == ec) or (r ~= er and c ~= ec) then return false end
     local dr = (er > r) and 1 or ((er < r) and -1 or 0)
     local dc = (ec > c) and 1 or ((ec < c) and -1 or 0)
     local count = math.abs(er - r) + math.abs(ec - c)
@@ -186,30 +166,22 @@ function Game:GetSlidableTiles(r, c)
     local ok, dr, dc, count = self:CanSlide(r, c)
     if not ok then return set end
     if self.isTutorial and self.tutorialStep and self.tutorialStep.requireIdx then
-        if self:RCToIndex(r, c) ~= self.tutorialStep.requireIdx then
-            return set
-        end
+        if self:RCToIndex(r, c) ~= self.tutorialStep.requireIdx then return set end
     end
     local er, ec = self:IndexToRC(self.emptyIdx)
     for step = 1, count do
         local tid = self.tiles[self:RCToIndex(er - dr * step, ec - dc * step)]
-        if tid and tid > 0 then
-            set[tid] = true
-        end
+        if tid and tid > 0 then set[tid] = true end
     end
     return set
 end
 
 function Game:SlideAt(r, c)
     local ok, dr, dc, count = self:CanSlide(r, c)
-    if not ok then
-        return nil
-    end
+    if not ok then return nil end
 
     if self.isTutorial and self.tutorialStep and self.tutorialStep.requireIdx then
-        if self:RCToIndex(r, c) ~= self.tutorialStep.requireIdx then
-            return nil
-        end
+        if self:RCToIndex(r, c) ~= self.tutorialStep.requireIdx then return nil end
     end
 
     -- Walk backwards from the empty cell toward the clicked cell so tiles shift without overwriting.
@@ -240,9 +212,7 @@ function Game:SlideAt(r, c)
     self.hasStartedMove = true
 
     local won = self:IsSolved()
-    if won then
-        self.state = STATE.WON
-    end
+    if won then self.state = STATE.WON end
 
     return {
         moved = moved,
@@ -273,35 +243,23 @@ function Game:Serialize()
 end
 
 function Game:RestoreState(data, artCatalog)
-    if type(data) ~= "table" or type(data.tiles) ~= "table" then
-        return false
-    end
+    if type(data) ~= "table" or type(data.tiles) ~= "table" then return false end
     local size = Game.ClampSize(data.size)
-    if size ~= data.size then
-        return false
-    end
+    if size ~= data.size then return false end
     local total = size * size
-    if #data.tiles ~= total then
-        return false
-    end
+    if #data.tiles ~= total then return false end
 
     local seen = {}
     local emptyIdx = nil
     local tilesCopy = {}
     for i = 1, total do
         local v = tonumber(data.tiles[i])
-        if not v or v ~= math.floor(v) or v < 0 or v >= total or seen[v] then
-            return false
-        end
+        if not v or v ~= math.floor(v) or v < 0 or v >= total or seen[v] then return false end
         seen[v] = true
         tilesCopy[i] = v
-        if v == 0 then
-            emptyIdx = i
-        end
+        if v == 0 then emptyIdx = i end
     end
-    if not emptyIdx then
-        return false
-    end
+    if not emptyIdx then return false end
 
     local art = nil
     if artCatalog then
@@ -309,9 +267,7 @@ function Game:RestoreState(data, artCatalog)
     elseif type(data.art) == "table" and data.art.file then
         art = data.art
     end
-    if not art then
-        return false
-    end
+    if not art then return false end
 
     self:ResetRun(size, art, false, nil)
     self.tiles = tilesCopy
@@ -320,8 +276,6 @@ function Game:RestoreState(data, artCatalog)
     self.elapsed = math.max(0, tonumber(data.elapsed) or 0)
     self.hasStartedMove = data.hasStartedMove and true or false
 
-    if self:IsSolved() then
-        return false
-    end
+    if self:IsSolved() then return false end
     return true
 end

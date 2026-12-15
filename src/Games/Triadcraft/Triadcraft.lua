@@ -19,7 +19,7 @@ local Tex = Util.MediaPath("Triadcraft")
 
 local WIN_XP = {
     novice = 45,
-    adept  = 75,
+    adept = 75,
     master = 120,
 }
 
@@ -67,9 +67,7 @@ function Triadcraft:GetActiveRule()
 end
 
 function Triadcraft:GetActiveFallenAce()
-    if self.game and not self.game.isTutorial then
-        return self.game.fallenAce and true or false
-    end
+    if self.game and not self.game.isTutorial then return self.game.fallenAce and true or false end
     return self.db.fallenAce and true or false
 end
 
@@ -84,8 +82,12 @@ function Triadcraft:CreateSidebar(side)
         diffItems[#diffItems + 1] = { key = d, label = Game.DIFF_LABELS[d] }
     end
     self.diffRow = Sidebar.OptionRow(side, diffItems, -26, {
-        btnW = 68, btnH = 22, gap = 6,
-        onSelect = function(d) self:ChangeOption("difficulty", Game.ClampDifficulty(d)) end,
+        btnW = 68,
+        btnH = 22,
+        gap = 6,
+        onSelect = function(d)
+            self:ChangeOption("difficulty", Game.ClampDifficulty(d))
+        end,
     })
 
     Sidebar.Header(side, "MATCH RULE", -56)
@@ -141,17 +143,15 @@ function Triadcraft:CreateSidebar(side)
     self.recStreak = MakeText(recBox, 11, UI.COLORS.gold)
     self.recStreak:SetPoint("TOPLEFT", 10, -52)
 
-    Sidebar.BottomButton(side, "New Match", function() self.shell:StartGame(true) end, { pad = 14, bottom = 10 })
+    Sidebar.BottomButton(side, "New Match", function()
+        self.shell:StartGame(true)
+    end, { pad = 14, bottom = 10 })
 end
 
 -- Game Contract ----------------------------------------------------------------------
 
 function Triadcraft:NewRun()
-    self.game:StartMatch(
-        Game.ClampDifficulty(self.db.difficulty),
-        Game.ClampRule(self.db.ruleKey),
-        self.db.fallenAce and true or false
-    )
+    self.game:StartMatch(Game.ClampDifficulty(self.db.difficulty), Game.ClampRule(self.db.ruleKey), self.db.fallenAce and true or false)
 end
 
 function Triadcraft:OnRestored()
@@ -220,9 +220,7 @@ end
 
 function Triadcraft:OnTurnResolved(res)
     if self.game.isTutorial then return end
-    if not res or not res.finished then
-        self:SaveSession()
-    end
+    if not res or not res.finished then self:SaveSession() end
     self:RefreshSidebar()
 end
 
@@ -278,7 +276,12 @@ function Triadcraft:OnMatchFinished(res)
         titleColor = titleCol,
         playAgainLabel = "Play Again",
         detail = ("Mode: %s\nFinal Score: YOU %d — %d AI\nStreak: %d (Best: %d)"):format(
-            self:GetHeaderStatus(), pScore, aScore, st and st.streak or 0, st and st.bestStreak or 0),
+            self:GetHeaderStatus(),
+            pScore,
+            aScore,
+            st and st.streak or 0,
+            st and st.bestStreak or 0
+        ),
         showXP = true,
     })
 end

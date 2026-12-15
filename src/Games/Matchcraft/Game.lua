@@ -12,8 +12,8 @@ Game.__index = Game
 ns.Matchcraft.Game = Game
 
 Game.PRESETS = {
-    { key = "3x4", label = "3x4", rows = 3, cols = 4, pairs = 6  },
-    { key = "4x4", label = "4x4", rows = 4, cols = 4, pairs = 8  },
+    { key = "3x4", label = "3x4", rows = 3, cols = 4, pairs = 6 },
+    { key = "4x4", label = "4x4", rows = 4, cols = 4, pairs = 8 },
     { key = "4x5", label = "4x5", rows = 4, cols = 5, pairs = 10 },
 }
 Game.DEFAULT_PRESET = "4x4"
@@ -105,30 +105,20 @@ function Game:LoadTutorialStep(step)
 end
 
 function Game:ResolveMismatch()
-    if not self.mismatchPending then
-        return nil
-    end
+    if not self.mismatchPending then return nil end
     local a = self.flipped[1]
     local b = self.flipped[2]
-    if a and self.cards[a] and self.cards[a].state == "UP" then
-        self.cards[a].state = "DOWN"
-    end
-    if b and self.cards[b] and self.cards[b].state == "UP" then
-        self.cards[b].state = "DOWN"
-    end
+    if a and self.cards[a] and self.cards[a].state == "UP" then self.cards[a].state = "DOWN" end
+    if b and self.cards[b] and self.cards[b].state == "UP" then self.cards[b].state = "DOWN" end
     self.flipped = {}
     self.mismatchPending = false
     return { a, b }
 end
 
 function Game:FlipCard(idx)
-    if self.state ~= STATE.PLAYING then
-        return nil
-    end
+    if self.state ~= STATE.PLAYING then return nil end
     local card = self.cards[idx]
-    if not card or card.state ~= "DOWN" then
-        return nil
-    end
+    if not card or card.state ~= "DOWN" then return nil end
 
     -- Clicking a 3rd card while a mismatch is still shown flips the mismatched pair back early.
     local clearedMismatch = self.mismatchPending and self:ResolveMismatch() or nil
@@ -137,12 +127,10 @@ function Game:FlipCard(idx)
     self.hasStartedMove = true
     self.flipped[#self.flipped + 1] = idx
 
-    if #self.flipped < 2 then
-        return {
-            clearedMismatch = clearedMismatch,
-            secondFlip = false,
-        }
-    end
+    if #self.flipped < 2 then return {
+        clearedMismatch = clearedMismatch,
+        secondFlip = false,
+    } end
 
     local a, b = self.flipped[1], self.flipped[2]
     local cardA, cardB = self.cards[a], self.cards[b]
@@ -156,13 +144,9 @@ function Game:FlipCard(idx)
         self.flipped = {}
         self.matches = self.matches + 1
         self.streak = self.streak + 1
-        if self.streak > self.bestStreak then
-            self.bestStreak = self.streak
-        end
+        if self.streak > self.bestStreak then self.bestStreak = self.streak end
         won = (self.matches >= self.totalPairs)
-        if won then
-            self.state = STATE.WON
-        end
+        if won then self.state = STATE.WON end
     else
         self.streak = 0
         self.mismatchPending = true
@@ -180,9 +164,7 @@ function Game:FlipCard(idx)
 end
 
 function Game:Serialize()
-    if #self.cards == 0 then
-        return nil
-    end
+    if #self.cards == 0 then return nil end
     local cardsOut = {}
     for idx, c in ipairs(self.cards) do
         cardsOut[idx] = {
@@ -218,15 +200,9 @@ local function ValidateSavedCards(data, preset)
         if type(entry) ~= "table" then return nil end
         local pairId = tonumber(entry.pairId)
         local displayID = tonumber(entry.displayID)
-        if not pairId or pairId < 1 or pairId > preset.pairs or pairId ~= math.floor(pairId) then
-            return nil
-        end
-        if not displayID or displayID <= 0 or displayID ~= math.floor(displayID) then
-            return nil
-        end
-        if type(entry.name) ~= "string" or entry.name == "" then
-            return nil
-        end
+        if not pairId or pairId < 1 or pairId > preset.pairs or pairId ~= math.floor(pairId) then return nil end
+        if not displayID or displayID <= 0 or displayID ~= math.floor(displayID) then return nil end
+        if type(entry.name) ~= "string" or entry.name == "" then return nil end
 
         pairCounts[pairId] = (pairCounts[pairId] or 0) + 1
         local isMatched = entry.matched and true or false
@@ -250,18 +226,12 @@ local function ValidateSavedCards(data, preset)
 end
 
 function Game:RestoreState(data)
-    if type(data) ~= "table" or type(data.cards) ~= "table" then
-        return false
-    end
+    if type(data) ~= "table" or type(data.cards) ~= "table" then return false end
     local preset = PRESETS_BY_KEY[data.presetKey]
-    if not preset then
-        return false
-    end
+    if not preset then return false end
 
     local cardsOut, matches = ValidateSavedCards(data, preset)
-    if not cardsOut then
-        return false
-    end
+    if not cardsOut then return false end
 
     self:ResetRun(preset.key, Creatures.ClampDeck(data.deckKey), preset.rows, preset.cols, preset.pairs, false)
     self.cards = cardsOut

@@ -48,9 +48,7 @@ ns.GameBase = GameBase
 
 function GameBase.Apply(target)
     for k, v in pairs(GameBase) do
-        if k ~= "Apply" and target[k] == nil then
-            target[k] = v
-        end
+        if k ~= "Apply" and target[k] == nil then target[k] = v end
     end
     return target
 end
@@ -59,9 +57,7 @@ function GameBase:Mount(shell, stageParent, sidebarParent)
     self.shell = shell
     self.game = self.Game.New()
     self.board = self.Board.New(stageParent, self)
-    if self.CreateSidebar then
-        self:CreateSidebar(sidebarParent)
-    end
+    if self.CreateSidebar then self:CreateSidebar(sidebarParent) end
 end
 
 function GameBase:GetTutorialStepCount()
@@ -84,9 +80,7 @@ function GameBase:StartTutorialStep(stepIdx)
 end
 
 function GameBase:StopTutorial()
-    if self.board then
-        self.board:ClearAllAnimations()
-    end
+    if self.board then self.board:ClearAllAnimations() end
 end
 
 function GameBase:HasSavedSession()
@@ -101,9 +95,7 @@ function GameBase:SaveSession()
     if not self.db or not self.game then return end
     if self:IsPlaying() then
         local data = self.game:Serialize()
-        if data then
-            self.db.savedGame = data
-        end
+        if data then self.db.savedGame = data end
     end
 end
 
@@ -122,21 +114,15 @@ function GameBase:StartGame(forceNew)
     end
 
     if not forceNew and self.db and self.db.savedGame and self.game:RestoreState(self.db.savedGame) then
-        if self.OnRestored then
-            self:OnRestored()
-        end
+        if self.OnRestored then self:OnRestored() end
         self.board:BindGame(self.game)
         self:RefreshSidebar()
         return
     end
 
-    if self.shell then
-        self.shell:ResetRunXP()
-    end
+    if self.shell then self.shell:ResetRunXP() end
     self:ClearSession()
-    if self.NewRun then
-        self:NewRun()
-    end
+    if self.NewRun then self:NewRun() end
     self.board:BindGame(self.game)
     self:SaveSession()
     self:RefreshSidebar()
@@ -149,15 +135,11 @@ function GameBase:OnResize(availW, availH)
 end
 
 function GameBase:OnUpdate(dt)
-    if self.board then
-        self.board:OnUpdate(dt)
-    end
+    if self.board then self.board:OnUpdate(dt) end
 end
 
 function GameBase:OnHide()
-    if self.board then
-        self.board:FinishAndSnap()
-    end
+    if self.board then self.board:FinishAndSnap() end
     self:SaveSession()
 end
 
@@ -167,12 +149,8 @@ end
 
 function GameBase:ResetProgress()
     self.runStartBest = 0
-    if self.board then
-        self.board:ClearAllAnimations()
-    end
-    if self.game and self.game.ResetToIdle then
-        self.game:ResetToIdle()
-    end
+    if self.board then self.board:ClearAllAnimations() end
+    if self.game and self.game.ResetToIdle then self.game:ResetToIdle() end
 end
 
 function GameBase:ShowLevelUpEffect(newLevel)
@@ -182,7 +160,5 @@ function GameBase:ShowLevelUpEffect(newLevel)
 end
 
 function GameBase:OnTutorialStepDone()
-    if self.shell then
-        self.shell:OnTutorialStepDone()
-    end
+    if self.shell then self.shell:OnTutorialStepDone() end
 end

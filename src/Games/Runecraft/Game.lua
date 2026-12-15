@@ -48,10 +48,10 @@ function Game:NewPiece(kind, color, special)
     self.nextPieceId = self.nextPieceId + 1
     return {
         id = self.nextPieceId,
-        kind = kind,       -- "sweet" (elemental rune), "rainbow" (Prismatic Core)
-        color = color,     -- 1..6 for elemental runes, nil for Prismatic Core
+        kind = kind, -- "sweet" (elemental rune), "rainbow" (Prismatic Core)
+        color = color, -- 1..6 for elemental runes, nil for Prismatic Core
         special = special, -- nil, "stripe_h", "stripe_v", "wrapped"
-        primed = false,    -- true after Nova Rune first explosion while awaiting gravity + 2nd blast
+        primed = false, -- true after Nova Rune first explosion while awaiting gravity + 2nd blast
     }
 end
 
@@ -78,9 +78,7 @@ function Game:ForEachColor(color, fn)
         for c = 1, self.cols do
             local cell = self.grid[r][c]
             local p = cell and cell.piece
-            if p and p.kind == "sweet" and p.color == color then
-                fn(r, c, cell, p)
-            end
+            if p and p.kind == "sweet" and p.color == color then fn(r, c, cell, p) end
         end
     end
 end
@@ -139,9 +137,7 @@ function Game:LoadTutorialStep(tutDef, stepIdx)
             tokens[#tokens + 1] = tok
         end
         for c = 1, self.cols do
-            if tokens[c] then
-                self.grid[r][c].piece = self:ParseTutorialToken(tokens[c])
-            end
+            if tokens[c] then self.grid[r][c].piece = self:ParseTutorialToken(tokens[c]) end
         end
     end
     self.state = STATE.PLAYING
@@ -157,26 +153,30 @@ function Game:PopulateInitialBoard()
     for _ = 1, 40 do
         for r = 1, self.rows do
             for c = 1, self.cols do
-                local forbidden1 = (c > 2 and self:IsMatchableSweet(self.grid[r][c - 1])
+                local forbidden1 = (
+                    c > 2
+                    and self:IsMatchableSweet(self.grid[r][c - 1])
                     and self:IsMatchableSweet(self.grid[r][c - 2])
-                    and self.grid[r][c - 1].piece.color == self.grid[r][c - 2].piece.color)
-                    and self.grid[r][c - 1].piece.color or nil
-                local forbidden2 = (r > 2 and self:IsMatchableSweet(self.grid[r - 1][c])
+                    and self.grid[r][c - 1].piece.color == self.grid[r][c - 2].piece.color
+                )
+                        and self.grid[r][c - 1].piece.color
+                    or nil
+                local forbidden2 = (
+                    r > 2
+                    and self:IsMatchableSweet(self.grid[r - 1][c])
                     and self:IsMatchableSweet(self.grid[r - 2][c])
-                    and self.grid[r - 1][c].piece.color == self.grid[r - 2][c].piece.color)
-                    and self.grid[r - 1][c].piece.color or nil
+                    and self.grid[r - 1][c].piece.color == self.grid[r - 2][c].piece.color
+                )
+                        and self.grid[r - 1][c].piece.color
+                    or nil
                 local choices = {}
                 for col = 1, self.numColors do
-                    if col ~= forbidden1 and col ~= forbidden2 then
-                        choices[#choices + 1] = col
-                    end
+                    if col ~= forbidden1 and col ~= forbidden2 then choices[#choices + 1] = col end
                 end
                 self.grid[r][c].piece = self:NewPiece("sweet", choices[self.random(#choices)], nil)
             end
         end
-        if self:FindValidMove() then
-            return
-        end
+        if self:FindValidMove() then return end
     end
 end
 
@@ -212,8 +212,12 @@ function Game:ScanRunsInDirection(runs, dir, outerCount, innerCount, coordFn)
     end
 end
 
-local function RowCoord(r, c) return r, c end
-local function ColCoord(c, r) return r, c end
+local function RowCoord(r, c)
+    return r, c
+end
+local function ColCoord(c, r)
+    return r, c
+end
 
 function Game:FindRuns()
     local runs = {}
@@ -243,9 +247,7 @@ function Game:HasMatchAt(r, c)
                 end
             end
         end
-        if count >= 3 then
-            return true
-        end
+        if count >= 3 then return true end
     end
     return false
 end
@@ -258,9 +260,7 @@ function Game:CanSwap(r1, c1, r2, c2)
         local f, t = self.tutorialStep.from, self.tutorialStep.to
         local matchesForward = (r1 == f[1] and c1 == f[2] and r2 == t[1] and c2 == t[2])
         local matchesReverse = (r1 == t[1] and c1 == t[2] and r2 == f[1] and c2 == f[2])
-        if not (matchesForward or matchesReverse) then
-            return false
-        end
+        if not (matchesForward or matchesReverse) then return false end
     end
     return true
 end
@@ -277,15 +277,11 @@ function Game:FindValidMove()
                     local r2, c2 = r + d[1], c + d[2]
                     if self:CanSwap(r, c, r2, c2) then
                         local cA, cB = self.grid[r][c], self.grid[r2][c2]
-                        if self:IsSpecialSwap(cA.piece, cB.piece) then
-                            return { r, c, r2, c2 }
-                        end
+                        if self:IsSpecialSwap(cA.piece, cB.piece) then return { r, c, r2, c2 } end
                         cA.piece, cB.piece = cB.piece, cA.piece
                         local hasMatch = self:HasMatchAt(r, c) or self:HasMatchAt(r2, c2)
                         cA.piece, cB.piece = cB.piece, cA.piece
-                        if hasMatch then
-                            return { r, c, r2, c2 }
-                        end
+                        if hasMatch then return { r, c, r2, c2 } end
                     end
                 end
             end
@@ -298,7 +294,9 @@ function Game:MostCommonSweetColor()
     local counts = {}
     for color = 1, self.numColors do
         local n = 0
-        self:ForEachColor(color, function() n = n + 1 end)
+        self:ForEachColor(color, function()
+            n = n + 1
+        end)
         counts[color] = n
     end
     local bestCol, bestN = 1, -1
@@ -356,12 +354,8 @@ function Game:DetonateChain(clearSet, createdKeys, blastOrigins, explosions)
         local cell = self.grid[r][c]
         if not cell then return end
         local key = Key(r, c)
-        if not clearSet[key] then
-            clearSet[key] = { r = r, c = c, piece = cell.piece }
-        end
-        if cell.piece and not createdKeys[key] and (cell.piece.special or cell.piece.kind == "rainbow") then
-            Enqueue(r, c, cell.piece)
-        end
+        if not clearSet[key] then clearSet[key] = { r = r, c = c, piece = cell.piece } end
+        if cell.piece and not createdKeys[key] and (cell.piece.special or cell.piece.kind == "rainbow") then Enqueue(r, c, cell.piece) end
     end
 
     local qi = 1
@@ -371,10 +365,14 @@ function Game:DetonateChain(clearSet, createdKeys, blastOrigins, explosions)
         local p = item.piece
         if p.special == "stripe_h" then
             explosions[#explosions + 1] = { r = item.r, c = item.c, kind = "stripe_h" }
-            for cc = 1, self.cols do HitCell(item.r, cc) end
+            for cc = 1, self.cols do
+                HitCell(item.r, cc)
+            end
         elseif p.special == "stripe_v" then
             explosions[#explosions + 1] = { r = item.r, c = item.c, kind = "stripe_v" }
-            for rr = 1, self.rows do HitCell(rr, item.c) end
+            for rr = 1, self.rows do
+                HitCell(rr, item.c)
+            end
         elseif p.special == "wrapped" then
             explosions[#explosions + 1] = { r = item.r, c = item.c, kind = "wrapped" }
             for dr = -1, 1 do
@@ -402,9 +400,7 @@ function Game:ApplyClears(clearSet, createdKeys)
         local cell = self.grid[r][c]
         local p = cell and cell.piece
         if createdKeys[key] then
-            if p and p.kind == "sweet" then
-                clearedCount = clearedCount + 1
-            end
+            if p and p.kind == "sweet" then clearedCount = clearedCount + 1 end
         elseif p then
             if p.special == "wrapped" and not p.primed and not entry.consumeWrappedNow then
                 p.primed = true
@@ -412,7 +408,12 @@ function Game:ApplyClears(clearSet, createdKeys)
                 clearedCount = clearedCount + 1
             else
                 clearedVisuals[#clearedVisuals + 1] = {
-                    r = r, c = c, id = p.id, kind = p.kind, color = p.color, special = p.special,
+                    r = r,
+                    c = c,
+                    id = p.id,
+                    kind = p.kind,
+                    color = p.color,
+                    special = p.special,
                 }
                 cell.piece = nil
                 clearedCount = clearedCount + 1
@@ -436,7 +437,11 @@ function Game:SpawnCreatedSpecials(createdList)
         end
         cell.piece = newPiece
         createdEvents[#createdEvents + 1] = {
-            r = spec.r, c = spec.c, piece = newPiece, replacedId = replacedId, color = spec.color,
+            r = spec.r,
+            c = spec.c,
+            piece = newPiece,
+            replacedId = replacedId,
+            color = spec.color,
         }
     end
     return createdEvents
@@ -491,9 +496,7 @@ function Game:SnapshotPiecePositions()
     for r = 1, self.rows do
         for c = 1, self.cols do
             local p = self.grid[r][c].piece
-            if p then
-                startPos[p.id] = { r = r, c = c }
-            end
+            if p then startPos[p.id] = { r = r, c = c } end
         end
     end
     return startPos
@@ -517,8 +520,10 @@ function Game:ApplyGravity()
                 if st and st.r ~= writeR then
                     moves[#moves + 1] = {
                         id = p.id,
-                        fromR = st.r, fromC = st.c,
-                        toR = writeR, toC = c,
+                        fromR = st.r,
+                        fromC = st.c,
+                        toR = writeR,
+                        toC = c,
                     }
                 end
                 writeR = writeR - 1
@@ -693,9 +698,7 @@ function Game:ResolveCascade(steps, focus, cascade, swapDir)
             cascade = cascade + 1
         else
             local runs = self:FindRuns()
-            if #runs == 0 then
-                break
-            end
+            if #runs == 0 then break end
             cascade = cascade + 1
             local clearSet, created, basePoints = self:CollectMatchWave(runs, focus, swapDir)
             local hl, clr = self:ExecuteClearWave({
@@ -723,7 +726,11 @@ local function MarkCellForBlast(self, clearSet, r, c)
     local cell = self.grid[r][c]
     if not cell then return end
     clearSet[Key(r, c)] = {
-        r = r, c = c, piece = cell.piece, viaBlast = true, consumeWrappedNow = true,
+        r = r,
+        c = c,
+        piece = cell.piece,
+        viaBlast = true,
+        consumeWrappedNow = true,
     }
 end
 
@@ -788,18 +795,26 @@ function Game:ExecuteSpecialSwap(steps, r1, c1, r2, c2)
         explosions[#explosions + 1] = { r = r2, c = c2, kind = "mega_cross" }
         for d = -1, 1 do
             if self:InBounds(r2 + d, c2) then
-                for c = 1, self.cols do MarkCellForBlast(self, clearSet, r2 + d, c) end
+                for c = 1, self.cols do
+                    MarkCellForBlast(self, clearSet, r2 + d, c)
+                end
             end
             if self:InBounds(r2, c2 + d) then
-                for r = 1, self.rows do MarkCellForBlast(self, clearSet, r, c2 + d) end
+                for r = 1, self.rows do
+                    MarkCellForBlast(self, clearSet, r, c2 + d)
+                end
             end
         end
     else
         waveKind, basePoints = "cross", 350
         explosions[#explosions + 1] = { r = r2, c = c2, kind = "stripe_h" }
         explosions[#explosions + 1] = { r = r2, c = c2, kind = "stripe_v" }
-        for c = 1, self.cols do MarkCellForBlast(self, clearSet, r2, c) end
-        for r = 1, self.rows do MarkCellForBlast(self, clearSet, r, c2) end
+        for c = 1, self.cols do
+            MarkCellForBlast(self, clearSet, r2, c)
+        end
+        for r = 1, self.rows do
+            MarkCellForBlast(self, clearSet, r, c2)
+        end
     end
 
     local hl, clr = self:ExecuteClearWave({
@@ -816,9 +831,7 @@ function Game:ExecuteSpecialSwap(steps, r1, c1, r2, c2)
 end
 
 function Game:Swap(r1, c1, r2, c2)
-    if self.state ~= STATE.PLAYING or not self:CanSwap(r1, c1, r2, c2) then
-        return nil
-    end
+    if self.state ~= STATE.PLAYING or not self:CanSwap(r1, c1, r2, c2) then return nil end
 
     local cA, cB = self.grid[r1][c1], self.grid[r2][c2]
     local idA = cA.piece and cA.piece.id
@@ -832,9 +845,7 @@ function Game:Swap(r1, c1, r2, c2)
         return { { type = "invalid", a = { r1, c1 }, b = { r2, c2 }, idA = idA, idB = idB } }
     end
 
-    if not self.isTutorial then
-        self.movesMade = (self.movesMade or 0) + 1
-    end
+    if not self.isTutorial then self.movesMade = (self.movesMade or 0) + 1 end
     steps[#steps + 1] = { type = "swap", a = { r1, c1 }, b = { r2, c2 }, idA = idA, idB = idB }
 
     if isSpec then
@@ -866,9 +877,7 @@ function Game:Swap(r1, c1, r2, c2)
 end
 
 function Game:Serialize()
-    if self.isTutorial or self.state ~= STATE.PLAYING then
-        return nil
-    end
+    if self.isTutorial or self.state ~= STATE.PLAYING then return nil end
     local gridCopy = {}
     for r = 1, self.rows do
         gridCopy[r] = {}
@@ -889,20 +898,14 @@ function Game:Serialize()
 end
 
 function Game:RestoreState(saved)
-    if type(saved) ~= "table" or type(saved.grid) ~= "table" then
-        return false
-    end
-    if saved.levelId and saved.levelId > 0 and not saved.isEndless then
-        return false
-    end
+    if type(saved) ~= "table" or type(saved.grid) ~= "table" then return false end
+    if saved.levelId and saved.levelId > 0 and not saved.isEndless then return false end
 
     local rows = #saved.grid
     local cols = type(saved.grid[1]) == "table" and #saved.grid[1] or 0
     if rows < 4 or cols < 4 then return false end
     for r = 1, rows do
-        if type(saved.grid[r]) ~= "table" or #saved.grid[r] ~= cols then
-            return false
-        end
+        if type(saved.grid[r]) ~= "table" or #saved.grid[r] ~= cols then return false end
     end
 
     local numColors = Game.ClampColors(saved.numColors or 6)

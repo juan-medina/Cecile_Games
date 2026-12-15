@@ -31,9 +31,7 @@ function Addon:IsSoundEnabled()
 end
 
 function Addon:PlaySound(kitName, ...)
-    if not self:IsSoundEnabled() or not SOUNDKIT or not PlaySound then
-        return
-    end
+    if not self:IsSoundEnabled() or not SOUNDKIT or not PlaySound then return end
     local kit = SOUNDKIT[kitName]
     if not kit then
         for i = 1, select("#", ...) do
@@ -44,9 +42,7 @@ function Addon:PlaySound(kitName, ...)
             end
         end
     end
-    if kit then
-        PlaySound(kit)
-    end
+    if kit then PlaySound(kit) end
 end
 
 function Addon:IsOverlayShown()
@@ -73,14 +69,10 @@ function Addon:InitDB()
         else
             gdb.seenTutorial = gdb.seenTutorial and true or false
         end
-        if g.InitDB then
-            g:InitDB(gdb)
-        end
+        if g.InitDB then g:InitDB(gdb) end
     end
 
-    if not db.activeGameId or not Registry:GetGame(db.activeGameId) then
-        db.activeGameId = Registry:GetDefaultGameId()
-    end
+    if not db.activeGameId or not Registry:GetGame(db.activeGameId) then db.activeGameId = Registry:GetDefaultGameId() end
 
     self.db = db
 end
@@ -121,12 +113,8 @@ function Addon:UpdateLayout()
         mount.stage:SetPoint("BOTTOMRIGHT", self.stageHost, "BOTTOMRIGHT", 0, 0)
     end
 
-    if self.activeGame and self.activeGame.OnResize then
-        self.activeGame:OnResize(stageAvailW, stageH)
-    end
-    if self.gamePickerPage and self.gamePickerPage:IsShown() then
-        self:RefreshGamePicker()
-    end
+    if self.activeGame and self.activeGame.OnResize then self.activeGame:OnResize(stageAvailW, stageH) end
+    if self.gamePickerPage and self.gamePickerPage:IsShown() then self:RefreshGamePicker() end
     self:RefreshPlayerBar()
 end
 
@@ -161,8 +149,12 @@ function Addon:CreateUI()
     header:SetHeight(HEADER_H)
     header:EnableMouse(true)
     header:RegisterForDrag("LeftButton")
-    header:SetScript("OnDragStart", function() f:StartMoving() end)
-    header:SetScript("OnDragStop", function() f:StopMovingOrSizing() end)
+    header:SetScript("OnDragStart", function()
+        f:StartMoving()
+    end)
+    header:SetScript("OnDragStop", function()
+        f:StopMovingOrSizing()
+    end)
 
     local hBg = header:CreateTexture(nil, "BACKGROUND")
     hBg:SetAllPoints()
@@ -188,7 +180,9 @@ function Addon:CreateUI()
     self.headerStatus = MakeText(header, 13, 0.88, 0.90, 0.95)
     self.headerStatus:SetPoint("LEFT", title, "RIGHT", 18, 0)
 
-    local close = MakeButton(header, 26, 26, "X", function() f:Hide() end, "danger")
+    local close = MakeButton(header, 26, 26, "X", function()
+        f:Hide()
+    end, "danger")
     close:SetPoint("RIGHT", -10, 0)
 
     local settingsBtn = MakeButton(header, 72, 26, "Settings", function()
@@ -245,9 +239,7 @@ function Addon:CreateUI()
     self:CreateOverlays(f)
 
     f:SetScript("OnUpdate", function(_, elapsed)
-        if self.activeGame and self.activeGame.OnUpdate then
-            self.activeGame:OnUpdate(math.min(elapsed, 0.05))
-        end
+        if self.activeGame and self.activeGame.OnUpdate then self.activeGame:OnUpdate(math.min(elapsed, 0.05)) end
     end)
     f:SetScript("OnShow", function()
         self:UpdateLayout()
@@ -270,9 +262,7 @@ function Addon:CreateUI()
     f:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
 
     local startId = (self.db and self.db.activeGameId) or Registry:GetDefaultGameId()
-    if startId then
-        self:SelectGame(startId)
-    end
+    if startId then self:SelectGame(startId) end
 end
 
 function Addon:CreateTutorialSidebar(bar)
@@ -366,7 +356,5 @@ function Addon:RefreshChrome()
     if self.tutorialBtn then self.tutorialBtn:SetStyle("default") end
     local status = (g.GetHeaderStatus and g:GetHeaderStatus()) or ""
     self.headerStatus:SetText(status)
-    if g.RefreshSidebar then
-        g:RefreshSidebar()
-    end
+    if g.RefreshSidebar then g:RefreshSidebar() end
 end

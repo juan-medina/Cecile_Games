@@ -19,16 +19,16 @@ local MakeText = UI.MakeText
 local MakeButton = UI.MakeButton
 
 local MILESTONE_XP = {
-    [7]  = 15,  -- Phantom Blade (128)
-    [9]  = 40,  -- Arcanite Reaper (512)
+    [7] = 15, -- Phantom Blade (128)
+    [9] = 40, -- Arcanite Reaper (512)
     [11] = 150, -- Sulfuras (2048)
     [12] = 250, -- Thunderfury (4096)
 }
 
 local DPAD_BTNS = {
-    { dir = "UP",    label = "^", point = "TOP",         y = 0 },
-    { dir = "LEFT",  label = "<", point = "BOTTOMLEFT",  y = 2 },
-    { dir = "DOWN",  label = "v", point = "BOTTOM",      y = 2 },
+    { dir = "UP", label = "^", point = "TOP", y = 0 },
+    { dir = "LEFT", label = "<", point = "BOTTOMLEFT", y = 2 },
+    { dir = "DOWN", label = "v", point = "BOTTOM", y = 2 },
     { dir = "RIGHT", label = ">", point = "BOTTOMRIGHT", y = 2 },
 }
 
@@ -82,13 +82,22 @@ function Forgecraft:CreateSidebar(side)
         sizeItems[#sizeItems + 1] = { key = s, label = ("%dx%d"):format(s, s) }
     end
     self.sizeRow = Sidebar.OptionRow(side, sizeItems, -26, {
-        btnW = 68, btnH = 22, gap = 6,
-        onSelect = function(s) self:ChangeSize(s) end,
+        btnW = 68,
+        btnH = 22,
+        gap = 6,
+        onSelect = function(s)
+            self:ChangeSize(s)
+        end,
     })
 
     local scoreStat = Sidebar.StatPair(side, "SCORE", {
-        point = "TOPLEFT", x = 14, y = -56, valOffsetY = -13,
-        labelSize = 10, valueSize = 24, labelColor = UI.COLORS.labelTeal,
+        point = "TOPLEFT",
+        x = 14,
+        y = -56,
+        valOffsetY = -13,
+        labelSize = 10,
+        valueSize = 24,
+        labelColor = UI.COLORS.labelTeal,
     })
     self.scoreValue = scoreStat.value
 
@@ -98,12 +107,23 @@ function Forgecraft:CreateSidebar(side)
     self.newRecordBadge:Hide()
 
     self.bestStat = Sidebar.StatPair(side, "BEST", {
-        point = "TOPLEFT", x = 14, y = -100, valOffsetY = -13,
-        labelSize = 10, valueSize = 17, labelColor = UI.COLORS.gold, valueColor = UI.COLORS.gold,
+        point = "TOPLEFT",
+        x = 14,
+        y = -100,
+        valOffsetY = -13,
+        labelSize = 10,
+        valueSize = 17,
+        labelColor = UI.COLORS.gold,
+        valueColor = UI.COLORS.gold,
     })
     self.movesStat = Sidebar.StatPair(side, "MOVES", {
-        point = "TOPRIGHT", x = -14, y = -100, valOffsetY = -13,
-        labelSize = 10, valueSize = 17, valueColor = { 0.92, 0.96, 1.0 },
+        point = "TOPRIGHT",
+        x = -14,
+        y = -100,
+        valOffsetY = -13,
+        labelSize = 10,
+        valueSize = 17,
+        valueColor = { 0.92, 0.96, 1.0 },
     })
 
     -- Highest Forged Relic Card
@@ -147,7 +167,9 @@ function Forgecraft:CreateSidebar(side)
     dragHint:SetText("Drag board or click arrows")
 
     self.topList = Sidebar.TopList(side, { top = -262, bottom = 44, sidePad = 14, rowHeight = 17, rowPitch = 18, headerHeight = 26 })
-    Sidebar.BottomButton(side, "New Forge", function() self.shell:StartGame(true) end, { pad = 14, bottom = 10 })
+    Sidebar.BottomButton(side, "New Forge", function()
+        self.shell:StartGame(true)
+    end, { pad = 14, bottom = 10 })
 end
 
 -- Game Contract ----------------------------------------------------------------------
@@ -192,9 +214,7 @@ function Forgecraft:RefreshSidebar()
     self.sizeRow:SetActive(size)
 
     local score = g.score or 0
-    if score > (self.db.bestBySize[size] or 0) then
-        self.db.bestBySize[size] = score
-    end
+    if score > (self.db.bestBySize[size] or 0) then self.db.bestBySize[size] = score end
     self.bestStat:SetLabel(("BEST (%dx%d)"):format(size, size))
     self.bestStat:SetValue(self:GetBestScore(size))
     self.scoreValue:SetText(tostring(score))
@@ -240,9 +260,7 @@ function Forgecraft:OnMovePlayed(res)
         self.shell:AddPlayerXP(xp)
     end
 
-    if not res or not res.gameOver then
-        self:SaveSession()
-    end
+    if not res or not res.gameOver then self:SaveSession() end
     self:RefreshSidebar()
 end
 
@@ -254,9 +272,7 @@ function Forgecraft:OnTutorialRetry()
 end
 
 function Forgecraft:RecordResult(size, finalScore, bestVal)
-    if finalScore > (self.db.bestBySize[size] or 0) then
-        self.db.bestBySize[size] = finalScore
-    end
+    if finalScore > (self.db.bestBySize[size] or 0) then self.db.bestBySize[size] = finalScore end
     Util.InsertTopN(self.db.scoresBySize[size], { score = finalScore, bestVal = bestVal }, ScoreDescCmp, 5)
 end
 
@@ -275,7 +291,14 @@ function Forgecraft:OnGameOver()
         title = isRecord and "New High Score!" or "Forge Full!",
         titleColor = isRecord and UI.COLORS.gold or { 1.0, 0.45, 0.28 },
         detail = ("Grid: %dx%d\nFinal Score: %d\nMoves: %d\nHighest Relic: %s (%d)\nBest Score: %d"):format(
-            size, size, finalScore, moves, bestInfo.name, bestInfo.value, self:GetBestScore(size)),
+            size,
+            size,
+            finalScore,
+            moves,
+            bestInfo.name,
+            bestInfo.value,
+            self:GetBestScore(size)
+        ),
         showXP = true,
     })
 end

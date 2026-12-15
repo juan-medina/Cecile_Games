@@ -74,13 +74,22 @@ function Bubblecraft:CreateSidebar(side)
         colorItems[#colorItems + 1] = { key = cCount, label = ("%d %s"):format(cCount, COLOR_LABELS[cCount]) }
     end
     self.colorRow = Sidebar.OptionRow(side, colorItems, -30, {
-        btnW = 68, btnH = 24, gap = 6,
-        onSelect = function(cCount) self:ChangeColorCount(cCount) end,
+        btnW = 68,
+        btnH = 24,
+        gap = 6,
+        onSelect = function(cCount)
+            self:ChangeColorCount(cCount)
+        end,
     })
 
     local scoreStat = Sidebar.StatPair(side, "SCORE", {
-        point = "TOPLEFT", x = 16, y = -66, valOffsetY = -16,
-        labelSize = 11, valueSize = 26, labelColor = UI.COLORS.labelTeal,
+        point = "TOPLEFT",
+        x = 16,
+        y = -66,
+        valOffsetY = -16,
+        labelSize = 11,
+        valueSize = 26,
+        labelColor = UI.COLORS.labelTeal,
     })
     self.scoreValue = scoreStat.value
 
@@ -90,12 +99,24 @@ function Bubblecraft:CreateSidebar(side)
     self.newRecordBadge:Hide()
 
     self.bestStat = Sidebar.StatPair(side, "BEST", {
-        point = "TOPLEFT", x = 16, y = -120, valOffsetY = -16,
-        labelSize = 11, valueSize = 18, labelColor = UI.COLORS.gold, valueColor = UI.COLORS.gold,
+        point = "TOPLEFT",
+        x = 16,
+        y = -120,
+        valOffsetY = -16,
+        labelSize = 11,
+        valueSize = 18,
+        labelColor = UI.COLORS.gold,
+        valueColor = UI.COLORS.gold,
     })
     self.waveStat = Sidebar.StatPair(side, "WAVE", {
-        point = "TOPRIGHT", x = -16, y = -120, valOffsetY = -16,
-        labelSize = 11, valueSize = 18, labelColor = UI.COLORS.headerTeal, valueColor = { 0.90, 0.96, 1.0 },
+        point = "TOPRIGHT",
+        x = -16,
+        y = -120,
+        valOffsetY = -16,
+        labelSize = 11,
+        valueSize = 18,
+        labelColor = UI.COLORS.headerTeal,
+        valueColor = { 0.90, 0.96, 1.0 },
     })
 
     local statusBox = UI.MakePanel(side)
@@ -111,10 +132,14 @@ function Bubblecraft:CreateSidebar(side)
 
     self.topList = Sidebar.TopList(side, { top = -216, bottom = 48, sidePad = 14 })
 
-    local swapBtn = MakeButton(side, 96, 26, "Swap Orb", function() self:SwapOrb() end)
+    local swapBtn = MakeButton(side, 96, 26, "Swap Orb", function()
+        self:SwapOrb()
+    end)
     swapBtn:SetPoint("BOTTOMLEFT", side, "BOTTOMLEFT", 14, 14)
 
-    local newRunBtn = MakeButton(side, 106, 26, "New Run", function() self.shell:StartGame(true) end, "primary")
+    local newRunBtn = MakeButton(side, 106, 26, "New Run", function()
+        self.shell:StartGame(true)
+    end, "primary")
     newRunBtn:SetPoint("BOTTOMRIGHT", side, "BOTTOMRIGHT", -14, 14)
 end
 
@@ -170,9 +195,7 @@ function Bubblecraft:RefreshSidebar()
     self.colorRow:SetActive(colors)
 
     local score = g.score or 0
-    if score > (self.db.bestByColors[colors] or 0) then
-        self.db.bestByColors[colors] = score
-    end
+    if score > (self.db.bestByColors[colors] or 0) then self.db.bestByColors[colors] = score end
     self.bestStat:SetLabel(("BEST (%d COLORS)"):format(colors))
     self.bestStat:SetValue(self:GetBestScore(colors))
     self.scoreValue:SetText(tostring(score))
@@ -225,9 +248,7 @@ function Bubblecraft:OnShotResolved(res)
     -- Pop XP: 6 base + scoreDelta/25; Wave clear bonus: 50 + 15*wave.
     if res and res.matched and #res.matched >= 3 then
         local xp = 6 + math.floor(math.max(0, res.scoreDelta or 0) / 25)
-        if res.waveCleared then
-            xp = xp + 50 + (res.clearedWave or 1) * 15
-        end
+        if res.waveCleared then xp = xp + 50 + (res.clearedWave or 1) * 15 end
         self.shell:AddPlayerXP(xp)
     end
 
@@ -247,9 +268,7 @@ function Bubblecraft:OnTutorialRetry()
 end
 
 function Bubblecraft:RecordResult(colors, finalScore, wave)
-    if finalScore > (self.db.bestByColors[colors] or 0) then
-        self.db.bestByColors[colors] = finalScore
-    end
+    if finalScore > (self.db.bestByColors[colors] or 0) then self.db.bestByColors[colors] = finalScore end
     Util.InsertTopN(self.db.scoresByColors[colors], { score = finalScore, wave = wave }, ScoreDescCmp, 5)
 end
 
@@ -267,7 +286,14 @@ function Bubblecraft:OnGameOver()
         title = isRecord and "New High Score!" or "Ceiling Reached!",
         titleColor = isRecord and UI.COLORS.gold or { 1.0, 0.45, 0.28 },
         detail = ("Colors: %d (%s)\nFinal Score: %d\nWave Reached: %d\nOrbs Popped: %d (Dropped: %d)\nBest Score: %d"):format(
-            colors, COLOR_LABELS[colors], finalScore, wave, g.popsTotal or 0, g.dropsTotal or 0, self:GetBestScore(colors)),
+            colors,
+            COLOR_LABELS[colors],
+            finalScore,
+            wave,
+            g.popsTotal or 0,
+            g.dropsTotal or 0,
+            self:GetBestScore(colors)
+        ),
         showXP = true,
     })
 end

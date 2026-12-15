@@ -11,26 +11,26 @@ ns.Triadcraft = ns.Triadcraft or {}
 
 -- ranks order: { North, East, South, West } matching DIRS indices 1..4
 local CARDS = {
-    { id = 1,  name = "Kobold",              stars = 1, ranks = { 1, 6, 5, 4 }, icon = 134169 },
-    { id = 2,  name = "Murloc",              stars = 1, ranks = { 5, 1, 6, 5 }, icon = 134170 },
-    { id = 3,  name = "Timber Wolf",         stars = 1, ranks = { 6, 5, 1, 5 }, icon = 132203 },
-    { id = 4,  name = "Webwood Spider",      stars = 1, ranks = { 4, 6, 6, 1 }, icon = 132196 },
-    { id = 5,  name = "Grizzled Bear",       stars = 2, ranks = { 6, 5, 5, 4 }, icon = 132183 },
-    { id = 6,  name = "Imp",                 stars = 2, ranks = { 7, 3, 4, 6 }, icon = 136219 },
-    { id = 7,  name = "Raptor",              stars = 2, ranks = { 5, 7, 4, 5 }, icon = 132194 },
-    { id = 8,  name = "Hogger",              stars = 2, ranks = { 6, 6, 6, 3 }, icon = 134164 },
-    { id = 9,  name = "Voidwalker",          stars = 3, ranks = { 7, 6, 7, 4 }, icon = 136222 },
-    { id = 10, name = "Water Elemental",     stars = 3, ranks = { 5, 8, 6, 5 }, icon = 135862 },
+    { id = 1, name = "Kobold", stars = 1, ranks = { 1, 6, 5, 4 }, icon = 134169 },
+    { id = 2, name = "Murloc", stars = 1, ranks = { 5, 1, 6, 5 }, icon = 134170 },
+    { id = 3, name = "Timber Wolf", stars = 1, ranks = { 6, 5, 1, 5 }, icon = 132203 },
+    { id = 4, name = "Webwood Spider", stars = 1, ranks = { 4, 6, 6, 1 }, icon = 132196 },
+    { id = 5, name = "Grizzled Bear", stars = 2, ranks = { 6, 5, 5, 4 }, icon = 132183 },
+    { id = 6, name = "Imp", stars = 2, ranks = { 7, 3, 4, 6 }, icon = 136219 },
+    { id = 7, name = "Raptor", stars = 2, ranks = { 5, 7, 4, 5 }, icon = 132194 },
+    { id = 8, name = "Hogger", stars = 2, ranks = { 6, 6, 6, 3 }, icon = 134164 },
+    { id = 9, name = "Voidwalker", stars = 3, ranks = { 7, 6, 7, 4 }, icon = 136222 },
+    { id = 10, name = "Water Elemental", stars = 3, ranks = { 5, 8, 6, 5 }, icon = 135862 },
     { id = 11, name = "Troll Shadow Hunter", stars = 3, ranks = { 8, 5, 4, 7 }, icon = 134178 },
-    { id = 12, name = "Stormwind Champion",  stars = 3, ranks = { 6, 7, 5, 7 }, icon = 134167 },
-    { id = 13, name = "Infernal",            stars = 4, ranks = { 8, 8, 5, 6 }, icon = 135819 },
-    { id = 14, name = "Thrall",              stars = 4, ranks = { 9, 6, 7, 5 }, icon = 134171 },
-    { id = 15, name = "Sylvanas",            stars = 4, ranks = { 5, 9, 6, 8 }, icon = 134180 },
-    { id = 16, name = "Azure Drake",         stars = 4, ranks = { 7, 5, 9, 7 }, icon = 134156 },
-    { id = 17, name = "Ragnaros",            stars = 5, ranks = { 10, 8, 4, 8 }, icon = 135819, itemID = 17182 },
-    { id = 18, name = "Onyxia",              stars = 5, ranks = { 8, 10, 7, 5 }, icon = 134155 },
-    { id = 19, name = "Alexstrasza",         stars = 5, ranks = { 6, 8, 10, 6 }, icon = 134159 },
-    { id = 20, name = "Kel'Thuzad",          stars = 5, ranks = { 7, 5, 9, 10 }, icon = 136188 },
+    { id = 12, name = "Stormwind Champion", stars = 3, ranks = { 6, 7, 5, 7 }, icon = 134167 },
+    { id = 13, name = "Infernal", stars = 4, ranks = { 8, 8, 5, 6 }, icon = 135819 },
+    { id = 14, name = "Thrall", stars = 4, ranks = { 9, 6, 7, 5 }, icon = 134171 },
+    { id = 15, name = "Sylvanas", stars = 4, ranks = { 5, 9, 6, 8 }, icon = 134180 },
+    { id = 16, name = "Azure Drake", stars = 4, ranks = { 7, 5, 9, 7 }, icon = 134156 },
+    { id = 17, name = "Ragnaros", stars = 5, ranks = { 10, 8, 4, 8 }, icon = 135819, itemID = 17182 },
+    { id = 18, name = "Onyxia", stars = 5, ranks = { 8, 10, 7, 5 }, icon = 134155 },
+    { id = 19, name = "Alexstrasza", stars = 5, ranks = { 6, 8, 10, 6 }, icon = 134159 },
+    { id = 20, name = "Kel'Thuzad", stars = 5, ranks = { 7, 5, 9, 10 }, icon = 136188 },
 }
 
 ns.Triadcraft.CARDS = CARDS
@@ -50,7 +50,7 @@ Game.BOARD_SIZE = 3
 Game.DIFFICULTIES = { "novice", "adept", "master" }
 Game.DIFF_LABELS = {
     novice = "Novice",
-    adept  = "Adept",
+    adept = "Adept",
     master = "Master",
 }
 Game.DEFAULT_DIFF = "adept"
@@ -58,29 +58,29 @@ Game.DEFAULT_DIFF = "adept"
 Game.RULES = { "standard", "plus", "same", "reverse" }
 Game.RULE_LABELS = {
     standard = "Standard",
-    plus     = "Plus",
-    same     = "Same",
-    reverse  = "Reverse",
+    plus = "Plus",
+    same = "Same",
+    reverse = "Reverse",
 }
 Game.RULE_DESCS = {
     standard = "Higher adjacent edge value captures enemy cards.",
-    plus     = "2+ sides with equal edge-sums flip enemies & trigger Combo.",
-    same     = "2+ sides with matching edge values flip enemies & trigger Combo.",
-    reverse  = "Lower edge values capture higher values (1 beats A unless Fallen Ace).",
+    plus = "2+ sides with equal edge-sums flip enemies & trigger Combo.",
+    same = "2+ sides with matching edge values flip enemies & trigger Combo.",
+    reverse = "Lower edge values capture higher values (1 beats A unless Fallen Ace).",
 }
 Game.DEFAULT_RULE = "standard"
 
 local DECK_RECIPES = {
     novice = { 3, 2, 2, 1, 1 },
-    adept  = { 4, 3, 3, 2, 1 },
+    adept = { 4, 3, 3, 2, 1 },
     master = { 5, 4, 3, 2, 1 },
 }
 
 local DIRS = {
-    { dr = -1, dc =  0, myDir = 1, theirDir = 3 }, -- North vs South
-    { dr =  0, dc =  1, myDir = 2, theirDir = 4 }, -- East vs West
-    { dr =  1, dc =  0, myDir = 3, theirDir = 1 }, -- South vs North
-    { dr =  0, dc = -1, myDir = 4, theirDir = 2 }, -- West vs East
+    { dr = -1, dc = 0, myDir = 1, theirDir = 3 }, -- North vs South
+    { dr = 0, dc = 1, myDir = 2, theirDir = 4 }, -- East vs West
+    { dr = 1, dc = 0, myDir = 3, theirDir = 1 }, -- South vs North
+    { dr = 0, dc = -1, myDir = 4, theirDir = 2 }, -- West vs East
 }
 
 local function PosKey(r, c)
@@ -91,9 +91,7 @@ local function ForEachNeighbor(board, r, c, fn)
     for _, d in ipairs(DIRS) do
         local nr, nc = r + d.dr, c + d.dc
         local nb = board[nr] and board[nr][nc]
-        if nb then
-            fn(nr, nc, nb, d)
-        end
+        if nb then fn(nr, nc, nb, d) end
     end
 end
 
@@ -139,9 +137,7 @@ function Game.Beats(atk, def, rules)
             if atk == 1 and def == 10 then return false end
         end
     end
-    if rules and rules.reverse then
-        return atk < def
-    end
+    if rules and rules.reverse then return atk < def end
     return atk > def
 end
 
@@ -177,13 +173,9 @@ function Game:PickRandomCardByStars(stars, usedIds)
     local pool = CARDS_BY_STARS[stars] or CARDS_BY_STARS[1]
     local candidates = {}
     for _, c in ipairs(pool) do
-        if not usedIds[c.id] then
-            candidates[#candidates + 1] = c
-        end
+        if not usedIds[c.id] then candidates[#candidates + 1] = c end
     end
-    if #candidates == 0 then
-        candidates = pool
-    end
+    if #candidates == 0 then candidates = pool end
     local pick = candidates[self.random(1, #candidates)]
     usedIds[pick.id] = true
     return pick
@@ -226,9 +218,13 @@ function Game:LoadTutorialStep(step)
     end
 
     self.playerHand = {}
-    for i, c in ipairs(step.playerHand or {}) do self.playerHand[i] = c end
+    for i, c in ipairs(step.playerHand or {}) do
+        self.playerHand[i] = c
+    end
     self.aiHand = {}
-    for i, c in ipairs(step.aiHand or {}) do self.aiHand[i] = c end
+    for i, c in ipairs(step.aiHand or {}) do
+        self.aiHand[i] = c
+    end
 
     self.turn = "PLAYER"
     self.state = STATE.PLAYING
@@ -269,18 +265,21 @@ end
 local function FlipCell(b, flipped, owner, rules, nr, nc, list, comboQueue, fromR, fromC, atkRank, defRank, reason)
     local k = PosKey(nr, nc)
     local cell = b[nr] and b[nr][nc]
-    if not cell or cell.owner == owner or flipped[k] then
-        return false
-    end
+    if not cell or cell.owner == owner or flipped[k] then return false end
     cell.owner = owner
     flipped[k] = true
     list[#list + 1] = {
-        r = nr, c = nc, toOwner = owner, fromR = fromR, fromC = fromC,
-        atkRank = atkRank, defRank = defRank, reason = reason, reverse = rules.reverse,
+        r = nr,
+        c = nc,
+        toOwner = owner,
+        fromR = fromR,
+        fromC = fromC,
+        atkRank = atkRank,
+        defRank = defRank,
+        reason = reason,
+        reverse = rules.reverse,
     }
-    if comboQueue then
-        comboQueue[#comboQueue + 1] = { r = nr, c = nc }
-    end
+    if comboQueue then comboQueue[#comboQueue + 1] = { r = nr, c = nc } end
     return true
 end
 
@@ -289,7 +288,10 @@ local function ResolveSame(b, r, c, card, owner, rules, flipped, comboQueue)
     ForEachNeighbor(b, r, c, function(nr, nc, nb, d)
         if card.ranks[d.myDir] == nb.card.ranks[d.theirDir] then
             matches[#matches + 1] = {
-                r = nr, c = nc, atkRank = card.ranks[d.myDir], defRank = nb.card.ranks[d.theirDir],
+                r = nr,
+                c = nc,
+                atkRank = card.ranks[d.myDir],
+                defRank = nb.card.ranks[d.theirDir],
             }
         end
     end)
@@ -307,7 +309,10 @@ local function ResolvePlus(b, r, c, card, owner, rules, flipped, comboQueue)
         local s = card.ranks[d.myDir] + nb.card.ranks[d.theirDir]
         buckets[s] = buckets[s] or {}
         buckets[s][#buckets[s] + 1] = {
-            r = nr, c = nc, atkRank = card.ranks[d.myDir], defRank = nb.card.ranks[d.theirDir],
+            r = nr,
+            c = nc,
+            atkRank = card.ranks[d.myDir],
+            defRank = nb.card.ranks[d.theirDir],
         }
     end)
     for _, group in pairs(buckets) do
@@ -454,9 +459,7 @@ local function CloneBoard(board)
     for r = 1, Game.BOARD_SIZE do
         for c = 1, Game.BOARD_SIZE do
             local cell = board[r] and board[r][c]
-            if cell then
-                copy[r][c] = { card = cell.card, owner = cell.owner }
-            end
+            if cell then copy[r][c] = { card = cell.card, owner = cell.owner } end
         end
     end
     return copy
@@ -482,7 +485,9 @@ function Game:ChooseMasterMove(candidates)
     for _, cand in ipairs(candidates) do
         cand.preScore = cand.immediate + cand.safety
     end
-    table.sort(candidates, function(a, b) return a.preScore > b.preScore end)
+    table.sort(candidates, function(a, b)
+        return a.preScore > b.preScore
+    end)
 
     local evalLimit = math.min(#candidates, 16)
     local bestMove, bestValue = candidates[1], -math.huge
@@ -534,7 +539,10 @@ function Game:ChooseAIMove()
                     local res = self:ResolveMove(r, c, card, "AI", self.rules, simBoard)
                     local immediate = res.totalFlips * 10 + ((#res.sameFlips >= 2 or #res.plusFlips >= 2) and 6 or 0)
                     candidates[#candidates + 1] = {
-                        handIdx = hIdx, r = r, c = c, simBoard = simBoard,
+                        handIdx = hIdx,
+                        r = r,
+                        c = c,
+                        simBoard = simBoard,
                         immediate = immediate,
                         safety = -ExposedEdgePenalty(simBoard, r, c, self.rules),
                     }
@@ -545,13 +553,21 @@ function Game:ChooseAIMove()
     if #candidates == 0 then return nil end
 
     if self.difficulty == "novice" then
-        for _, cand in ipairs(candidates) do cand.score = cand.immediate + self.random() * 6.0 end
-        table.sort(candidates, function(a, b) return a.score > b.score end)
+        for _, cand in ipairs(candidates) do
+            cand.score = cand.immediate + self.random() * 6.0
+        end
+        table.sort(candidates, function(a, b)
+            return a.score > b.score
+        end)
         local pick = candidates[self.random(1, math.min(3, #candidates))]
         return pick.handIdx, pick.r, pick.c
     elseif self.difficulty == "adept" then
-        for _, cand in ipairs(candidates) do cand.score = cand.immediate + cand.safety * 2.5 + self.random() * 0.4 end
-        table.sort(candidates, function(a, b) return a.score > b.score end)
+        for _, cand in ipairs(candidates) do
+            cand.score = cand.immediate + cand.safety * 2.5 + self.random() * 0.4
+        end
+        table.sort(candidates, function(a, b)
+            return a.score > b.score
+        end)
         return candidates[1].handIdx, candidates[1].r, candidates[1].c
     end
     return self:ChooseMasterMove(candidates)
@@ -569,8 +585,12 @@ function Game:Serialize()
     end
 
     local pIds, aIds = {}, {}
-    for i, c in ipairs(self.playerHand) do pIds[i] = c.id end
-    for i, c in ipairs(self.aiHand) do aIds[i] = c.id end
+    for i, c in ipairs(self.playerHand) do
+        pIds[i] = c.id
+    end
+    for i, c in ipairs(self.aiHand) do
+        aIds[i] = c.id
+    end
 
     return {
         version = 1,
@@ -585,9 +605,7 @@ function Game:Serialize()
 end
 
 function Game:RestoreState(data)
-    if type(data) ~= "table" or data.version ~= 1 or type(data.cells) ~= "table" or #data.cells ~= 9 then
-        return false
-    end
+    if type(data) ~= "table" or data.version ~= 1 or type(data.cells) ~= "table" or #data.cells ~= 9 then return false end
 
     -- Validate all cells & hands into locals first so failed restores never half-mutate self.
     local newBoard = { {}, {}, {} }
@@ -616,9 +634,7 @@ function Game:RestoreState(data)
         newAiHand[#newAiHand + 1] = card
     end
 
-    if boardCount >= Game.BOARD_SIZE * Game.BOARD_SIZE or (#newPlayerHand == 0 and #newAiHand == 0) then
-        return false
-    end
+    if boardCount >= Game.BOARD_SIZE * Game.BOARD_SIZE or (#newPlayerHand == 0 and #newAiHand == 0) then return false end
 
     self.isTutorial = false
     self.tutorialStep = nil

@@ -31,17 +31,13 @@ end
 
 function Animator:CancelTag(tag)
     for i = #self.timers, 1, -1 do
-        if self.timers[i].tag == tag then
-            table.remove(self.timers, i)
-        end
+        if self.timers[i].tag == tag then table.remove(self.timers, i) end
     end
 end
 
 function Animator:HasTag(tag)
     for i = 1, #self.timers do
-        if self.timers[i].tag == tag then
-            return true
-        end
+        if self.timers[i].tag == tag then return true end
     end
     return false
 end
@@ -76,31 +72,27 @@ function Animator:Update(dt)
     end
 
     for i = #self.effects, 1, -1 do
-        if self.effects[i].update(dt) then
-            table.remove(self.effects, i)
-        end
+        if self.effects[i].update(dt) then table.remove(self.effects, i) end
     end
 end
 
 -- Fast-forwards every active effect (calling finish) and drains timers in chronological order.
 function Animator:FinishAll()
     for _ = 1, 64 do
-        if #self.effects == 0 and #self.timers == 0 then
-            break
-        end
+        if #self.effects == 0 and #self.timers == 0 then break end
         if #self.effects > 0 then
             local batch = self.effects
             self.effects = {}
             for i = #batch, 1, -1 do
-                if batch[i].finish then
-                    batch[i].finish()
-                end
+                if batch[i].finish then batch[i].finish() end
             end
         end
         if #self.timers > 0 then
             local batch = self.timers
             self.timers = {}
-            table.sort(batch, function(a, b) return a.t < b.t end)
+            table.sort(batch, function(a, b)
+                return a.t < b.t
+            end)
             for _, entry in ipairs(batch) do
                 entry.fn()
             end
@@ -114,9 +106,7 @@ function Animator:Clear()
         local batch = self.effects
         self.effects = {}
         for i = #batch, 1, -1 do
-            if batch[i].finish then
-                batch[i].finish()
-            end
+            if batch[i].finish then batch[i].finish() end
         end
     end
     wipe(self.timers)

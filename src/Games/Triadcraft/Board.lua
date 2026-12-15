@@ -56,9 +56,15 @@ local function CreateBoardSlots(b, boardFrame, baseLevel)
             cw:Hide()
             slot.cardWidget = cw
 
-            slot:SetScript("OnClick", function() b:OnSlotClicked(r, c) end)
-            slot:SetScript("OnEnter", function() b:OnSlotEnter(r, c, slot) end)
-            slot:SetScript("OnLeave", function() b:OnSlotLeave(slot) end)
+            slot:SetScript("OnClick", function()
+                b:OnSlotClicked(r, c)
+            end)
+            slot:SetScript("OnEnter", function()
+                b:OnSlotEnter(r, c, slot)
+            end)
+            slot:SetScript("OnLeave", function()
+                b:OnSlotLeave(slot)
+            end)
             b.boardSlots[r][c] = slot
         end
     end
@@ -75,9 +81,7 @@ local function CreateHandButtons(b, baseLevel)
 
     local function BindHandTooltip(btn, ownerSide)
         btn:SetScript("OnEnter", function()
-            if btn.cardData then
-                b:ShowCardTooltip(btn, btn.cardData, ownerSide)
-            end
+            if btn.cardData then b:ShowCardTooltip(btn, btn.cardData, ownerSide) end
         end)
         btn:SetScript("OnLeave", UI.HideTooltip)
     end
@@ -98,7 +102,9 @@ local function CreateHandButtons(b, baseLevel)
         selFrame:SetFrameLevel(baseLevel + 9)
         pBtn.selRim = UI.AddRim(selFrame, 0, 0, 0, 0, { thickness = 2, sublevel = 2 })
         UI.SetRimColor(pBtn.selRim, TRANSPARENT)
-        pBtn:SetScript("OnClick", function() b:OnPlayerHandClicked(i) end)
+        pBtn:SetScript("OnClick", function()
+            b:OnPlayerHandClicked(i)
+        end)
         BindHandTooltip(pBtn, "PLAYER")
         b.playerHandBtns[i] = pBtn
     end
@@ -310,15 +316,14 @@ end
 function Board:ShowCardTooltip(ownerFrame, card, ownerSide)
     if not card then return end
     local r = card.ranks or { 1, 1, 1, 1 }
-    UI.ShowTooltip(ownerFrame, "ANCHOR_TOP",
-        ("%s (%d*)"):format(card.name, card.stars or 1),
+    UI.ShowTooltip(ownerFrame, "ANCHOR_TOP", ("%s (%d*)"):format(card.name, card.stars or 1), {
         {
-            { ("N:%s   E:%s   S:%s   W:%s"):format(
-                Game.FormatRank(r[1]), Game.FormatRank(r[2]), Game.FormatRank(r[3]), Game.FormatRank(r[4])),
-              0.95, 0.95, 0.98 },
+            ("N:%s   E:%s   S:%s   W:%s"):format(Game.FormatRank(r[1]), Game.FormatRank(r[2]), Game.FormatRank(r[3]), Game.FormatRank(r[4])),
+            0.95,
+            0.95,
+            0.98,
         },
-        (ownerSide == "PLAYER") and UI.COLORS.blue or UI.COLORS.red
-    )
+    }, (ownerSide == "PLAYER") and UI.COLORS.blue or UI.COLORS.red)
 end
 
 function Board:ClearAllAnimations()
@@ -335,12 +340,10 @@ function Board:BindGame(game)
     self.lastPlaced = nil
     self.selectedHandIdx = (game and game.turn == "PLAYER" and #game.playerHand >= 1) and 1 or nil
     self:SyncFromGame()
-    if self.parent then
-        self:Resize(self.parent:GetWidth(), self.parent:GetHeight())
-    end
-    if game and game.state == STATE.PLAYING and game.turn == "AI" then
-        self.anim:After(0.70, function() self:RunAITurn() end, "ai")
-    end
+    if self.parent then self:Resize(self.parent:GetWidth(), self.parent:GetHeight()) end
+    if game and game.state == STATE.PLAYING and game.turn == "AI" then self.anim:After(0.70, function()
+        self:RunAITurn()
+    end, "ai") end
 end
 
 function Board:UpdateLastPlacedRim(lastR, lastC)
@@ -392,9 +395,7 @@ function Board:LayoutHand(btns, hand, owner, handFrame, selectedIdx)
             btn:SetSize(s, s)
             btn:ClearAllPoints()
             btn:SetPoint("CENTER", handFrame, "CENTER", x, isSel and 8 or 0)
-            if btn.selRim then
-                UI.SetRimColor(btn.selRim, isSel and SLOT_HOVER_RIM or TRANSPARENT)
-            end
+            if btn.selRim then UI.SetRimColor(btn.selRim, isSel and SLOT_HOVER_RIM or TRANSPARENT) end
             btn:Show()
         else
             btn.cardData = nil
@@ -506,11 +507,16 @@ function Board:SpawnRing(r, c, rgb)
     ring:Show()
 
     local t, dur = 0, 0.28
-    local function finish() self.fxPool.Release(ring) end
+    local function finish()
+        self.fxPool.Release(ring)
+    end
     self.anim:Add({
         update = function(dt)
             t = t + dt
-            if t >= dur then finish(); return true end
+            if t >= dur then
+                finish()
+                return true
+            end
             local p = t / dur
             local sz = self.boardCardS * (0.7 + p * 0.75)
             ring:SetSize(sz, sz)
@@ -522,8 +528,7 @@ function Board:SpawnRing(r, c, rgb)
 end
 
 function Board:SlotCenter(r, c)
-    return BOARD_PAD + (c - 0.5) * self.boardCardS + (c - 1) * BOARD_GAP,
-           BOARD_PAD + (r - 0.5) * self.boardCardS + (r - 1) * BOARD_GAP
+    return BOARD_PAD + (c - 0.5) * self.boardCardS + (c - 1) * BOARD_GAP, BOARD_PAD + (r - 0.5) * self.boardCardS + (r - 1) * BOARD_GAP
 end
 
 local function FormatClashText(flip)
@@ -575,7 +580,10 @@ function Board:SpawnClashFeedback(flip)
     self.anim:Add({
         update = function(dt)
             bt = bt + dt
-            if bt >= bDur then bFinish(); return true end
+            if bt >= bDur then
+                bFinish()
+                return true
+            end
             local a = 1 - (bt / bDur)
             atkGlow:SetAlpha(a * 0.85)
             beam:SetAlpha(a)
@@ -595,11 +603,16 @@ function Board:SpawnClashFeedback(flip)
     badge:Show()
 
     local ct, cDur = 0, 1.20
-    local function cFinish() self.clashPool.Release(badge) end
+    local function cFinish()
+        self.clashPool.Release(badge)
+    end
     self.anim:Add({
         update = function(dt)
             ct = ct + dt
-            if ct >= cDur then cFinish(); return true end
+            if ct >= cDur then
+                cFinish()
+                return true
+            end
             local rise = (ct > 0.80) and ((ct - 0.80) / 0.40) * 14 or 0
             badge:SetPoint("CENTER", self.boardFrame, "TOPLEFT", mx, -my + rise)
             badge:SetAlpha(Util.Ease.fadeTail(ct / cDur, 0.70))
@@ -629,7 +642,10 @@ function Board:SpawnFlipAnim(r, c, toOwner)
     self.anim:Add({
         update = function(dt)
             t = t + dt
-            if t >= dur then finish(); return true end
+            if t >= dur then
+                finish()
+                return true
+            end
             local p = t / dur
             cw:SetWidth(math.max(2, self.boardCardS * math.abs(math.cos(p * math.pi))))
             if p >= 0.5 and not swapped then
@@ -645,9 +661,7 @@ end
 function Board:QueueWave(delay, soundKit, popupR, popupC, popupText, popupCol, flips)
     self.anim:After(delay, function()
         Addon:PlaySound(soundKit)
-        if popupText then
-            self:SpawnPopup(popupR, popupC, popupText, 22, popupCol)
-        end
+        if popupText then self:SpawnPopup(popupR, popupC, popupText, 22, popupCol) end
         for _, f in ipairs(flips) do
             self:SpawnClashFeedback(f)
             self:SpawnFlipAnim(f.r, f.c, f.toOwner)
@@ -689,16 +703,24 @@ function Board:EnqueueResAnimations(res)
 
     self.anim:After(delay, function()
         if res.finished then
-            self.anim:After(0.65, function() self.owner:OnMatchFinished(res) end, "outcome")
+            self.anim:After(0.65, function()
+                self.owner:OnMatchFinished(res)
+            end, "outcome")
         elseif res.tutorialComplete then
             Addon:PlaySound("QUEST_COMPLETED")
             self:SpawnPopup(res.r, res.c, "CAPTURED!", 20, UI.COLORS.green)
-            self.anim:After(0.75, function() self.owner:OnTutorialStepDone() end, "outcome")
+            self.anim:After(0.75, function()
+                self.owner:OnTutorialStepDone()
+            end, "outcome")
         elseif res.tutorialRetry then
             self:SpawnPopup(res.r, res.c, "Try the glowing slot!", 16, UI.COLORS.goldBright)
-            self.anim:After(0.80, function() self.owner:OnTutorialRetry() end, "outcome")
+            self.anim:After(0.80, function()
+                self.owner:OnTutorialRetry()
+            end, "outcome")
         elseif self.game and self.game.turn == "AI" then
-            self.anim:After(0.80, function() self:RunAITurn() end, "ai")
+            self.anim:After(0.80, function()
+                self:RunAITurn()
+            end, "ai")
         elseif self.game and self.game.turn == "PLAYER" then
             self.selectedHandIdx = (#self.game.playerHand >= 1) and 1 or nil
             self:SyncHandsAndHUD()
@@ -707,9 +729,7 @@ function Board:EnqueueResAnimations(res)
 end
 
 function Board:OnPlayerHandClicked(idx)
-    if not self.game or self.game.state ~= STATE.PLAYING or self.game.turn ~= "PLAYER" or self:Busy() then
-        return
-    end
+    if not self.game or self.game.state ~= STATE.PLAYING or self.game.turn ~= "PLAYER" or self:Busy() then return end
     if not self.game.playerHand[idx] then return end
     self.selectedHandIdx = idx
     Addon:PlaySound("U_CHAT_SCROLL_BUTTON")
@@ -724,9 +744,7 @@ function Board:OnSlotEnter(r, c, slot)
     end
     if self.game and self.game.state == STATE.PLAYING and self.game.turn == "PLAYER" and self.selectedHandIdx and not self:Busy() then
         local tc = self.game.isTutorial and self.game.tutorialStep and self.game.tutorialStep.targetCell
-        if not tc or (tc[1] == r and tc[2] == c) then
-            UI.SetRimColor(slot.rim, SLOT_HOVER_RIM)
-        end
+        if not tc or (tc[1] == r and tc[2] == c) then UI.SetRimColor(slot.rim, SLOT_HOVER_RIM) end
     end
 end
 
@@ -736,14 +754,10 @@ function Board:OnSlotLeave(slot)
 end
 
 function Board:OnSlotClicked(r, c)
-    if not self.game or self.game.state ~= STATE.PLAYING or self.game.turn ~= "PLAYER" or self:Busy() then
-        return
-    end
+    if not self.game or self.game.state ~= STATE.PLAYING or self.game.turn ~= "PLAYER" or self:Busy() then return end
     if Addon:IsOverlayShown() then return end
 
-    if not self.selectedHandIdx then
-        self.selectedHandIdx = (#self.game.playerHand >= 1) and 1 or nil
-    end
+    if not self.selectedHandIdx then self.selectedHandIdx = (#self.game.playerHand >= 1) and 1 or nil end
     if not self.selectedHandIdx then return end
 
     local res = self.game:PlaceCard("PLAYER", self.selectedHandIdx, r, c)
@@ -776,17 +790,18 @@ function Board:FinishAndSnap()
     self.anim:FinishAll()
     if self.game then
         self:SyncFromGame()
-        if self.parent then
-            self:Resize(self.parent:GetWidth(), self.parent:GetHeight())
-        end
+        if self.parent then self:Resize(self.parent:GetWidth(), self.parent:GetHeight()) end
     end
 end
 
 function Board:UpdateTutorialPulse()
     local tc = not Addon:IsOverlayShown()
         and self.frame:IsVisible()
-        and self.game and self.game.isTutorial and self.game.tutorialStep
-        and self.game.state == STATE.PLAYING and not self:Busy()
+        and self.game
+        and self.game.isTutorial
+        and self.game.tutorialStep
+        and self.game.state == STATE.PLAYING
+        and not self:Busy()
         and self.game.tutorialStep.targetCell
     local slot = tc and self.boardSlots[tc[1]] and self.boardSlots[tc[1]][tc[2]]
     if not slot then

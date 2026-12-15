@@ -34,9 +34,7 @@ function Addon:ShowAndResume()
 end
 
 function Addon:EnsureGameMounted(game)
-    if self.mounted[game.id] then
-        return self.mounted[game.id]
-    end
+    if self.mounted[game.id] then return self.mounted[game.id] end
     local stageContainer = CreateFrame("Frame", nil, self.stageHost)
     stageContainer:SetAllPoints(self.stageHost)
     stageContainer:Hide()
@@ -48,9 +46,7 @@ function Addon:EnsureGameMounted(game)
     local entry = { stage = stageContainer, sidebar = sidebarContainer }
     self.mounted[game.id] = entry
 
-    if game.Mount then
-        game:Mount(self, stageContainer, sidebarContainer)
-    end
+    if game.Mount then game:Mount(self, stageContainer, sidebarContainer) end
     return entry
 end
 
@@ -76,18 +72,14 @@ function Addon:SelectGame(gameId, opts)
 
     local mount = self:EnsureGameMounted(game)
     self.activeGame = game
-    if self.db then
-        self.db.activeGameId = game.id
-    end
+    if self.db then self.db.activeGameId = game.id end
 
     mount.stage:Show()
     self.headerIcon:SetTexture(game.icon or self.DEFAULT_ICON)
     self.headerTitle:SetText(game.name)
 
     local hasTut = self:HasTutorial(game)
-    if self.tutorialBtn then
-        self.tutorialBtn:SetShown(hasTut)
-    end
+    if self.tutorialBtn then self.tutorialBtn:SetShown(hasTut) end
 
     if opts and opts.startTutorial and hasTut then
         self:StartTutorial(1)
@@ -121,9 +113,7 @@ function Addon:StartGame(forceNew, keepOverlayOpen)
 
     if self.inTutorial then
         self:ClearTutorialState()
-        if g.StopTutorial then
-            g:StopTutorial()
-        end
+        if g.StopTutorial then g:StopTutorial() end
     end
 
     self.tutorialBanner:Hide()
@@ -131,15 +121,11 @@ function Addon:StartGame(forceNew, keepOverlayOpen)
     local mount = self:EnsureGameMounted(g)
     mount.sidebar:Show()
 
-    if g.StartGame then
-        g:StartGame(forceNew and true or false)
-    end
+    if g.StartGame then g:StartGame(forceNew and true or false) end
 
     self:UpdateLayout()
     self:RefreshChrome()
-    if not keepOverlayOpen then
-        self:HideOverlays()
-    end
+    if not keepOverlayOpen then self:HideOverlays() end
 end
 
 function Addon:ReturnToGame()
@@ -150,20 +136,14 @@ function Addon:StartTutorial(stepIdx)
     local g = self.activeGame
     if not g then return end
 
-    if not self.inTutorial and g.SaveSession then
-        g:SaveSession()
-    end
+    if not self.inTutorial and g.SaveSession then g:SaveSession() end
 
     local total = (g.GetTutorialStepCount and g:GetTutorialStepCount()) or 0
-    if total <= 0 or not g.StartTutorialStep then
-        return self:ReturnToGame()
-    end
+    if total <= 0 or not g.StartTutorialStep then return self:ReturnToGame() end
 
     stepIdx = stepIdx or 1
     local stepInfo = g:StartTutorialStep(stepIdx)
-    if not stepInfo then
-        return self:ReturnToGame()
-    end
+    if not stepInfo then return self:ReturnToGame() end
 
     self.inTutorial = true
     self.activeTutorialStep = stepIdx
@@ -176,8 +156,7 @@ function Addon:StartTutorial(stepIdx)
     local stepTitle = stepInfo.title or g.name
 
     self.tutorialBanner.icon:SetTexture(iconTex)
-    self.tutorialBanner.title:SetText(("TUTORIAL · STEP %d OF %d · %s"):format(
-        stepIdx, total, stepTitle:upper()))
+    self.tutorialBanner.title:SetText(("TUTORIAL · STEP %d OF %d · %s"):format(stepIdx, total, stepTitle:upper()))
     self.tutorialBanner.prompt:SetText(stepInfo.prompt or "")
     self.tutorialBanner:Show()
 
@@ -199,9 +178,7 @@ function Addon:SkipTutorial()
     if gdb then gdb.seenTutorial = true end
     self:ClearTutorialState()
     self.tutorialBanner:Hide()
-    if g.StopTutorial then
-        g:StopTutorial()
-    end
+    if g.StopTutorial then g:StopTutorial() end
     self:ReturnToGame()
 end
 
@@ -216,9 +193,7 @@ function Addon:OnTutorialStepDone()
         local gdb = self:GetGameDB(g)
         if gdb then gdb.seenTutorial = true end
         self:ClearTutorialState()
-        if g.StopTutorial then
-            g:StopTutorial()
-        end
+        if g.StopTutorial then g:StopTutorial() end
         self:ShowTutorialCompleteModal()
     end
 end
@@ -232,15 +207,11 @@ function Addon:ResetAllProgress()
 
     for id, _ in pairs(self.mounted or {}) do
         local g = Registry:GetGame(id)
-        if g and g.ResetProgress then
-            g:ResetProgress()
-        end
+        if g and g.ResetProgress then g:ResetProgress() end
     end
 
     local defaultId = Registry:GetDefaultGameId()
-    if defaultId then
-        self:SelectGame(defaultId)
-    end
+    if defaultId then self:SelectGame(defaultId) end
     self:Print("Progress reset.")
 end
 
@@ -260,9 +231,7 @@ end
 
 function Addon:OpenGame(gameId)
     if self:GuardCombat() then return end
-    if self.frame and not self.frame:IsShown() then
-        self.frame:Show()
-    end
+    if self.frame and not self.frame:IsShown() then self.frame:Show() end
     self:SelectGame(gameId)
 end
 
@@ -273,8 +242,6 @@ end
 
 function Addon:OpenAndStartTutorial()
     if self:GuardCombat() then return end
-    if self.frame and not self.frame:IsShown() then
-        self.frame:Show()
-    end
+    if self.frame and not self.frame:IsShown() then self.frame:Show() end
     self:StartTutorial(1)
 end

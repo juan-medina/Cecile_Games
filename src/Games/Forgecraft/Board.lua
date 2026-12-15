@@ -30,9 +30,9 @@ local KEY_STRIDE = 16 -- Supports grids up to 15x15
 
 local DIR_CUES = {
     RIGHT = ">>>  DRAG RIGHT  >>>",
-    LEFT  = "<<<  DRAG LEFT  <<<",
-    UP    = "^^^  DRAG UP  ^^^",
-    DOWN  = "vvv  DRAG DOWN  vvv",
+    LEFT = "<<<  DRAG LEFT  <<<",
+    UP = "^^^  DRAG UP  ^^^",
+    DOWN = "vvv  DRAG DOWN  vvv",
 }
 
 local Board = {}
@@ -280,9 +280,7 @@ function Board:BindGame(game)
     self:ClearAllAnimations()
     self:EnsureSlots()
     self:SyncFromGame()
-    if self.parent then
-        self:Resize(self.parent:GetWidth(), self.parent:GetHeight())
-    end
+    if self.parent then self:Resize(self.parent:GetWidth(), self.parent:GetHeight()) end
 end
 
 function Board:SyncFromGame()
@@ -294,9 +292,7 @@ function Board:SyncFromGame()
     for r = 1, self.game.size do
         for c = 1, self.game.size do
             local t = self.game:GetTile(r, c)
-            if t then
-                self:SpawnVisual(t, r, c)
-            end
+            if t then self:SpawnVisual(t, r, c) end
         end
     end
 end
@@ -353,9 +349,7 @@ function Board:StartScaleAnim(w, dur, scaleFn)
     local t = 0
     local function finish()
         w.scale = 1
-        if self.visuals[w.tile and w.tile.id or -1] == w then
-            self:PlaceWidget(w, w.r, w.c, 1)
-        end
+        if self.visuals[w.tile and w.tile.id or -1] == w then self:PlaceWidget(w, w.r, w.c, 1) end
     end
     self.anim:Add({
         update = function(dt)
@@ -404,9 +398,7 @@ function Board:ApplySlideResult(res)
     for _, m in ipairs(res.merges or {}) do
         local mw = self:SpawnVisual(m.newTile, m.r, m.c)
         self:StartPopAnim(mw)
-        if m.tier > maxMergedTier then
-            maxMergedTier = m.tier
-        end
+        if m.tier > maxMergedTier then maxMergedTier = m.tier end
     end
 
     if res.spawned and res.spawned.tile then
@@ -443,14 +435,20 @@ function Board:ApplySlideResult(res)
     if res.tutorialComplete then
         Addon:PlaySound("QUEST_COMPLETED")
         self:SpawnCenterPopup("FORGED!", 22, UI.COLORS.green)
-        self.anim:After(OUTCOME_DELAY, function() self.owner:OnTutorialStepDone() end, "outcome")
+        self.anim:After(OUTCOME_DELAY, function()
+            self.owner:OnTutorialStepDone()
+        end, "outcome")
     elseif res.tutorialRetry then
         self:SpawnCenterPopup("No merges left — retrying!", 16, { 1.0, 0.72, 0.25 })
-        self.anim:After(RETRY_DELAY, function() self.owner:OnTutorialRetry() end, "outcome")
+        self.anim:After(RETRY_DELAY, function()
+            self.owner:OnTutorialRetry()
+        end, "outcome")
     elseif res.gameOver then
         Addon:PlaySound("IG_MAINMENU_CLOSE")
         self:SpawnCenterPopup("FORGE FULL!", 22, UI.COLORS.red)
-        self.anim:After(OUTCOME_DELAY, function() self.owner:OnGameOver() end, "outcome")
+        self.anim:After(OUTCOME_DELAY, function()
+            self.owner:OnGameOver()
+        end, "outcome")
     end
 end
 
@@ -493,9 +491,7 @@ function Board:FinishAndSnap()
     self:HideTooltip()
     if self.game then
         self:SyncFromGame()
-        if self.parent then
-            self:Resize(self.parent:GetWidth(), self.parent:GetHeight())
-        end
+        if self.parent then self:Resize(self.parent:GetWidth(), self.parent:GetHeight()) end
     end
 end
 
@@ -534,9 +530,7 @@ function Board:CellAtCursor()
     local py = top - cy / scale
     local w = self.tileLayer:GetWidth()
     local h = self.tileLayer:GetHeight()
-    if px < 0 or px > w or py < 0 or py > h then
-        return nil
-    end
+    if px < 0 or px > w or py < 0 or py > h then return nil end
 
     local step = self.cellSize + self.gap
     local rx = px - self.pad
@@ -546,9 +540,7 @@ function Board:CellAtCursor()
     local r = math.floor(ry / step) + 1
     if r < 1 or r > self.size or c < 1 or c > self.size then return nil end
     -- Reject clicks inside the gap between cells
-    if (rx - (c - 1) * step) > self.cellSize or (ry - (r - 1) * step) > self.cellSize then
-        return nil
-    end
+    if (rx - (c - 1) * step) > self.cellSize or (ry - (r - 1) * step) > self.cellSize then return nil end
     return r, c
 end
 
@@ -575,14 +567,10 @@ function Board:UpdateHoverTooltip(canInteract)
         self.hoverCellKey = key
         local info = Game.GetTierInfo(tile.tier)
         local nextInfo = Game.GetTierInfo(tile.tier + 1)
-        UI.ShowTooltip(self.tileLayer, "ANCHOR_CURSOR",
-            ("%s (%d)"):format(info.name, info.value),
-            {
-                { ("%s Relic"):format(info.rarity), 0.80, 0.85, 0.92 },
-                { ("Merge two -> %s (%d)"):format(nextInfo.name, nextInfo.value), 0.65, 0.72, 0.82 },
-            },
-            info.border
-        )
+        UI.ShowTooltip(self.tileLayer, "ANCHOR_CURSOR", ("%s (%d)"):format(info.name, info.value), {
+            { ("%s Relic"):format(info.rarity), 0.80, 0.85, 0.92 },
+            { ("Merge two -> %s (%d)"):format(nextInfo.name, nextInfo.value), 0.65, 0.72, 0.82 },
+        }, info.border)
     end
 end
 

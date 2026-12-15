@@ -77,8 +77,12 @@ function Sidebar.StatPair(parent, labelText, opts)
     return {
         label = lbl,
         value = val,
-        SetLabel = function(_, txt) lbl:SetText(txt or "") end,
-        SetValue = function(_, txt) val:SetText(tostring(txt or "")) end,
+        SetLabel = function(_, txt)
+            lbl:SetText(txt or "")
+        end,
+        SetValue = function(_, txt)
+            val:SetText(tostring(txt or ""))
+        end,
     }
 end
 

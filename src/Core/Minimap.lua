@@ -51,9 +51,7 @@ local function ShowTooltip(owner, canDrag)
     GameTooltip:SetText("Games", 0.14, 0.85, 0.80)
     GameTooltip:AddLine("Left-click: Open / Close", 1, 1, 1)
     GameTooltip:AddLine("Right-click: Settings", 1, 1, 1)
-    if canDrag then
-        GameTooltip:AddLine("Drag to move icon", 0.65, 0.65, 0.65)
-    end
+    if canDrag then GameTooltip:AddLine("Drag to move icon", 0.65, 0.65, 0.65) end
     GameTooltip:Show()
 end
 
@@ -122,9 +120,7 @@ end
 function MinimapBtn:Update()
     local b = self.button
     if not b then return end
-    if b:GetParent() == Minimap then
-        Place(b, ns.Addon.db.minimapAngle)
-    end
+    if b:GetParent() == Minimap then Place(b, ns.Addon.db.minimapAngle) end
 end
 
 function MinimapBtn:SetVisible(shown)

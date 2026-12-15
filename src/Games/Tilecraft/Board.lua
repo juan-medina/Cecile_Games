@@ -174,9 +174,7 @@ end
 
 function Board:PlaceWidget(region, r, c, w, h)
     local x, y = self:CellCenter(r, c)
-    if w and h then
-        region:SetSize(w, h)
-    end
+    if w and h then region:SetSize(w, h) end
     region:ClearAllPoints()
     region:SetPoint("CENTER", self.frame, "TOPLEFT", x, y)
 end
@@ -216,12 +214,8 @@ function Board:RefreshNumberBadges()
     local g = self.game
     if not g then return end
     local show = self.showNumbers
-    if g.isTutorial and g.tutorialStep and g.tutorialStep.showNumbers ~= nil then
-        show = g.tutorialStep.showNumbers
-    end
-    if g.state == STATE.WON then
-        show = false
-    end
+    if g.isTutorial and g.tutorialStep and g.tutorialStep.showNumbers ~= nil then show = g.tutorialStep.showNumbers end
+    if g.state == STATE.WON then show = false end
 
     local total = g.size * g.size
     local badgeSize = math.max(16, math.min(24, math.floor(self.cellSize * 0.28)))
@@ -281,13 +275,9 @@ function Board:LayoutAll()
         local total = size * size
         for id = 1, total - 1 do
             local w = self.tileWidgets[id]
-            if w and w:IsShown() then
-                self:PlaceWidget(w, w.r, w.c, cs, cs)
-            end
+            if w and w:IsShown() then self:PlaceWidget(w, w.r, w.c, cs, cs) end
         end
-        if self.victoryTile:IsShown() then
-            self:PlaceWidget(self.victoryTile, size, size, cs, cs)
-        end
+        if self.victoryTile:IsShown() then self:PlaceWidget(self.victoryTile, size, size, cs, cs) end
     end
 
     self._tutAnchored = false
@@ -349,9 +339,7 @@ function Board:BindGame(game)
         end
     end
 
-    if art and art.file then
-        self:ApplyTileArt(self.victoryTile, total, size, art)
-    end
+    if art and art.file then self:ApplyTileArt(self.victoryTile, total, size, art) end
 
     self:LayoutAll()
 end
@@ -414,16 +402,12 @@ end
 
 function Board:TrySlide(r, c)
     local g = self.game
-    if not g or g.state ~= STATE.PLAYING or self.wonPending then
-        return false
-    end
+    if not g or g.state ~= STATE.PLAYING or self.wonPending then return false end
 
     self.anim:FinishAll()
 
     local res = g:SlideAt(r, c)
-    if not res then
-        return false
-    end
+    if not res then return false end
 
     local er, ec = g:IndexToRC(g.emptyIdx)
     self:PlaceWidget(self.emptySlot, er, ec, self.cellSize, self.cellSize)
@@ -441,9 +425,7 @@ function Board:TrySlide(r, c)
     Addon:PlaySound("IG_MAINMENU_OPTION_CHECKBOX_ON")
     self.owner:OnSlideMove()
 
-    if res.won then
-        self:StartVictoryReveal()
-    end
+    if res.won then self:StartVictoryReveal() end
     return true
 end
 
@@ -490,13 +472,9 @@ function Board:StartVictoryReveal()
 end
 
 function Board:OnMouseDown()
-    if not self.game or self.game.state ~= STATE.PLAYING or self.peekActive or self.wonPending then
-        return
-    end
+    if not self.game or self.game.state ~= STATE.PLAYING or self.peekActive or self.wonPending then return end
     local r, c, cx, cy = self:CursorToGrid()
-    if not r or r < 1 or r > self.size or c < 1 or c > self.size then
-        return
-    end
+    if not r or r < 1 or r > self.size or c < 1 or c > self.size then return end
     self.drag = { r = r, c = c, startX = cx, startY = cy }
 end
 
@@ -514,7 +492,9 @@ function Board:SpawnPopup(row, col, text, fontSize, color)
         rise = self.cellSize * 0.45,
         dur = 1.1,
         fadeStart = 0,
-        ease = function(p) return p end,
+        ease = function(p)
+            return p
+        end,
     })
 end
 
@@ -525,8 +505,7 @@ end
 
 function Board:UpdateHoverHighlight()
     local g = self.game
-    local canHighlight = g and g.state == STATE.PLAYING and not self.peekActive and not self.wonPending
-        and MouseIsOver(self.pieceLayer)
+    local canHighlight = g and g.state == STATE.PLAYING and not self.peekActive and not self.wonPending and MouseIsOver(self.pieceLayer)
     local hr, hc
     if canHighlight then
         hr, hc = self:CursorToGrid()
@@ -536,9 +515,7 @@ function Board:UpdateHoverHighlight()
     end
 
     local key = (hr and hc) and (hr * 16 + hc) or (g and g.state == STATE.WON and -1 or 0)
-    if key == self.lastHoverKey then
-        return
-    end
+    if key == self.lastHoverKey then return end
     self.lastHoverKey = key
 
     if hr and hc then
@@ -563,7 +540,7 @@ function Board:UpdateDrag()
     if math.abs(dx) > thresh or math.abs(dy) > thresh then
         local ok, dr, dc = self.game:CanSlide(self.drag.r, self.drag.c)
         -- Project drag vector onto slide direction (negating dy because screen Y is inverted vs row)
-        if ok and (dx * dc + (-dy) * dr) > thresh * 0.5 then
+        if ok and (dx * dc + -dy * dr) > thresh * 0.5 then
             self:TrySlide(self.drag.r, self.drag.c)
             self.drag = nil
         end

@@ -31,9 +31,7 @@ function Util.ClampInt(v, default, lo, hi)
 end
 
 function Util.ClampEnum(v, validMap, default)
-    if v ~= nil and validMap[v] ~= nil then
-        return v
-    end
+    if v ~= nil and validMap[v] ~= nil then return v end
     return default
 end
 
@@ -91,12 +89,8 @@ Util.Ease = {
 function Util.GetItemIconSafe(itemID, fallback)
     if itemID then
         local tex = C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(itemID)
-        if not tex and GetItemIcon then
-            tex = GetItemIcon(itemID)
-        end
-        if tex and tex ~= Util.QUESTION_MARK_ICON then
-            return tex
-        end
+        if not tex and GetItemIcon then tex = GetItemIcon(itemID) end
+        if tex and tex ~= Util.QUESTION_MARK_ICON then return tex end
     end
     return fallback
 end

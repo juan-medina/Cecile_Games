@@ -8,8 +8,8 @@ local MakeText = UI.MakeText
 local AddRim = UI.AddRim
 
 local PLAYER_RANKS = {
-    { level = 1,  title = "Novice Player" },
-    { level = 5,  title = "Tavern Regular" },
+    { level = 1, title = "Novice Player" },
+    { level = 5, title = "Tavern Regular" },
     { level = 10, title = "Arcade Challenger" },
     { level = 15, title = "Seasoned Tactician" },
     { level = 25, title = "Grand Contender" },
@@ -48,9 +48,7 @@ function Addon:GetPlayerRank(level)
 end
 
 function Addon:AddPlayerXP(amount)
-    if not self.db or not amount or amount <= 0 then
-        return 0
-    end
+    if not self.db or not amount or amount <= 0 then return 0 end
     self.db.playerLevel = self:GetPlayerLevel()
     self.db.playerXP = math.max(0, self.db.playerXP or 0) + amount
     self.db.totalXP = math.max(0, self.db.totalXP or 0) + amount
@@ -59,9 +57,7 @@ function Addon:AddPlayerXP(amount)
     local levelsGained = 0
     while true do
         local need = self:XPForLevel(self.db.playerLevel)
-        if self.db.playerXP < need then
-            break
-        end
+        if self.db.playerXP < need then break end
         self.db.playerXP = self.db.playerXP - need
         self.db.playerLevel = self.db.playerLevel + 1
         levelsGained = levelsGained + 1
@@ -73,14 +69,11 @@ function Addon:AddPlayerXP(amount)
         local newLevel = self.db.playerLevel
         self:PlaySound("LEVELUP", "QUEST_COMPLETED")
         self.runLeveledUp = newLevel
-        self:Print(("Level Up! You reached Games Level %d (%s)!"):format(
-            newLevel, self:GetPlayerRank(newLevel)))
+        self:Print(("Level Up! You reached Games Level %d (%s)!"):format(newLevel, self:GetPlayerRank(newLevel)))
 
         -- Defer board popup by one frame so end-of-run ShowResult modals aren't popped behind.
         C_Timer.After(0, function()
-            if self.activeGame and self.activeGame.ShowLevelUpEffect
-                and self.frame and self.frame:IsShown()
-                and not self:IsOverlayShown() then
+            if self.activeGame and self.activeGame.ShowLevelUpEffect and self.frame and self.frame:IsShown() and not self:IsOverlayShown() then
                 self.activeGame:ShowLevelUpEffect(newLevel)
             end
         end)

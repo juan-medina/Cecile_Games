@@ -9,19 +9,123 @@ local Util = ns.Util
 ns.Forgecraft = ns.Forgecraft or {}
 
 local TIERS = {
-    [1]  = { value = 2,    name = "Rough Stone",          rarity = "Poor",      itemID = 2835,  fallback = 135233, border = { 0.62, 0.62, 0.62 }, bg = { 0.14, 0.15, 0.17 } },
-    [2]  = { value = 4,    name = "Copper Ore",           rarity = "Poor",      itemID = 2770,  fallback = 134567, border = { 0.74, 0.60, 0.48 }, bg = { 0.17, 0.15, 0.14 } },
-    [3]  = { value = 8,    name = "Copper Bar",           rarity = "Common",    itemID = 2840,  fallback = 133217, border = { 0.92, 0.92, 0.94 }, bg = { 0.18, 0.19, 0.22 } },
-    [4]  = { value = 16,   name = "Iron Bar",             rarity = "Common",    itemID = 3575,  fallback = 133233, border = { 0.80, 0.88, 0.98 }, bg = { 0.16, 0.19, 0.24 } },
-    [5]  = { value = 32,   name = "Mithril Bar",          rarity = "Uncommon",  itemID = 3860,  fallback = 133221, border = { 0.12, 0.95, 0.12 }, bg = { 0.10, 0.22, 0.12 } },
-    [6]  = { value = 64,   name = "Copper Shortsword",    rarity = "Uncommon",  itemID = 2847,  fallback = 135275, border = { 0.18, 0.92, 0.52 }, bg = { 0.09, 0.22, 0.17 } },
-    [7]  = { value = 128,  name = "Phantom Blade",        rarity = "Rare",      itemID = 7961,  fallback = 135329, border = { 0.08, 0.52, 0.98 }, bg = { 0.09, 0.16, 0.28 } },
-    [8]  = { value = 256,  name = "Elementium Bulwark",   rarity = "Rare",      itemID = 19349, fallback = 134953, border = { 0.24, 0.72, 1.00 }, bg = { 0.09, 0.20, 0.30 } },
-    [9]  = { value = 512,  name = "Arcanite Reaper",      rarity = "Epic",      itemID = 12784, fallback = 132401, border = { 0.68, 0.24, 0.96 }, bg = { 0.20, 0.10, 0.28 } },
-    [10] = { value = 1024, name = "Crown of Destruction", rarity = "Epic",      itemID = 18817, fallback = 132769, border = { 0.84, 0.36, 1.00 }, bg = { 0.24, 0.11, 0.30 } },
-    [11] = { value = 2048, name = "Sulfuras",             rarity = "Legendary", itemID = 17182, fallback = 133067, border = { 1.00, 0.52, 0.04 }, bg = { 0.30, 0.16, 0.05 } },
-    [12] = { value = 4096, name = "Thunderfury",          rarity = "Artifact",  itemID = 19019, fallback = 135350, border = { 0.92, 0.80, 0.48 }, bg = { 0.26, 0.22, 0.12 } },
-    [13] = { value = 8192, name = "Corrupted Ashbringer", rarity = "Mythic",    itemID = 22691, fallback = 135359, border = { 0.16, 0.92, 0.98 }, bg = { 0.07, 0.24, 0.28 } },
+    [1] = {
+        value = 2,
+        name = "Rough Stone",
+        rarity = "Poor",
+        itemID = 2835,
+        fallback = 135233,
+        border = { 0.62, 0.62, 0.62 },
+        bg = { 0.14, 0.15, 0.17 },
+    },
+    [2] = {
+        value = 4,
+        name = "Copper Ore",
+        rarity = "Poor",
+        itemID = 2770,
+        fallback = 134567,
+        border = { 0.74, 0.60, 0.48 },
+        bg = { 0.17, 0.15, 0.14 },
+    },
+    [3] = {
+        value = 8,
+        name = "Copper Bar",
+        rarity = "Common",
+        itemID = 2840,
+        fallback = 133217,
+        border = { 0.92, 0.92, 0.94 },
+        bg = { 0.18, 0.19, 0.22 },
+    },
+    [4] = {
+        value = 16,
+        name = "Iron Bar",
+        rarity = "Common",
+        itemID = 3575,
+        fallback = 133233,
+        border = { 0.80, 0.88, 0.98 },
+        bg = { 0.16, 0.19, 0.24 },
+    },
+    [5] = {
+        value = 32,
+        name = "Mithril Bar",
+        rarity = "Uncommon",
+        itemID = 3860,
+        fallback = 133221,
+        border = { 0.12, 0.95, 0.12 },
+        bg = { 0.10, 0.22, 0.12 },
+    },
+    [6] = {
+        value = 64,
+        name = "Copper Shortsword",
+        rarity = "Uncommon",
+        itemID = 2847,
+        fallback = 135275,
+        border = { 0.18, 0.92, 0.52 },
+        bg = { 0.09, 0.22, 0.17 },
+    },
+    [7] = {
+        value = 128,
+        name = "Phantom Blade",
+        rarity = "Rare",
+        itemID = 7961,
+        fallback = 135329,
+        border = { 0.08, 0.52, 0.98 },
+        bg = { 0.09, 0.16, 0.28 },
+    },
+    [8] = {
+        value = 256,
+        name = "Elementium Bulwark",
+        rarity = "Rare",
+        itemID = 19349,
+        fallback = 134953,
+        border = { 0.24, 0.72, 1.00 },
+        bg = { 0.09, 0.20, 0.30 },
+    },
+    [9] = {
+        value = 512,
+        name = "Arcanite Reaper",
+        rarity = "Epic",
+        itemID = 12784,
+        fallback = 132401,
+        border = { 0.68, 0.24, 0.96 },
+        bg = { 0.20, 0.10, 0.28 },
+    },
+    [10] = {
+        value = 1024,
+        name = "Crown of Destruction",
+        rarity = "Epic",
+        itemID = 18817,
+        fallback = 132769,
+        border = { 0.84, 0.36, 1.00 },
+        bg = { 0.24, 0.11, 0.30 },
+    },
+    [11] = {
+        value = 2048,
+        name = "Sulfuras",
+        rarity = "Legendary",
+        itemID = 17182,
+        fallback = 133067,
+        border = { 1.00, 0.52, 0.04 },
+        bg = { 0.30, 0.16, 0.05 },
+    },
+    [12] = {
+        value = 4096,
+        name = "Thunderfury",
+        rarity = "Artifact",
+        itemID = 19019,
+        fallback = 135350,
+        border = { 0.92, 0.80, 0.48 },
+        bg = { 0.26, 0.22, 0.12 },
+    },
+    [13] = {
+        value = 8192,
+        name = "Corrupted Ashbringer",
+        rarity = "Mythic",
+        itemID = 22691,
+        fallback = 135359,
+        border = { 0.16, 0.92, 0.98 },
+        bg = { 0.07, 0.24, 0.28 },
+    },
 }
 
 local Game = {}
@@ -43,17 +147,13 @@ end
 
 function Game.GetTierValue(tier)
     local t = Util.ClampInt(tier, 1, 1)
-    if TIERS[t] then
-        return TIERS[t].value
-    end
+    if TIERS[t] then return TIERS[t].value end
     return math.floor(2 ^ t)
 end
 
 function Game.GetTierInfo(tier)
     local t = Util.ClampInt(tier, 1, 1)
-    if TIERS[t] then
-        return TIERS[t]
-    end
+    if TIERS[t] then return TIERS[t] end
     local top = TIERS[#TIERS]
     return setmetatable({ value = math.floor(2 ^ t) }, { __index = top })
 end
@@ -119,9 +219,7 @@ function Game:SpawnRandomTile()
     local empty = {}
     for r = 1, self.size do
         for c = 1, self.size do
-            if not self:GetTile(r, c) then
-                empty[#empty + 1] = { r, c }
-            end
+            if not self:GetTile(r, c) then empty[#empty + 1] = { r, c } end
         end
     end
     if #empty == 0 then return nil end
@@ -129,9 +227,7 @@ function Game:SpawnRandomTile()
     local tier = (self.random(1, TIER2_SPAWN_CHANCE) == 1) and 2 or 1
     local tile = self:NewTile(tier)
     self:SetTile(pick[1], pick[2], tile)
-    if tier > (self.highestTier or 1) then
-        self.highestTier = tier
-    end
+    if tier > (self.highestTier or 1) then self.highestTier = tier end
     return {
         tile = tile,
         r = pick[1],
@@ -144,15 +240,11 @@ function Game:RecalcHighestTier()
     for r = 1, self.size do
         for c = 1, self.size do
             local t = self:GetTile(r, c)
-            if t and t.tier > best then
-                best = t.tier
-            end
+            if t and t.tier > best then best = t.tier end
         end
     end
     self.highestTier = best
-    if best >= SULFURAS_TIER then
-        self.forged2048 = true
-    end
+    if best >= SULFURAS_TIER then self.forged2048 = true end
 end
 
 function Game:NewGame(size)
@@ -168,9 +260,7 @@ function Game:LoadTutorialStep(step)
     for r = 1, self.size do
         for c = 1, self.size do
             local tier = tonumber(tiles[(r - 1) * self.size + c]) or 0
-            if tier >= 1 then
-                self:SetTile(r, c, self:NewTile(tier))
-            end
+            if tier >= 1 then self:SetTile(r, c, self:NewTile(tier)) end
         end
     end
     self:RecalcHighestTier()
@@ -181,9 +271,7 @@ function Game:HasAnyMove()
     for r = 1, n do
         for c = 1, n do
             local t = self:GetTile(r, c)
-            if not t then
-                return true
-            end
+            if not t then return true end
             if r < n then
                 local down = self:GetTile(r + 1, c)
                 if down and down.tier == t.tier then return true end
@@ -229,7 +317,7 @@ function Game:SlideLine(coords, newGrid, slideList, mergeList)
         local tile = self:GetTile(srcR, srcC)
         if tile then
             local top = (targetIdx >= 1) and resultTiles[targetIdx] or nil
-            if top and (not mergedAt[targetIdx]) and top.tier == tile.tier then
+            if top and not mergedAt[targetIdx] and top.tier == tile.tier then
                 local dstR, dstC = coords[targetIdx][1], coords[targetIdx][2]
                 local newTier = tile.tier + 1
                 local mergedTile = self:NewTile(newTier)
@@ -241,21 +329,34 @@ function Game:SlideLine(coords, newGrid, slideList, mergeList)
                 scoreDelta = scoreDelta + val
 
                 slideList[#slideList + 1] = {
-                    tile = tile, fromR = srcR, fromC = srcC, toR = dstR, toC = dstC, consumed = true,
+                    tile = tile,
+                    fromR = srcR,
+                    fromC = srcC,
+                    toR = dstR,
+                    toC = dstC,
+                    consumed = true,
                 }
                 mergeList[#mergeList + 1] = {
-                    survivorId = top.id, absorbedId = tile.id, newTile = mergedTile,
-                    r = dstR, c = dstC, tier = newTier, value = val,
+                    survivorId = top.id,
+                    absorbedId = tile.id,
+                    newTile = mergedTile,
+                    r = dstR,
+                    c = dstC,
+                    tier = newTier,
+                    value = val,
                 }
             else
                 targetIdx = targetIdx + 1
                 local dstR, dstC = coords[targetIdx][1], coords[targetIdx][2]
                 resultTiles[targetIdx] = tile
-                if srcR ~= dstR or srcC ~= dstC then
-                    anyMoved = true
-                end
+                if srcR ~= dstR or srcC ~= dstC then anyMoved = true end
                 slideList[#slideList + 1] = {
-                    tile = tile, fromR = srcR, fromC = srcC, toR = dstR, toC = dstC, consumed = false,
+                    tile = tile,
+                    fromR = srcR,
+                    fromC = srcC,
+                    toR = dstR,
+                    toC = dstC,
+                    consumed = false,
                 }
             end
         end
@@ -296,12 +397,8 @@ end
 
 function Game:Move(dir)
     if self.state ~= STATE.PLAYING then return nil end
-    if dir ~= "LEFT" and dir ~= "RIGHT" and dir ~= "UP" and dir ~= "DOWN" then
-        return nil
-    end
-    if self.isTutorial and self.tutorialStep and self.tutorialStep.requireDir and dir ~= self.tutorialStep.requireDir then
-        return nil
-    end
+    if dir ~= "LEFT" and dir ~= "RIGHT" and dir ~= "UP" and dir ~= "DOWN" then return nil end
+    if self.isTutorial and self.tutorialStep and self.tutorialStep.requireDir and dir ~= self.tutorialStep.requireDir then return nil end
 
     local size = self.size
     local anyMoved = false
@@ -309,7 +406,9 @@ function Game:Move(dir)
     local scoreDelta = 0
     local prevHighest = self.highestTier or 1
     local newGrid = {}
-    for r = 1, size do newGrid[r] = {} end
+    for r = 1, size do
+        newGrid[r] = {}
+    end
 
     for lineIdx = 1, size do
         local moved, pts = self:SlideLine(LineCoords(size, dir, lineIdx), newGrid, slideList, mergeList)
@@ -317,9 +416,7 @@ function Game:Move(dir)
         scoreDelta = scoreDelta + pts
     end
 
-    if not anyMoved then
-        return nil
-    end
+    if not anyMoved then return nil end
 
     -- Mark both merging tiles as consumed so the merged replacement visual replaces them cleanly.
     if #mergeList > 0 then
@@ -329,9 +426,7 @@ function Game:Move(dir)
             consumedIds[m.absorbedId] = true
         end
         for _, s in ipairs(slideList) do
-            if consumedIds[s.tile.id] then
-                s.consumed = true
-            end
+            if consumedIds[s.tile.id] then s.consumed = true end
         end
     end
 
@@ -345,9 +440,7 @@ function Game:Move(dir)
     local reached2048 = (not prev2048) and self.forged2048
 
     local spawned = nil
-    if not (self.isTutorial and self.tutorialStep and self.tutorialStep.spawnAfterMove == false) then
-        spawned = self:SpawnRandomTile()
-    end
+    if not (self.isTutorial and self.tutorialStep and self.tutorialStep.spawnAfterMove == false) then spawned = self:SpawnRandomTile() end
 
     local tutorialComplete, tutorialRetry, gameOver = self:EvaluateOutcome(#mergeList)
 
@@ -390,14 +483,10 @@ function Game:Serialize()
 end
 
 function Game:RestoreState(data)
-    if type(data) ~= "table" or data.version ~= 1 or type(data.cells) ~= "table" then
-        return false
-    end
+    if type(data) ~= "table" or data.version ~= 1 or type(data.cells) ~= "table" then return false end
 
     local size = Game.ClampSize(data.size)
-    if #data.cells ~= size * size then
-        return false
-    end
+    if #data.cells ~= size * size then return false end
 
     self:ResetRun(size, false, nil)
     self.score = Util.ClampInt(data.score, 0, 0)
@@ -421,9 +510,7 @@ function Game:RestoreState(data)
         end
     end
 
-    if count == 0 or not self:HasAnyMove() then
-        return false
-    end
+    if count == 0 or not self:HasAnyMove() then return false end
 
     self:RecalcHighestTier()
     return true

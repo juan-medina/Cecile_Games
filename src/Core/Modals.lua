@@ -275,15 +275,12 @@ function Addon:ShowResult(opts)
         detail = (detail ~= "" and (detail .. "\n") or "") .. xpLine
     end
     if self.runLeveledUp then
-        detail = detail .. ("\n|cffffd100LEVEL UP! Reached Level %d (%s)!|r"):format(
-            self.runLeveledUp, self:GetPlayerRank(self.runLeveledUp))
+        detail = detail .. ("\n|cffffd100LEVEL UP! Reached Level %d (%s)!|r"):format(self.runLeveledUp, self:GetPlayerRank(self.runLeveledUp))
         self.runLeveledUp = nil
     end
 
     self.resultDetail:SetText(detail)
-    if self.resultPlayAgainBtn then
-        self.resultPlayAgainBtn:SetText(opts.playAgainLabel or "Play Again")
-    end
+    if self.resultPlayAgainBtn then self.resultPlayAgainBtn:SetText(opts.playAgainLabel or "Play Again") end
     self.overlayFrame:Show()
     self.resultPage:Show()
 end

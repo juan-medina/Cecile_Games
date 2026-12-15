@@ -14,31 +14,31 @@ local MIN_EXTRA_DECK_SIZE = 10
 
 local CLASSIC_CREATURES = {
     { displayID = 11121, name = "Ragnaros" },
-    { displayID = 8570,  name = "Onyxia" },
-    { displayID = 384,   name = "Hogger" },
-    { displayID = 441,   name = "Murloc" },
-    { displayID = 169,   name = "Infernal" },
-    { displayID = 1132,  name = "Voidwalker" },
-    { displayID = 4527,  name = "Thrall" },
+    { displayID = 8570, name = "Onyxia" },
+    { displayID = 384, name = "Hogger" },
+    { displayID = 441, name = "Murloc" },
+    { displayID = 169, name = "Infernal" },
+    { displayID = 1132, name = "Voidwalker" },
+    { displayID = 4527, name = "Thrall" },
     { displayID = 11657, name = "Sylvanas" },
     { displayID = 15945, name = "Kel'Thuzad" },
     { displayID = 11380, name = "Nefarian" },
-    { displayID = 2029,  name = "VanCleef" },
+    { displayID = 2029, name = "VanCleef" },
     { displayID = 12818, name = "Abomination" },
-    { displayID = 365,   name = "Kobold" },
-    { displayID = 525,   name = "Water Elemental" },
+    { displayID = 365, name = "Kobold" },
+    { displayID = 525, name = "Water Elemental" },
     { displayID = 12168, name = "Core Hound" },
-    { displayID = 416,   name = "Imp" },
-    { displayID = 856,   name = "Sheep" },
-    { displayID = 304,   name = "Chicken" },
-    { displayID = 414,   name = "Ghoul" },
+    { displayID = 416, name = "Imp" },
+    { displayID = 856, name = "Sheep" },
+    { displayID = 304, name = "Chicken" },
+    { displayID = 414, name = "Ghoul" },
 }
 
 -- Remaps broken or changed creature DisplayIDs in legacy saved sessions to valid Classic IDs.
 local DISPLAY_ID_FIXES = {
     [16634] = 1132,
     [15318] = 11657,
-    [5369]  = 304,
+    [5369] = 304,
 }
 
 local decks = {}
@@ -66,8 +66,7 @@ end
 local function LoadMounts()
     if mountsLoaded then return end
     mountsLoaded = true
-    if not (C_MountJournal and C_MountJournal.GetMountIDs
-        and C_MountJournal.GetMountInfoByID and C_MountJournal.GetMountInfoExtraByID) then
+    if not (C_MountJournal and C_MountJournal.GetMountIDs and C_MountJournal.GetMountInfoByID and C_MountJournal.GetMountInfoExtraByID) then
         return
     end
 
@@ -78,17 +77,14 @@ local function LoadMounts()
     for _, mountID in ipairs(mountIDs) do
         local okInfo, name = pcall(C_MountJournal.GetMountInfoByID, mountID)
         local okExtra, displayID = pcall(C_MountJournal.GetMountInfoExtraByID, mountID)
-        if okInfo and okExtra and type(name) == "string" and name ~= ""
-            and type(displayID) == "number" and displayID > 0 and not seen[displayID] then
+        if okInfo and okExtra and type(name) == "string" and name ~= "" and type(displayID) == "number" and displayID > 0 and not seen[displayID] then
             seen[displayID] = true
             list[#list + 1] = { displayID = displayID, name = name }
             if #list >= MAX_POOL_SIZE then break end
         end
     end
 
-    if #list >= MIN_EXTRA_DECK_SIZE then
-        RegisterDeck("mounts", "Mounts", "Mounts", "3D mounts from the Azeroth Mount Journal.", list)
-    end
+    if #list >= MIN_EXTRA_DECK_SIZE then RegisterDeck("mounts", "Mounts", "Mounts", "3D mounts from the Azeroth Mount Journal.", list) end
 end
 
 local function CollectInstanceBosses(instanceID, list, seen)
@@ -98,8 +94,7 @@ local function CollectInstanceBosses(instanceID, list, seen)
         local _, _, encounterID = EJ_GetEncounterInfoByIndex(eIdx, instanceID)
         if not encounterID then break end
         local okC, _, name, _, displayInfo = pcall(EJ_GetCreatureInfo, 1, encounterID)
-        if okC and type(name) == "string" and name ~= ""
-            and type(displayInfo) == "number" and displayInfo > 0 and not seen[displayInfo] then
+        if okC and type(name) == "string" and name ~= "" and type(displayInfo) == "number" and displayInfo > 0 and not seen[displayInfo] then
             seen[displayInfo] = true
             list[#list + 1] = { displayID = displayInfo, name = name }
         end
@@ -123,15 +118,14 @@ end
 
 local function LoadBosses()
     if bossesLoaded then return end
-    if not (EJ_GetNumTiers and EJ_SelectTier and EJ_GetInstanceByIndex
-        and EJ_SelectInstance and EJ_GetEncounterInfoByIndex and EJ_GetCreatureInfo) then
+    if
+        not (EJ_GetNumTiers and EJ_SelectTier and EJ_GetInstanceByIndex and EJ_SelectInstance and EJ_GetEncounterInfoByIndex and EJ_GetCreatureInfo)
+    then
         bossesLoaded = true
         return
     end
     -- Skip scanning while the player has Encounter Journal open to avoid clobbering their UI state.
-    if EncounterJournal and EncounterJournal.IsShown and EncounterJournal:IsShown() then
-        return
-    end
+    if EncounterJournal and EncounterJournal.IsShown and EncounterJournal:IsShown() then return end
 
     local numTiers = EJ_GetNumTiers()
     if not numTiers or numTiers <= 0 then
@@ -151,9 +145,7 @@ local function LoadBosses()
     if prevInst and prevInst > 0 then pcall(EJ_SelectInstance, prevInst) end
     bossesLoaded = true
 
-    if #list >= MIN_EXTRA_DECK_SIZE then
-        RegisterDeck("bosses", "Bosses", "Bosses", "3D dungeon and raid bosses across Azeroth.", list)
-    end
+    if #list >= MIN_EXTRA_DECK_SIZE then RegisterDeck("bosses", "Bosses", "Bosses", "3D dungeon and raid bosses across Azeroth.", list) end
 end
 
 local function EnsureBase()
@@ -181,9 +173,7 @@ end
 
 function Creatures.ClampDeck(deckKey)
     EnsureBase()
-    if deckKey and poolsByKey[deckKey] then
-        return deckKey
-    end
+    if deckKey and poolsByKey[deckKey] then return deckKey end
     return "classic"
 end
 

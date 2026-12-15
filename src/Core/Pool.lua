@@ -7,15 +7,11 @@ function ns.CreatePool(createFn, resetFn)
     return {
         Acquire = function()
             local obj = table.remove(free)
-            if not obj then
-                obj = createFn()
-            end
+            if not obj then obj = createFn() end
             return obj
         end,
         Release = function(obj)
-            if resetFn then
-                resetFn(obj)
-            end
+            if resetFn then resetFn(obj) end
             free[#free + 1] = obj
         end,
     }

@@ -32,9 +32,9 @@ local STEPS = {
         targetCell = { 2, 2 },
         goalType = "plus_combo",
         board = {
-            { r = 1, c = 2, card = { id = 101, name = "Flameguard",  stars = 3, ranks = { 5, 5, 7, 5 }, icon = 135819 }, owner = "AI" },
+            { r = 1, c = 2, card = { id = 101, name = "Flameguard", stars = 3, ranks = { 5, 5, 7, 5 }, icon = 135819 }, owner = "AI" },
             { r = 2, c = 3, card = { id = 102, name = "Frostweaver", stars = 3, ranks = { 4, 4, 8, 6 }, icon = 135848 }, owner = "AI" },
-            { r = 3, c = 3, card = { id = 103, name = "Murloc",      stars = 1, ranks = { 4, 5, 5, 5 }, icon = 134170 }, owner = "AI" },
+            { r = 3, c = 3, card = { id = 103, name = "Murloc", stars = 1, ranks = { 4, 5, 5, 5 }, icon = 134170 }, owner = "AI" },
         },
         playerHand = {
             { id = 104, name = "Arcane Tactician", stars = 3, ranks = { 3, 4, 5, 5 }, icon = 135862 },

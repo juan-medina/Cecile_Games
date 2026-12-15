@@ -34,7 +34,7 @@ Game.SHOT_SPEED = 24.0
 
 local RAY_STEP = 0.08
 local MAX_RAY_STEPS = 400 -- ~32 board units, enough for multiple wall banks
-local KEY_STRIDE = 32     -- Supports up to 31 columns per row
+local KEY_STRIDE = 32 -- Supports up to 31 columns per row
 
 Game.CEILING_INTERVALS = {
     [4] = 8,
@@ -167,9 +167,7 @@ function Game:ForEachBubble(fn)
         if row then
             for c = 1, Game.RowCols(r) do
                 local b = row[c]
-                if b then
-                    fn(r, c, b, row)
-                end
+                if b then fn(r, c, b, row) end
             end
         end
     end
@@ -177,7 +175,9 @@ end
 
 function Game:CountBubbles()
     local n = 0
-    self:ForEachBubble(function() n = n + 1 end)
+    self:ForEachBubble(function()
+        n = n + 1
+    end)
     return n
 end
 
@@ -210,21 +210,15 @@ end
 
 function Game:PickColor()
     local present = self:GetPresentColors()
-    if #present > 0 then
-        return present[self.random(1, #present)]
-    end
+    if #present > 0 then return present[self.random(1, #present)] end
     return self.random(1, Game.ClampColors(self.numColors))
 end
 
 function Game:EnsurePlayableQueue()
     local present, seen = self:GetPresentColors()
     if #present == 0 then return end
-    if not seen[self.currentColor] then
-        self.currentColor = present[self.random(1, #present)]
-    end
-    if not seen[self.nextColor] then
-        self.nextColor = present[self.random(1, #present)]
-    end
+    if not seen[self.currentColor] then self.currentColor = present[self.random(1, #present)] end
+    if not seen[self.nextColor] then self.nextColor = present[self.random(1, #present)] end
 end
 
 function Game:SwapQueue()
@@ -263,9 +257,7 @@ end
 function Game:PruneOrphans()
     local seeds = {}
     for c = 1, Game.RowCols(1) do
-        if self:GetBubble(1, c) then
-            seeds[#seeds + 1] = { 1, c }
-        end
+        if self:GetBubble(1, c) then seeds[#seeds + 1] = { 1, c } end
     end
     local _, anchored = self:FloodFill(seeds, function(r, c)
         return self:GetBubble(r, c) ~= nil
@@ -307,9 +299,7 @@ function Game:GenerateWave(wave)
                         local b = self:GetBubble(nb[1], nb[2])
                         if b then nbs[#nbs + 1] = b.color end
                     end
-                    if #nbs > 0 then
-                        color = nbs[self.random(1, #nbs)]
-                    end
+                    if #nbs > 0 then color = nbs[self.random(1, #nbs)] end
                 end
                 self:SetBubble(r, c, self:NewBubble(color or self.random(1, numColors)))
             end
@@ -341,9 +331,7 @@ function Game:LoadTutorialStep(step)
             for ch in rowStr:gmatch("%S+") do
                 c = c + 1
                 local colNum = tonumber(ch)
-                if colNum and colNum >= 1 and Game.InBounds(r, c) then
-                    self:SetBubble(r, c, self:NewBubble(colNum))
-                end
+                if colNum and colNum >= 1 and Game.InBounds(r, c) then self:SetBubble(r, c, self:NewBubble(colNum)) end
             end
         end
     end
@@ -450,9 +438,7 @@ function Game:SimulateShot(aimAngle, maxDist)
             hit = true
             break
         end
-        if maxDist and totalDist >= maxDist then
-            break
-        end
+        if maxDist and totalDist >= maxDist then break end
     end
 
     if hit or not maxDist then
@@ -494,9 +480,7 @@ function Game:ScoreShot(popCount, dropCount, bounced)
         return 0
     end
     self.combo = (self.combo or 0) + 1
-    if self.combo > (self.bestCombo or 0) then
-        self.bestCombo = self.combo
-    end
+    if self.combo > (self.bestCombo or 0) then self.bestCombo = self.combo end
     self.popsTotal = (self.popsTotal or 0) + popCount
     self.dropsTotal = (self.dropsTotal or 0) + dropCount
 
@@ -639,9 +623,7 @@ function Game:Serialize()
 end
 
 function Game:RestoreState(data)
-    if type(data) ~= "table" or data.version ~= 1 or type(data.rows) ~= "table" then
-        return false
-    end
+    if type(data) ~= "table" or data.version ~= 1 or type(data.rows) ~= "table" then return false end
 
     self:ResetRun(data.numColors, false, nil)
     self.wave = Util.ClampInt(data.wave, 1, 1)
@@ -660,16 +642,12 @@ function Game:RestoreState(data)
             local cols = Game.RowCols(r)
             for c = 1, math.min(cols, #str) do
                 local colVal = tonumber(str:sub(c, c))
-                if colVal and colVal >= 1 and colVal <= Game.MAX_COLORS then
-                    self:SetBubble(r, c, self:NewBubble(colVal))
-                end
+                if colVal and colVal >= 1 and colVal <= Game.MAX_COLORS then self:SetBubble(r, c, self:NewBubble(colVal)) end
             end
         end
     end
 
-    if self:CountBubbles() == 0 or self:HasCrossedDeadline() then
-        return false
-    end
+    if self:CountBubbles() == 0 or self:HasCrossedDeadline() then return false end
 
     self.currentColor = Util.ClampInt(data.currentColor, 1, 1, self.numColors)
     self.nextColor = Util.ClampInt(data.nextColor, 1, 1, self.numColors)

@@ -293,9 +293,7 @@ function Board:SyncFromGame()
                 local shade = ((r + c) % 2 == 0) and 0.14 or 0.20
                 cw.bg:SetVertexColor(0.14, 0.17, 0.24, shade + 0.60)
             end
-            if cell and cell.piece then
-                self:SpawnVisual(cell.piece, r, c)
-            end
+            if cell and cell.piece then self:SpawnVisual(cell.piece, r, c) end
         end
     end
 end
@@ -356,9 +354,7 @@ function Board:DrawVisual(v, now)
         v.glow:SetSize(cs * 1.25 * scale, cs * 1.25 * scale)
         v.glow:SetAlpha(pulse * alpha)
         self:PlaceAtGrid(v.glow, v.r, v.c)
-        if piece.kind == "rainbow" then
-            v.icon:SetRotation(now * 1.2)
-        end
+        if piece.kind == "rainbow" then v.icon:SetRotation(now * 1.2) end
     end
 end
 
@@ -378,9 +374,7 @@ function Board:AddTween(v, toR, toC, duration, opts)
         if opts.scale then v.scale = opts.scale end
         if opts.alpha then v.alpha = opts.alpha end
         v.dirty = true
-        if opts.removeId then
-            self:RemoveVisual(opts.removeId)
-        end
+        if opts.removeId then self:RemoveVisual(opts.removeId) end
     end
 
     self.anim:Add({
@@ -416,7 +410,9 @@ function Board:SpawnBurst(r, c, rgb, count)
         local gr, gc = r, c
         local life = 0.32 + math.random() * 0.22
         local elapsed = 0
-        local function finish() self.fxPool.Release(tex) end
+        local function finish()
+            self.fxPool.Release(tex)
+        end
 
         self.anim:Add({
             update = function(dt)
@@ -446,7 +442,9 @@ function Board:SpawnRing(r, c, rgb, fromCells, toCells, duration)
     tex:SetVertexColor(rgb[1], rgb[2], rgb[3])
     tex:Show()
     local elapsed = 0
-    local function finish() self.fxPool.Release(tex) end
+    local function finish()
+        self.fxPool.Release(tex)
+    end
 
     self.anim:Add({
         update = function(dt)
@@ -473,7 +471,9 @@ function Board:SpawnBeam(r, c, horizontal, rgb)
     tex:SetVertexColor(rgb[1], rgb[2], rgb[3])
     tex:Show()
     local elapsed = 0
-    local function finish() self.fxPool.Release(tex) end
+    local function finish()
+        self.fxPool.Release(tex)
+    end
 
     self.anim:Add({
         update = function(dt)
@@ -510,7 +510,9 @@ function Board:SpawnPopup(r, c, text, size, rgb)
 
     local clampedC = Util.Clamp(c, 1.5, math.max(1.5, (self.cols or 8) - 0.5))
     local elapsed = 0
-    local function finish() self.textPool.Release(fs) end
+    local function finish()
+        self.textPool.Release(fs)
+    end
 
     self.anim:Add({
         update = function(dt)
@@ -737,12 +739,8 @@ function Board:PlayExplosionFX(explosions)
             bigBlast = true
         elseif ex.kind == "mega_cross" then
             for d = -1, 1 do
-                if ex.r + d >= 1 and ex.r + d <= self.rows then
-                    self:SpawnBeam(ex.r + d, ex.c, true, DEFAULT_FX_RGB)
-                end
-                if ex.c + d >= 1 and ex.c + d <= self.cols then
-                    self:SpawnBeam(ex.r, ex.c + d, false, DEFAULT_FX_RGB)
-                end
+                if ex.r + d >= 1 and ex.r + d <= self.rows then self:SpawnBeam(ex.r + d, ex.c, true, DEFAULT_FX_RGB) end
+                if ex.c + d >= 1 and ex.c + d <= self.cols then self:SpawnBeam(ex.r, ex.c + d, false, DEFAULT_FX_RGB) end
             end
             bigBlast = true
         elseif ex.kind == "rainbow" or ex.kind == "supernova" then
@@ -751,22 +749,20 @@ function Board:PlayExplosionFX(explosions)
             bigBlast = true
         end
     end
-    if bigBlast then
-        self.shakeTime = 0.22
-    end
+    if bigBlast then self.shakeTime = 0.22 end
 end
 
 local COMBO_PRAISE = {
-    mega_cross      = { text = "Leyline Cross!",   size = 26, rgb = { 0.45, 0.96, 1.0 } },
-    mega_wrapped    = { text = "Nova Blast!",      size = 26, rgb = { 1.0, 0.72, 0.25 } },
-    rainbow_stripe  = { text = "Prismatic Storm!", size = 26, rgb = { 0.88, 0.58, 1.0 } },
+    mega_cross = { text = "Leyline Cross!", size = 26, rgb = { 0.45, 0.96, 1.0 } },
+    mega_wrapped = { text = "Nova Blast!", size = 26, rgb = { 1.0, 0.72, 0.25 } },
+    rainbow_stripe = { text = "Prismatic Storm!", size = 26, rgb = { 0.88, 0.58, 1.0 } },
     rainbow_wrapped = { text = "Prismatic Storm!", size = 26, rgb = { 0.88, 0.58, 1.0 } },
-    supernova       = { text = "Titan Nova!",      size = 28, rgb = { 0.45, 0.96, 1.0 } },
+    supernova = { text = "Titan Nova!", size = 28, rgb = { 0.45, 0.96, 1.0 } },
 }
 
 local CASCADE_PRAISE = {
-    [2] = { text = "Resonant!",     size = 22, rgb = { 0.45, 0.95, 0.92 } },
-    [3] = { text = "Empowered!",    size = 24, rgb = { 1.0, 0.78, 0.25 } },
+    [2] = { text = "Resonant!", size = 22, rgb = { 0.45, 0.95, 0.92 } },
+    [3] = { text = "Empowered!", size = 24, rgb = { 1.0, 0.78, 0.25 } },
     [4] = { text = "Arcane Surge!", size = 26, rgb = { 0.88, 0.48, 1.0 } },
 }
 
@@ -866,9 +862,7 @@ function Board:ShowHintNow()
 end
 
 function Board:AdvanceStepQueue(dt)
-    if self.stepTimer > 0 then
-        self.stepTimer = self.stepTimer - dt
-    end
+    if self.stepTimer > 0 then self.stepTimer = self.stepTimer - dt end
     while self.stepTimer <= 0 and #self.queue > 0 do
         local step = table.remove(self.queue, 1)
         local fn = self["Step_" .. step.type]
@@ -908,9 +902,7 @@ function Board:SyncTutorialDim(showTutGuide)
     for r = 1, self.rows do
         for c = 1, self.cols do
             local cw = self.cellWidgets[r] and self.cellWidgets[r][c]
-            if cw then
-                cw.dim:SetShown(showTutGuide and not self.game:IsTutorialTargetCell(r, c))
-            end
+            if cw then cw.dim:SetShown(showTutGuide and not self.game:IsTutorialTargetCell(r, c)) end
         end
     end
 end
@@ -970,9 +962,7 @@ function Board:UpdateIdleHint(dt, now)
     if self.game and self.game.state == STATE.PLAYING and not self:Busy() then
         self.idleTime = self.idleTime + dt
         if self.idleTime >= HINT_DELAY then
-            if not self.hintPair then
-                self.hintPair = self.game:FindValidMove()
-            end
+            if not self.hintPair then self.hintPair = self.game:FindValidMove() end
             if self.hintPair then
                 local pulse = 0.4 + 0.4 * math.sin(now * 5)
                 for idx = 1, 2 do
@@ -1003,8 +993,7 @@ function Board:OnUpdate(dt)
     self:UpdateDrag()
     self:UpdateSelection(now)
 
-    local showTutGuide = self.game and self.game.isTutorial and self.game.tutorialStep
-        and self.game.state == STATE.PLAYING and not self:Busy()
+    local showTutGuide = self.game and self.game.isTutorial and self.game.tutorialStep and self.game.state == STATE.PLAYING and not self:Busy()
     self:SyncTutorialDim(showTutGuide and true or false)
 
     if showTutGuide then
@@ -1023,9 +1012,7 @@ function Board:CellAtCursor()
     local cs = self.cellSize
     local r = math.floor(y / cs) + 1
     local c = math.floor(x / cs) + 1
-    if r >= 1 and r <= self.rows and c >= 1 and c <= self.cols then
-        return r, c, x, y
-    end
+    if r >= 1 and r <= self.rows and c >= 1 and c <= self.cols then return r, c, x, y end
     return nil
 end
 
@@ -1046,9 +1033,7 @@ function Board:TrySwap(r1, c1, r2, c2)
     self:EnqueueSteps(steps)
     if not self.game.isTutorial and steps[1] and steps[1].type ~= "invalid" then
         local deltaScore = math.max(0, (self.game.score or 0) - prevScore)
-        if self.owner and self.owner.OnValidMovePlayed then
-            self.owner:OnValidMovePlayed(deltaScore)
-        end
+        if self.owner and self.owner.OnValidMovePlayed then self.owner:OnValidMovePlayed(deltaScore) end
     end
     self.owner:RefreshSidebar()
     if self.game.state == STATE.LOST then
@@ -1099,7 +1084,5 @@ function Board:UpdateDrag()
         r = r + (dy > 0 and 1 or -1)
     end
     self.drag = nil
-    if self.game:InBounds(r, c) then
-        self:TrySwap(drag.r, drag.c, r, c)
-    end
+    if self.game:InBounds(r, c) then self:TrySwap(drag.r, drag.c, r, c) end
 end

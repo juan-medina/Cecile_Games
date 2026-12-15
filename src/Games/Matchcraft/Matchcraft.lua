@@ -28,9 +28,7 @@ local function RecordKey(presetKey, deckKey)
 end
 
 local function RecordAscCmp(a, b)
-    if (a.turns or 0) ~= (b.turns or 0) then
-        return (a.turns or 0) < (b.turns or 0)
-    end
+    if (a.turns or 0) ~= (b.turns or 0) then return (a.turns or 0) < (b.turns or 0) end
     return (a.time or 0) < (b.time or 0)
 end
 
@@ -94,16 +92,24 @@ function Matchcraft:CreateSidebar(side)
         presetItems[#presetItems + 1] = { key = p.key, label = p.label }
     end
     self.presetRow = Sidebar.OptionRow(side, presetItems, -30, {
-        btnW = 68, btnH = 24, gap = 6,
-        onSelect = function(k) self:ChangeOption("presetKey", Game.GetPreset(k).key) end,
+        btnW = 68,
+        btnH = 24,
+        gap = 6,
+        onSelect = function(k)
+            self:ChangeOption("presetKey", Game.GetPreset(k).key)
+        end,
     })
 
     Sidebar.Header(side, "CREATURE DECK", -66)
     local deckItems = BuildDeckItems()
     self.knownDeckCount = #deckItems
     self.deckRow = Sidebar.OptionRow(side, deckItems, -84, {
-        btnH = 24, gap = 6, totalW = 216,
-        onSelect = function(k) self:ChangeOption("deckKey", Creatures.ClampDeck(k)) end,
+        btnH = 24,
+        gap = 6,
+        totalW = 216,
+        onSelect = function(k)
+            self:ChangeOption("deckKey", Creatures.ClampDeck(k))
+        end,
     })
 
     self.deckDesc = MakeText(side, 10, 0.72, 0.78, 0.88)
@@ -113,8 +119,13 @@ function Matchcraft:CreateSidebar(side)
     self.deckDesc:SetWordWrap(true)
 
     self.pairsStat = Sidebar.StatPair(side, "PAIRS", {
-        point = "TOPLEFT", x = 14, y = -142, valOffsetY = -14, valueSize = 18,
-        labelColor = UI.COLORS.labelTeal, valueColor = UI.COLORS.green,
+        point = "TOPLEFT",
+        x = 14,
+        y = -142,
+        valOffsetY = -14,
+        valueSize = 18,
+        labelColor = UI.COLORS.labelTeal,
+        valueColor = UI.COLORS.green,
     })
     self.turnsStat = Sidebar.StatPair(side, "TURNS", { point = "TOP", x = 0, y = -142, valOffsetY = -14, valueSize = 18 })
     self.timeStat = Sidebar.StatPair(side, "TIME", { point = "TOPRIGHT", x = -14, y = -142, valOffsetY = -14, valueSize = 18 })
@@ -123,18 +134,23 @@ function Matchcraft:CreateSidebar(side)
     self.streakText:SetPoint("TOP", 0, -184)
 
     self.topList = Sidebar.TopList(side, {
-        top = -206, bottom = 48, sidePad = 12, rowHeight = 18, rowPitch = 19, headerHeight = 28,
+        top = -206,
+        bottom = 48,
+        sidePad = 12,
+        rowHeight = 18,
+        rowPitch = 19,
+        headerHeight = 28,
         emptyText = "No clears yet",
     })
 
-    Sidebar.BottomButton(side, "New Deal", function() self.shell:StartGame(true) end, { pad = 12, bottom = 12 })
+    Sidebar.BottomButton(side, "New Deal", function()
+        self.shell:StartGame(true)
+    end, { pad = 12, bottom = 12 })
 end
 
 function Matchcraft:ChangeOption(dbField, value)
     self.db[dbField] = value
-    if not self.game or self.game[dbField] ~= value or self.game.state ~= STATE.PLAYING then
-        self.shell:StartGame(true)
-    end
+    if not self.game or self.game[dbField] ~= value or self.game.state ~= STATE.PLAYING then self.shell:StartGame(true) end
 end
 
 -- Game Contract ----------------------------------------------------------------------
@@ -250,20 +266,11 @@ function Matchcraft:RecordClear(presetKey, deckKey, turns, elapsed)
     local modeKey = RecordKey(presetKey, deckKey)
     local prevBest = self:GetBestRecord(presetKey, deckKey)
     -- Fewer turns wins; ties break on faster clear time.
-    local isBest = (not prevBest)
-        or (turns < (prevBest.turns or math.huge))
-        or (turns == prevBest.turns and elapsed < (prevBest.time or math.huge))
+    local isBest = (not prevBest) or (turns < (prevBest.turns or math.huge)) or (turns == prevBest.turns and elapsed < (prevBest.time or math.huge))
 
     self.db.clearedCount = (self.db.clearedCount or 0) + 1
-    if isBest then
-        self.db.bestByMode[modeKey] = { turns = turns, time = elapsed }
-    end
-    self.db.recordsByMode[modeKey] = Util.InsertTopN(
-        self.db.recordsByMode[modeKey] or {},
-        { turns = turns, time = elapsed },
-        RecordAscCmp,
-        5
-    )
+    if isBest then self.db.bestByMode[modeKey] = { turns = turns, time = elapsed } end
+    self.db.recordsByMode[modeKey] = Util.InsertTopN(self.db.recordsByMode[modeKey] or {}, { turns = turns, time = elapsed }, RecordAscCmp, 5)
     return isBest, self:GetBestRecord(presetKey, deckKey)
 end
 
@@ -287,7 +294,13 @@ function Matchcraft:OnBoardCleared()
         title = isBest and "New Best Clear!" or "Board Cleared!",
         titleColor = isBest and UI.COLORS.gold or UI.COLORS.green,
         detail = ("Board: %s (%s)\nTurns: %d\nTime: %s\nBest Streak: %d\nBest Record: %s"):format(
-            presetKey, (deckInfo and deckInfo.label) or "Classic Cast", turns, Util.FormatTime(elapsed), bestStreak, bestLine),
+            presetKey,
+            (deckInfo and deckInfo.label) or "Classic Cast",
+            turns,
+            Util.FormatTime(elapsed),
+            bestStreak,
+            bestLine
+        ),
         showXP = true,
     })
 end

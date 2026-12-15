@@ -24,9 +24,7 @@ function Addon:RegisterBlizzardOptions()
 
     local openBtn = MakeButton(panel, 210, 32, "Open Games Settings", function()
         if Addon:GuardCombat() then return end
-        if SettingsPanel and SettingsPanel:IsShown() and HideUIPanel then
-            HideUIPanel(SettingsPanel)
-        end
+        if SettingsPanel and SettingsPanel:IsShown() and HideUIPanel then HideUIPanel(SettingsPanel) end
         C_Timer.After(0, function()
             Addon:ShowSettings()
         end)
@@ -86,16 +84,16 @@ events:SetScript("OnEvent", function(_, event, arg1)
         Addon:Print("Loaded! Type /game or /games to play.")
         Addon:CheckTaxi()
     elseif event == "PLAYER_LOGOUT" then
-        if Addon.activeGame and Addon.activeGame.SaveSession then
-            Addon.activeGame:SaveSession()
-        end
+        if Addon.activeGame and Addon.activeGame.SaveSession then Addon.activeGame:SaveSession() end
     elseif event == "PLAYER_REGEN_DISABLED" then
         if Addon.frame and Addon.frame:IsShown() then
             Addon.frame:Hide()
             Addon:Print("Hidden while in combat (game state saved).")
         end
     elseif event == "PLAYER_CONTROL_LOST" or event == "PLAYER_CONTROL_GAINED" then
-        C_Timer.After(0.5, function() Addon:CheckTaxi() end)
+        C_Timer.After(0.5, function()
+            Addon:CheckTaxi()
+        end)
     elseif event == "DISPLAY_SIZE_CHANGED" or event == "UI_SCALE_CHANGED" then
         Addon:UpdateLayout()
     end

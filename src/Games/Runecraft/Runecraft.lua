@@ -59,9 +59,7 @@ function Runecraft:InitDB(gameDB)
 end
 
 function Runecraft:GetActiveColors()
-    local c = (self.game and not self.game.isTutorial and self.game.numColors)
-        or (self.db and self.db.numColors)
-        or Game.DEFAULT_COLORS
+    local c = (self.game and not self.game.isTutorial and self.game.numColors) or (self.db and self.db.numColors) or Game.DEFAULT_COLORS
     return Game.ClampColors(c)
 end
 
@@ -81,12 +79,19 @@ function Runecraft:CreateSidebar(gameSide)
         btnW = 68,
         btnH = 24,
         gap = 6,
-        onSelect = function(cCount) self:ChangeColorCount(cCount) end,
+        onSelect = function(cCount)
+            self:ChangeColorCount(cCount)
+        end,
     })
 
     self.scoreStat = Sidebar.StatPair(gameSide, "SCORE", {
-        point = "TOPLEFT", x = 16, y = -72, valOffsetY = -16,
-        labelSize = 11, valueSize = 26, labelColor = UI.COLORS.labelTeal,
+        point = "TOPLEFT",
+        x = 16,
+        y = -72,
+        valOffsetY = -16,
+        labelSize = 11,
+        valueSize = 26,
+        labelColor = UI.COLORS.labelTeal,
     })
 
     self.newRecordBadge = UI.MakeText(gameSide, 10, UI.COLORS.green)
@@ -95,13 +100,25 @@ function Runecraft:CreateSidebar(gameSide)
     self.newRecordBadge:Hide()
 
     self.bestStat = Sidebar.StatPair(gameSide, "BEST", {
-        point = "TOPLEFT", x = 16, y = -128, valOffsetY = -16,
-        labelSize = 11, valueSize = 18, labelColor = UI.COLORS.gold, valueColor = UI.COLORS.gold,
+        point = "TOPLEFT",
+        x = 16,
+        y = -128,
+        valOffsetY = -16,
+        labelSize = 11,
+        valueSize = 18,
+        labelColor = UI.COLORS.gold,
+        valueColor = UI.COLORS.gold,
     })
 
     self.movesStat = Sidebar.StatPair(gameSide, "MOVES", {
-        point = "TOPRIGHT", x = -16, y = -128, valOffsetY = -16,
-        labelSize = 11, valueSize = 18, labelColor = UI.COLORS.muted, valueColor = UI.COLORS.text,
+        point = "TOPRIGHT",
+        x = -16,
+        y = -128,
+        valOffsetY = -16,
+        labelSize = 11,
+        valueSize = 18,
+        labelColor = UI.COLORS.muted,
+        valueColor = UI.COLORS.text,
     })
 
     self.topList = Sidebar.TopList(gameSide, {
@@ -144,12 +161,8 @@ function Runecraft:NewRun()
 end
 
 function Runecraft:OnRestored()
-    if self.db then
-        self.db.numColors = self.game.numColors
-    end
-    if self.game.runStartBest == nil then
-        self.game.runStartBest = self:GetBestScore(self.game.numColors)
-    end
+    if self.db then self.db.numColors = self.game.numColors end
+    if self.game.runStartBest == nil then self.game.runStartBest = self:GetBestScore(self.game.numColors) end
 end
 
 function Runecraft:GetHeaderStatus()
@@ -172,9 +185,7 @@ function Runecraft:RefreshSidebar()
     self.colorRow:SetActive(colors)
 
     local score = g.score or 0
-    if self.db and score > (self.db.bestByColors[colors] or 0) then
-        self.db.bestByColors[colors] = score
-    end
+    if self.db and score > (self.db.bestByColors[colors] or 0) then self.db.bestByColors[colors] = score end
     self.bestStat:SetLabel(("BEST (%d COLORS)"):format(colors))
     self.topList:SetTitle(("TOP SCORES · %d COLORS"):format(colors))
     self.scoreStat:SetValue(score)
@@ -189,14 +200,10 @@ end
 
 function Runecraft:ChangeColorCount(numColors)
     numColors = Game.ClampColors(numColors)
-    if self.db then
-        self.db.numColors = numColors
-    end
+    if self.db then self.db.numColors = numColors end
 
     if self.game and self.game.isTutorial then
-        if self.db and self.db.savedGame and self.db.savedGame.numColors ~= numColors then
-            self:ClearSession()
-        end
+        if self.db and self.db.savedGame and self.db.savedGame.numColors ~= numColors then self:ClearSession() end
         self:RefreshSidebar()
         return
     end
@@ -220,22 +227,15 @@ end
 
 function Runecraft:OnValidMovePlayed(deltaScore)
     local xp = 10 + math.floor(math.max(0, deltaScore or 0) / 25)
-    if self.shell then
-        self.shell:AddPlayerXP(xp)
-    end
+    if self.shell then self.shell:AddPlayerXP(xp) end
 end
 
 function Runecraft:RecordRunScore(colors, finalScore, movesMade)
     if not self.db then return end
-    if finalScore > (self.db.bestByColors[colors] or 0) then
-        self.db.bestByColors[colors] = finalScore
-    end
-    self.db.scoresByColors[colors] = Util.InsertTopN(
-        self.db.scoresByColors[colors],
-        { score = finalScore, moves = movesMade },
-        function(a, b) return (a.score or 0) > (b.score or 0) end,
-        5
-    )
+    if finalScore > (self.db.bestByColors[colors] or 0) then self.db.bestByColors[colors] = finalScore end
+    self.db.scoresByColors[colors] = Util.InsertTopN(self.db.scoresByColors[colors], { score = finalScore, moves = movesMade }, function(a, b)
+        return (a.score or 0) > (b.score or 0)
+    end, 5)
 end
 
 function Runecraft:OnGameOver(step)
@@ -255,7 +255,12 @@ function Runecraft:OnGameOver(step)
             title = isRecord and "New High Score!" or "No Moves Left!",
             titleColor = isRecord and UI.COLORS.gold or UI.COLORS.orange,
             detail = ("Colors: %d (%s)\nFinal Score: %d\nMoves Made: %d\nBest Score: %d"):format(
-                colors, diff, finalScore, movesMade, self:GetBestScore(colors)),
+                colors,
+                diff,
+                finalScore,
+                movesMade,
+                self:GetBestScore(colors)
+            ),
             showXP = true,
         })
     end
