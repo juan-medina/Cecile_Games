@@ -1,12 +1,15 @@
--- Forgecraft: WoW-rarity 2048 engine.
--- Slides and merges Azeroth relics from Rough Stone (2) up to Sulfuras (2048) and beyond.
+-- SPDX-FileCopyrightText: 2026 Juan Medina
+-- SPDX-License-Identifier: MIT
+
+-- ForgecraftGame: Pure Lua 5.1 WoW-rarity 2048 engine (no WoW API dependencies).
 
 local _, ns = ...
 
+local floor = math.floor
+local random = math.random
+
 local STATE = ns.STATE
 local Util = ns.Util
-
-ns.Forgecraft = ns.Forgecraft or {}
 
 local TIERS = {
     [1] = {
@@ -128,50 +131,121 @@ local TIERS = {
     },
 }
 
+local SULFURAS_TIER = 11
+local TIER2_SPAWN_CHANCE = 10 -- 1-in-10 (10%) chance to spawn Copper Ore (4) instead of Rough Stone (2)
+local MAX_RESTORE_TIER = 20
+
+ns.Forgecraft = ns.Forgecraft or {}
+
+---@class ForgecraftTierInfo
+---@field value integer
+---@field name string
+---@field rarity string
+---@field itemID integer
+---@field fallback integer
+---@field border number[]
+---@field bg number[]
+
+---@class ForgecraftTile
+---@field id integer
+---@field tier integer
+
+---@class ForgecraftGame
+---@field random fun(lo: integer, hi: integer): integer
+---@field nextTileId integer
+---@field size integer
+---@field grid table<integer, table<integer, ForgecraftTile|nil>>
+---@field score integer
+---@field moves integer
+---@field highestTier integer
+---@field forged2048 boolean
+---@field milestoneAwarded table<integer, boolean>
+---@field runStartBest integer
+---@field isTutorial boolean
+---@field tutorialStep? table
+---@field state string
 local Game = {}
 Game.__index = Game
-ns.Forgecraft.Game = Game
-
 Game.SIZES = { 3, 4, 5 }
 Game.DEFAULT_SIZE = 4
 Game.MIN_SIZE = 3
 Game.MAX_SIZE = 5
+Game.MAX_TIER = MAX_RESTORE_TIER
 Game.ICON_TEXTURE = 136241 -- Interface\ICONS\Trade_BlackSmithing.blp
+ns.Forgecraft.Game = Game
 
-local SULFURAS_TIER = 11
-local TIER2_SPAWN_CHANCE = 10 -- 1-in-10 (10%) chance to spawn Copper Ore (4) instead of Rough Stone (2)
+-- Returns cell coordinates ordered from the destination edge backward along the slide direction.
+local function LineCoords(size, dir, lineIdx)
+    local coords = {}
+    for k = 1, size do
+        if dir == "LEFT" then
+            coords[k] = { lineIdx, k }
+        elseif dir == "RIGHT" then
+            coords[k] = { lineIdx, size - k + 1 }
+        elseif dir == "UP" then
+            coords[k] = { k, lineIdx }
+        else -- "DOWN"
+            coords[k] = { size - k + 1, lineIdx }
+        end
+    end
+    return coords
+end
 
+local function GridHasAnyMove(grid, size)
+    for r = 1, size do
+        for c = 1, size do
+            local t = grid[r][c]
+            if not t then return true end
+            if r < size then
+                local down = grid[r + 1][c]
+                if down and down == t then return true end
+            end
+            if c < size then
+                local right = grid[r][c + 1]
+                if right and right == t then return true end
+            end
+        end
+    end
+    return false
+end
+
+---@param n any
+---@return integer
 function Game.ClampSize(n)
     return Util.ClampInt(n, Game.DEFAULT_SIZE, Game.MIN_SIZE, Game.MAX_SIZE)
 end
 
+---@param tier any
+---@return integer
 function Game.GetTierValue(tier)
     local t = Util.ClampInt(tier, 1, 1)
     if TIERS[t] then return TIERS[t].value end
-    return math.floor(2 ^ t)
+    return floor(2 ^ t)
 end
 
+---@param tier any
+---@return ForgecraftTierInfo
 function Game.GetTierInfo(tier)
     local t = Util.ClampInt(tier, 1, 1)
     if TIERS[t] then return TIERS[t] end
     local top = TIERS[#TIERS]
-    return setmetatable({ value = math.floor(2 ^ t) }, { __index = top })
+    return setmetatable({ value = floor(2 ^ t) }, { __index = top })
 end
 
-function Game.ResolveTierIcon(tier)
-    local info = Game.GetTierInfo(tier)
-    return Util.GetItemIconSafe(info.itemID, info.fallback)
-end
-
+---@param randomFn? fun(lo: integer, hi: integer): integer
+---@return ForgecraftGame
 function Game.New(randomFn)
     local g = setmetatable({}, Game)
-    g.random = randomFn or math.random
+    g.random = randomFn or random
     g.nextTileId = 0
     g:ResetRun(Game.DEFAULT_SIZE, false, nil)
     g.state = STATE.IDLE
     return g
 end
 
+---@param size? integer
+---@param isTutorial? boolean
+---@param tutorialStep? table
 function Game:ResetRun(size, isTutorial, tutorialStep)
     self.isTutorial = isTutorial and true or false
     self.tutorialStep = tutorialStep
@@ -189,6 +263,8 @@ function Game:ResetToIdle()
     self.state = STATE.IDLE
 end
 
+---@param tier integer
+---@return ForgecraftTile
 function Game:NewTile(tier)
     self.nextTileId = self.nextTileId + 1
     return {
@@ -197,6 +273,7 @@ function Game:NewTile(tier)
     }
 end
 
+---@param size? integer
 function Game:ClearGrid(size)
     self.size = Game.ClampSize(size or self.size)
     self.grid = {}
@@ -205,11 +282,17 @@ function Game:ClearGrid(size)
     end
 end
 
+---@param r integer
+---@param c integer
+---@return ForgecraftTile|nil
 function Game:GetTile(r, c)
     local row = self.grid[r]
     return row and row[c] or nil
 end
 
+---@param r integer
+---@param c integer
+---@param tile ForgecraftTile|nil
 function Game:SetTile(r, c, tile)
     self.grid[r] = self.grid[r] or {}
     self.grid[r][c] = tile
@@ -247,6 +330,7 @@ function Game:RecalcHighestTier()
     if best >= SULFURAS_TIER then self.forged2048 = true end
 end
 
+---@param size? integer
 function Game:NewGame(size)
     self:ResetRun(size, false, nil)
     self:SpawnRandomTile()
@@ -254,6 +338,7 @@ function Game:NewGame(size)
     self:RecalcHighestTier()
 end
 
+---@param step table
 function Game:LoadTutorialStep(step)
     self:ResetRun(step.size or 3, true, step)
     local tiles = step.tiles or {}
@@ -266,6 +351,7 @@ function Game:LoadTutorialStep(step)
     self:RecalcHighestTier()
 end
 
+---@return boolean
 function Game:HasAnyMove()
     local n = self.size
     for r = 1, n do
@@ -283,23 +369,6 @@ function Game:HasAnyMove()
         end
     end
     return false
-end
-
--- Returns cell coordinates ordered from the destination edge backward along the slide direction.
-local function LineCoords(size, dir, lineIdx)
-    local coords = {}
-    for k = 1, size do
-        if dir == "LEFT" then
-            coords[k] = { lineIdx, k }
-        elseif dir == "RIGHT" then
-            coords[k] = { lineIdx, size - k + 1 }
-        elseif dir == "UP" then
-            coords[k] = { k, lineIdx }
-        else -- "DOWN"
-            coords[k] = { size - k + 1, lineIdx }
-        end
-    end
-    return coords
 end
 
 -- Compacts and merges one row/col toward index 1 of coords.
@@ -374,8 +443,8 @@ end
 
 function Game:EvaluateOutcome(mergeCount)
     local tutorialComplete, tutorialRetry, gameOver = false, false, false
-    if self.isTutorial and self.tutorialStep then
-        local step = self.tutorialStep
+    local step = self.isTutorial and self.tutorialStep
+    if step then
         if (step.goalType or "reach_tier") == "double_merge" then
             tutorialComplete = (mergeCount >= 2) and (self.highestTier >= (step.targetTier or 4))
         else
@@ -395,6 +464,8 @@ function Game:EvaluateOutcome(mergeCount)
     return tutorialComplete, tutorialRetry, gameOver
 end
 
+---@param dir "LEFT"|"RIGHT"|"UP"|"DOWN"
+---@return table|nil
 function Game:Move(dir)
     if self.state ~= STATE.PLAYING then return nil end
     if dir ~= "LEFT" and dir ~= "RIGHT" and dir ~= "UP" and dir ~= "DOWN" then return nil end
@@ -459,6 +530,7 @@ function Game:Move(dir)
     }
 end
 
+---@return table
 function Game:Serialize()
     local cells = {}
     local idx = 0
@@ -482,11 +554,28 @@ function Game:Serialize()
     }
 end
 
+---@param data any
+---@return boolean
 function Game:RestoreState(data)
     if type(data) ~= "table" or data.version ~= 1 or type(data.cells) ~= "table" then return false end
 
     local size = Game.ClampSize(data.size)
     if #data.cells ~= size * size then return false end
+
+    local parsedTiers = {}
+    local count = 0
+    for r = 1, size do
+        parsedTiers[r] = {}
+        for c = 1, size do
+            local tier = Util.ClampInt(data.cells[(r - 1) * size + c], 0, 0, MAX_RESTORE_TIER)
+            if tier >= 1 then
+                parsedTiers[r][c] = tier
+                count = count + 1
+            end
+        end
+    end
+
+    if count == 0 or not GridHasAnyMove(parsedTiers, size) then return false end
 
     self:ResetRun(size, false, nil)
     self.score = Util.ClampInt(data.score, 0, 0)
@@ -495,22 +584,16 @@ function Game:RestoreState(data)
     self.runStartBest = Util.ClampInt(data.runStartBest, 0, 0)
     if type(data.milestoneAwarded) == "table" then
         for k, v in pairs(data.milestoneAwarded) do
-            if v then self.milestoneAwarded[k] = true end
+            if type(k) == "number" and k >= 1 and k <= MAX_RESTORE_TIER and k == floor(k) and v then self.milestoneAwarded[k] = true end
         end
     end
 
-    local count = 0
     for r = 1, size do
         for c = 1, size do
-            local tier = Util.ClampInt(data.cells[(r - 1) * size + c], 0, 0)
-            if tier >= 1 then
-                self:SetTile(r, c, self:NewTile(tier))
-                count = count + 1
-            end
+            local tier = parsedTiers[r][c]
+            if tier then self:SetTile(r, c, self:NewTile(tier)) end
         end
     end
-
-    if count == 0 or not self:HasAnyMove() then return false end
 
     self:RecalcHighestTier()
     return true

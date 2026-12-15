@@ -1,10 +1,16 @@
+-- SPDX-FileCopyrightText: 2026 Juan Medina
+-- SPDX-License-Identifier: MIT
+
 -- Tilecraft: Game module registered with the shared Games shell.
--- Implements sidebar controls, 3-step tutorial lifecycle, persistence, and XP rewards.
 
 local _, ns = ...
 
+local floor = math.floor
+local huge = math.huge
+
 local STATE = ns.STATE
 local UI = ns.UI
+local COLORS = UI.COLORS
 local Util = ns.Util
 local Sidebar = ns.Sidebar
 local Registry = ns.Registry
@@ -27,51 +33,75 @@ local BASE_SOLVE_XP = {
     [6] = 480,
 }
 
-local function RecordAscCmp(a, b)
-    if (a.moves or 0) ~= (b.moves or 0) then return (a.moves or 0) < (b.moves or 0) end
-    return (a.time or 0) < (b.time or 0)
-end
+local TUTORIAL_OFFER_BODY = "Slide tiles into the open gap to rebuild iconic Azeroth artwork!\n\n"
+    .. "Choose 3x3 (8 tiles) up to 6x6 (35 tiles). Would you like a quick interactive tutorial?"
 
+---@class TilecraftModule : GamesGameDef
+---@field game TilecraftGame
+---@field board TilecraftBoard
+---@field shell GamesAddon
+---@field db table
+---@field [string] any
 local Tilecraft = {
     id = "tilecraft",
     name = "Tilecraft",
     shortDesc = "Slide tiles to restore iconic Azeroth artwork. Choose 3x3 to 6x6 grids.",
     icon = ICON_TEXTURE,
-    tutorialOfferBody = "Slide tiles into the open gap to rebuild iconic Azeroth artwork!\n\nChoose 3x3 (8 tiles) up to 6x6 (35 tiles). Would you like a quick interactive tutorial?",
+    tutorialOfferBody = TUTORIAL_OFFER_BODY,
     tutorialCompleteBody = "You've mastered Tilecraft!\n\nChoose any grid size and artwork to begin.",
     tutorialGuideText = "Slide the highlighted tile into the open gap!",
     Game = Game,
     Board = Board,
     Tutorials = Tutorials,
 }
-ns.GameBase.Apply(Tilecraft)
 
+local function RecordAscCmp(a, b)
+    if (a.moves or 0) ~= (b.moves or 0) then return (a.moves or 0) < (b.moves or 0) end
+    return (a.time or 0) < (b.time or 0)
+end
+
+local function SanitizeRecord(entry)
+    if type(entry) ~= "table" then return nil end
+    return {
+        moves = Util.ClampInt(entry.moves, 0, 0),
+        time = Util.ClampInt(entry.time, 0, 0),
+    }
+end
+
+---@param gameDB table
 function Tilecraft:InitDB(gameDB)
     gameDB.gridSize = Game.ClampSize(gameDB.gridSize)
     gameDB.showNumbers = gameDB.showNumbers and true or false
     if type(gameDB.category) ~= "string" or gameDB.category == "" then gameDB.category = "All" end
     gameDB.solvedCount = Util.ClampInt(gameDB.solvedCount, 0, 0)
-    gameDB.bestBySize = gameDB.bestBySize or {}
-    gameDB.recordsBySize = gameDB.recordsBySize or {}
+    if type(gameDB.bestBySize) ~= "table" then gameDB.bestBySize = {} end
+    if type(gameDB.recordsBySize) ~= "table" then gameDB.recordsBySize = {} end
     for _, s in ipairs(Game.SIZES) do
-        gameDB.recordsBySize[s] = gameDB.recordsBySize[s] or {}
+        if gameDB.bestBySize[s] ~= nil then gameDB.bestBySize[s] = SanitizeRecord(gameDB.bestBySize[s]) end
+        if type(gameDB.recordsBySize[s]) ~= "table" then gameDB.recordsBySize[s] = {} end
     end
     self.db = gameDB
 end
 
+---@return integer
 function Tilecraft:GetActiveSize()
     local s = (self.game and not self.game.isTutorial and self.game.size) or self.db.gridSize or Game.DEFAULT_SIZE
     return Game.ClampSize(s)
 end
 
+---@param size integer
+---@return { moves: integer, time: integer }|nil
 function Tilecraft:GetBestRecord(size)
     return self.db.bestBySize[Game.ClampSize(size)]
 end
 
+---@param size integer
+---@return table[]
 function Tilecraft:GetTopRecords(size)
     return self.db.recordsBySize[Game.ClampSize(size)] or {}
 end
 
+---@param side any
 function Tilecraft:CreateArtCard(side)
     local artCard = UI.MakePanel(side)
     artCard:SetPoint("TOPLEFT", 12, -62)
@@ -138,6 +168,7 @@ function Tilecraft:CreateArtCard(side)
     randBtn:SetPoint("RIGHT", nextBtn, "LEFT", -6, 0)
 end
 
+---@param side any
 function Tilecraft:CreateBottomBar(side)
     local numBtn = MakeButton(side, 70, 26, "Numbers", function()
         self:ToggleNumbers()
@@ -170,6 +201,7 @@ function Tilecraft:CreateBottomBar(side)
     end)
 end
 
+---@param side any
 function Tilecraft:CreateSidebar(side)
     self.lastShownSecond = -1
     Sidebar.Header(side, "GRID SIZE", -12)
@@ -213,8 +245,8 @@ function Tilecraft:CreateSidebar(side)
         y = -214,
         valOffsetY = -14,
         valueSize = 18,
-        labelColor = UI.COLORS.labelTeal,
-        valueColor = UI.COLORS.green,
+        labelColor = COLORS.labelTeal,
+        valueColor = COLORS.green,
     })
 
     self.topList = Sidebar.TopList(side, {
@@ -232,6 +264,7 @@ end
 
 -- Artwork & Settings Helpers ---------------------------------------------------------
 
+---@return TilecraftArtEntry|nil
 function Tilecraft:ResolveStartingArt()
     ArtCatalog.EnsureLoaded()
     local cat = self.db.category or "All"
@@ -322,6 +355,8 @@ end
 
 -- Game Contract ----------------------------------------------------------------------
 
+---@param stepIdx integer
+---@return GamesTutorialStep|nil
 function Tilecraft:StartTutorialStep(stepIdx)
     local step = Tutorials.Get(stepIdx)
     if not step then return nil end
@@ -336,6 +371,27 @@ function Tilecraft:StartTutorialStep(stepIdx)
     }
 end
 
+function Tilecraft:NewRun()
+    ArtCatalog.EnsureLoaded()
+    local art = self:ResolveStartingArt()
+    local size = Game.ClampSize(self.db and self.db.gridSize)
+    if self.db then
+        self.db.gridSize = size
+        if art then self.db.artKey = art.key end
+    end
+    self.lastShownSecond = -1
+    self.game:NewPuzzle(size, art)
+    self.board:SetShowNumbers(self.db and self.db.showNumbers)
+end
+
+function Tilecraft:OnRestored()
+    self.db.gridSize = self.game.size
+    if self.game.art then self.db.artKey = self.game.art.key end
+    self.lastShownSecond = floor(self.game.elapsed or 0)
+    self.board:SetShowNumbers(self.db.showNumbers)
+end
+
+---@param forceNew? boolean
 function Tilecraft:StartGame(forceNew)
     ArtCatalog.EnsureLoaded()
     if not forceNew and self:IsPlaying() then
@@ -348,10 +404,7 @@ function Tilecraft:StartGame(forceNew)
     end
 
     if not forceNew and self.db.savedGame and self.game:RestoreState(self.db.savedGame, ArtCatalog) then
-        self.db.gridSize = self.game.size
-        if self.game.art then self.db.artKey = self.game.art.key end
-        self.lastShownSecond = math.floor(self.game.elapsed or 0)
-        self.board:SetShowNumbers(self.db.showNumbers)
+        self:OnRestored()
         self.board:BindGame(self.game)
         self:RefreshSidebar()
         return
@@ -360,12 +413,14 @@ function Tilecraft:StartGame(forceNew)
     self:StartFreshPuzzle(self.db.gridSize, nil)
 end
 
+---@return string
 function Tilecraft:GetHeaderStatus()
     local s = self:GetActiveSize()
     local title = (self.game and self.game.art and self.game.art.title) or "Azeroth"
     return ("%dx%d · %s"):format(s, s, title)
 end
 
+---@return string
 function Tilecraft:GetPickerStats()
     local s = self:GetActiveSize()
     local best = self:GetBestRecord(s)
@@ -394,7 +449,7 @@ function Tilecraft:RefreshSidebar()
 
     local totalTiles = size * size - 1
     self.movesStat:SetValue(g.moves or 0)
-    local sec = math.floor(g.elapsed or 0)
+    local sec = floor(g.elapsed or 0)
     self.lastShownSecond = sec
     self.timeStat:SetValue(Util.FormatTime(sec))
     self.placedStat:SetValue(("%d/%d"):format(g:CountCorrectTiles(), totalTiles))
@@ -408,12 +463,13 @@ function Tilecraft:RefreshSidebar()
     end)
 end
 
+---@param dt number
 function Tilecraft:OnUpdate(dt)
     self.board:OnUpdate(dt)
     local g = self.game
     if self:IsPlaying() and g.hasStartedMove and self.shell.frame:IsShown() and not self.shell:IsOverlayShown() then
         g:Tick(dt)
-        local sec = math.floor(g.elapsed)
+        local sec = floor(g.elapsed)
         if sec ~= self.lastShownSecond then
             self.lastShownSecond = sec
             self.timeStat:SetValue(Util.FormatTime(sec))
@@ -444,10 +500,14 @@ function Tilecraft:OnSlideMove()
     end
 end
 
+---@param size integer
+---@param moves integer
+---@param elapsed integer
+---@return boolean
 function Tilecraft:RecordSolve(size, moves, elapsed)
     local prevBest = self:GetBestRecord(size)
     -- Fewer moves wins; ties break on faster solve time.
-    local isBest = (not prevBest) or (moves < (prevBest.moves or math.huge)) or (moves == prevBest.moves and elapsed < (prevBest.time or math.huge))
+    local isBest = (not prevBest) or (moves < (prevBest.moves or huge)) or (moves == prevBest.moves and elapsed < (prevBest.time or huge))
 
     self.db.solvedCount = (self.db.solvedCount or 0) + 1
     if isBest then self.db.bestBySize[size] = { moves = moves, time = elapsed } end
@@ -460,7 +520,7 @@ function Tilecraft:OnPuzzleSolved()
     local g = self.game
     local size = Game.ClampSize(g.size)
     local moves = g.moves or 0
-    local elapsed = math.floor(g.elapsed or 0)
+    local elapsed = floor(g.elapsed or 0)
     local artTitle = (g.art and g.art.title) or "Azeroth Artwork"
 
     local isBest = self:RecordSolve(size, moves, elapsed)
@@ -472,7 +532,7 @@ function Tilecraft:OnPuzzleSolved()
 
     self.shell:ShowResult({
         title = isBest and "New Best Solve!" or "Puzzle Complete!",
-        titleColor = isBest and UI.COLORS.gold or UI.COLORS.green,
+        titleColor = isBest and COLORS.gold or COLORS.green,
         detail = ("Artwork: %s\nGrid: %dx%d (%d tiles)\nMoves: %d\nTime: %s\nBest (%dx%d): %s"):format(
             artTitle,
             size,
@@ -488,4 +548,5 @@ function Tilecraft:OnPuzzleSolved()
     })
 end
 
+ns.GameBase.Apply(Tilecraft)
 Registry:RegisterGame(Tilecraft)

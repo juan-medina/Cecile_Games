@@ -3,8 +3,10 @@
 
 Write-Host "Setting up Lua 5.1 & WoW addon development tools..." -ForegroundColor Cyan
 
-$scoopCmd = Get-Command scoop -ErrorAction SilentlyContinue
-if (-Not $scoopCmd) {
+$scoopCmdObj = Get-Command scoop -ErrorAction SilentlyContinue
+if ($scoopCmdObj) {
+    $scoopCmd = $scoopCmdObj.Source
+} else {
     $shimScoop = Join-Path $env:USERPROFILE "scoop\shims\scoop.ps1"
     if (Test-Path $shimScoop) {
         $scoopCmd = $shimScoop
@@ -14,10 +16,10 @@ if (-Not $scoopCmd) {
     }
 }
 
-$buckets = & scoop bucket list 2>&1 | Out-String
+$buckets = & $scoopCmd bucket list 2>&1 | Out-String
 if ($buckets -notmatch "(?m)^versions\b") {
     Write-Host "Adding Scoop 'versions' bucket..." -ForegroundColor Cyan
-    & scoop bucket add versions
+    & $scoopCmd bucket add versions
     if ($LASTEXITCODE -ne 0) {
         Write-Error "Failed to add Scoop 'versions' bucket."
         exit $LASTEXITCODE
@@ -31,13 +33,21 @@ $tools = @(
     @{ Name = "lua-language-server"; Command = "lua-language-server" }
 )
 
+$shimDir = Join-Path $env:USERPROFILE "scoop\shims"
+
 foreach ($tool in $tools) {
     $existing = Get-Command $tool.Command -ErrorAction SilentlyContinue
+    if (-Not $existing) {
+        $shimTool = Join-Path $shimDir "$($tool.Command).exe"
+        if (Test-Path $shimTool) {
+            $existing = Get-Command $shimTool
+        }
+    }
     if ($existing) {
         Write-Host "$($tool.Name) already installed: $($existing.Source)" -ForegroundColor DarkGray
     } else {
         Write-Host "Installing $($tool.Name) via Scoop..." -ForegroundColor Cyan
-        & scoop install $tool.Name
+        & $scoopCmd install $tool.Name
         if ($LASTEXITCODE -ne 0) {
             Write-Error "Failed to install $($tool.Name)."
             exit $LASTEXITCODE
@@ -45,7 +55,6 @@ foreach ($tool in $tools) {
     }
 }
 
-$shimDir = Join-Path $env:USERPROFILE "scoop\shims"
 if ((Test-Path $shimDir) -and ($env:PATH -notlike "*$shimDir*")) {
     $env:PATH = "$shimDir;$env:PATH"
 }

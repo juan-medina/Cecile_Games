@@ -1,42 +1,45 @@
--- Bubblecraft: Pure Lua 5.1 hex-grid bubble shooter engine (no WoW API dependencies).
--- Handles hex math, raycast bouncing, snapping, flood-fill pop, ceiling-anchor avalanche,
--- waves, ceiling drops, combo scoring, tutorial goals, and state serialization.
+-- SPDX-FileCopyrightText: 2026 Juan Medina
+-- SPDX-License-Identifier: MIT
+
+-- BubblecraftGame: Pure Lua 5.1 hex-grid bubble shooter engine (no WoW API dependencies).
 
 local _, ns = ...
+
+local abs = math.abs
+local ceil = math.ceil
+local cos = math.cos
+local floor = math.floor
+local huge = math.huge
+local max = math.max
+local min = math.min
+local rad = math.rad
+local random = math.random
+local sin = math.sin
+local sqrt = math.sqrt
+local concat = table.concat
+local sort = table.sort
 
 local STATE = ns.STATE
 local Util = ns.Util
 
-ns.Bubblecraft = ns.Bubblecraft or {}
-
-local Game = {}
-Game.__index = Game
-ns.Bubblecraft.Game = Game
-
-Game.MIN_COLORS = 4
-Game.MAX_COLORS = 6
-Game.DEFAULT_COLORS = 5
-
--- Hex grid: odd rows have 8 cells (centers at 0.5..7.5), even rows have 7 (centers at 1.0..7.0).
--- Vertical row pitch for packed circles of diameter 1 is sqrt(3)/2.
-Game.MAX_ROWS = 14
-Game.BOARD_W = 8.0
-Game.ROW_STEP = math.sqrt(3) / 2
-Game.BOARD_H = 11.4
-Game.DEADLINE_ROW = 11
+local MAX_ROWS = 14
+local BOARD_W = 8.0
+local ROW_STEP = sqrt(3) / 2
+local BOARD_H = 11.4
+local DEADLINE_ROW = 11
 -- Halfway between row 10 and row 11 centers: 0.5 + 9.5 * ROW_STEP
-Game.DANGER_Y = 0.5 + 9.5 * Game.ROW_STEP
-Game.LAUNCH_X = 4.0
-Game.LAUNCH_Y = 10.25
-Game.MAX_ANGLE = math.rad(76)
-Game.COLLIDE_DIST = 0.88
-Game.SHOT_SPEED = 24.0
+local DANGER_Y = 0.5 + 9.5 * ROW_STEP
+local LAUNCH_X = 4.0
+local LAUNCH_Y = 10.25
+local MAX_ANGLE = rad(76)
+local COLLIDE_DIST = 0.88
+local SHOT_SPEED = 24.0
 
 local RAY_STEP = 0.08
 local MAX_RAY_STEPS = 400 -- ~32 board units, enough for multiple wall banks
 local KEY_STRIDE = 32 -- Supports up to 31 columns per row
 
-Game.CEILING_INTERVALS = {
+local CEILING_INTERVALS = {
     [4] = 8,
     [5] = 7,
     [6] = 6,
@@ -48,22 +51,101 @@ local MIN_CEILING_INTERVALS = {
     [6] = 4,
 }
 
+ns.Bubblecraft = ns.Bubblecraft or {}
+
+---@class BubblecraftBubble
+---@field id integer
+---@field color integer
+
+---@class BubblecraftWaypoint
+---@field x number
+---@field y number
+
+---@class BubblecraftSimResult
+---@field waypoints BubblecraftWaypoint[]
+---@field waypointCount? integer
+---@field snapR? integer
+---@field snapC? integer
+---@field snapX? number
+---@field snapY? number
+---@field bounced boolean
+
+---@class BubblecraftGame
+---@field random fun(lo: integer, hi: integer): integer
+---@field nextBubbleId integer
+---@field boardVersion integer
+---@field numColors integer
+---@field isTutorial boolean
+---@field tutorialStep? table
+---@field wave integer
+---@field score integer
+---@field shots integer
+---@field combo integer
+---@field bestCombo integer
+---@field popsTotal integer
+---@field dropsTotal integer
+---@field ceilingRows integer
+---@field shotsUntilDrop integer
+---@field currentColor integer
+---@field nextColor integer
+---@field runStartBest integer
+---@field state string
+---@field grid table<integer, table<integer, BubblecraftBubble|nil>>
+local Game = {}
+Game.__index = Game
+Game.MIN_COLORS = 4
+Game.MAX_COLORS = 6
+Game.DEFAULT_COLORS = 5
+Game.MAX_ROWS = MAX_ROWS
+Game.BOARD_W = BOARD_W
+Game.ROW_STEP = ROW_STEP
+Game.BOARD_H = BOARD_H
+Game.DEADLINE_ROW = DEADLINE_ROW
+Game.DANGER_Y = DANGER_Y
+Game.LAUNCH_X = LAUNCH_X
+Game.LAUNCH_Y = LAUNCH_Y
+Game.MAX_ANGLE = MAX_ANGLE
+Game.COLLIDE_DIST = COLLIDE_DIST
+Game.SHOT_SPEED = SHOT_SPEED
+Game.CEILING_INTERVALS = CEILING_INTERVALS
+ns.Bubblecraft.Game = Game
+
 local function Key(r, c)
     return r * KEY_STRIDE + c
 end
 
+local function SetWaypoint(waypoints, idx, x, y)
+    local wp = waypoints[idx]
+    if wp then
+        wp.x = x
+        wp.y = y
+    else
+        waypoints[idx] = { x = x, y = y }
+    end
+end
+
+---@param n any
+---@return integer
 function Game.ClampColors(n)
     return Util.ClampInt(n, Game.DEFAULT_COLORS, Game.MIN_COLORS, Game.MAX_COLORS)
 end
 
+---@param r integer
+---@return integer
 function Game.RowCols(r)
     return (r % 2 == 1) and 8 or 7
 end
 
+---@param r integer
+---@param c integer
+---@return boolean
 function Game.InBounds(r, c)
-    return r >= 1 and r <= Game.MAX_ROWS and c >= 1 and c <= Game.RowCols(r)
+    return r >= 1 and r <= MAX_ROWS and c >= 1 and c <= Game.RowCols(r)
 end
 
+---@param r integer
+---@param c integer
+---@return integer[][]
 function Game.Neighbors(r, c)
     local out = {}
     local cols = Game.RowCols(r)
@@ -76,7 +158,7 @@ function Game.Neighbors(r, c)
 
     for dr = -1, 1, 2 do
         local nr = r + dr
-        if nr >= 1 and nr <= Game.MAX_ROWS then
+        if nr >= 1 and nr <= MAX_ROWS then
             local nCols = Game.RowCols(nr)
             if c1 >= 1 and c1 <= nCols then out[#out + 1] = { nr, c1 } end
             if c2 >= 1 and c2 <= nCols then out[#out + 1] = { nr, c2 } end
@@ -85,9 +167,11 @@ function Game.Neighbors(r, c)
     return out
 end
 
+---@param randomFn? fun(lo: integer, hi: integer): integer
+---@return BubblecraftGame
 function Game.New(randomFn)
     local g = setmetatable({}, Game)
-    g.random = randomFn or math.random
+    g.random = randomFn or random
     g.nextBubbleId = 0
     g.boardVersion = 0
     g:ResetRun(Game.DEFAULT_COLORS, false, nil)
@@ -95,6 +179,9 @@ function Game.New(randomFn)
     return g
 end
 
+---@param numColors? integer
+---@param isTutorial? boolean
+---@param tutorialStep? table
 function Game:ResetRun(numColors, isTutorial, tutorialStep)
     self.numColors = Game.ClampColors(numColors or self.numColors)
     self.isTutorial = isTutorial and true or false
@@ -120,6 +207,8 @@ function Game:ResetToIdle()
     self.state = STATE.IDLE
 end
 
+---@param color integer
+---@return BubblecraftBubble
 function Game:NewBubble(color)
     self.nextBubbleId = self.nextBubbleId + 1
     return {
@@ -129,26 +218,37 @@ function Game:NewBubble(color)
 end
 
 -- Shrinks ceiling interval by 1 every two waves down to the per-difficulty minimum.
+---@return integer
 function Game:GetCeilingInterval()
     local c = Game.ClampColors(self.numColors)
-    local base = Game.CEILING_INTERVALS[c]
+    local base = CEILING_INTERVALS[c]
     local minInt = MIN_CEILING_INTERVALS[c]
-    local reduction = math.floor(math.max(0, (self.wave or 1) - 1) / 2)
-    return math.max(minInt, base - reduction)
+    local reduction = floor(max(0, (self.wave or 1) - 1) / 2)
+    return max(minInt, base - reduction)
 end
 
+---@param r integer
+---@param c integer
+---@param ceilingRowsOverride? number
+---@return number, number
 function Game:CellCenter(r, c, ceilingRowsOverride)
     local x = (r % 2 == 1) and (c - 0.5) or c
     local ceilRows = ceilingRowsOverride ~= nil and ceilingRowsOverride or (self.ceilingRows or 0)
-    local y = ceilRows * Game.ROW_STEP + 0.5 + (r - 1) * Game.ROW_STEP
+    local y = ceilRows * ROW_STEP + 0.5 + (r - 1) * ROW_STEP
     return x, y
 end
 
+---@param r integer
+---@param c integer
+---@return BubblecraftBubble|nil
 function Game:GetBubble(r, c)
     local row = self.grid[r]
     return row and row[c] or nil
 end
 
+---@param r integer
+---@param c integer
+---@param bubble BubblecraftBubble|nil
 function Game:SetBubble(r, c, bubble)
     self.grid[r] = self.grid[r] or {}
     self.grid[r][c] = bubble
@@ -156,13 +256,14 @@ end
 
 function Game:ClearGrid()
     self.grid = {}
-    for r = 1, Game.MAX_ROWS do
+    for r = 1, MAX_ROWS do
         self.grid[r] = {}
     end
 end
 
+---@param fn fun(r: integer, c: integer, bubble: BubblecraftBubble, row: table)
 function Game:ForEachBubble(fn)
-    for r = 1, Game.MAX_ROWS do
+    for r = 1, MAX_ROWS do
         local row = self.grid[r]
         if row then
             for c = 1, Game.RowCols(r) do
@@ -173,41 +274,91 @@ function Game:ForEachBubble(fn)
     end
 end
 
+---@return integer
 function Game:CountBubbles()
     local n = 0
-    self:ForEachBubble(function()
-        n = n + 1
-    end)
+    for r = 1, MAX_ROWS do
+        local row = self.grid[r]
+        if row then
+            for c = 1, Game.RowCols(r) do
+                if row[c] then n = n + 1 end
+            end
+        end
+    end
     return n
 end
 
+---@return integer
 function Game:GetMaxEffectiveRow()
     local maxEff = 0
     local ceilRows = self.ceilingRows or 0
-    self:ForEachBubble(function(r)
-        local eff = r + ceilRows
-        if eff > maxEff then maxEff = eff end
-    end)
+    for r = 1, MAX_ROWS do
+        local row = self.grid[r]
+        if row then
+            local cols = Game.RowCols(r)
+            for c = 1, cols do
+                if row[c] then
+                    local eff = r + ceilRows
+                    if eff > maxEff then maxEff = eff end
+                    break
+                end
+            end
+        end
+    end
     return maxEff
 end
 
+---@return boolean
 function Game:HasCrossedDeadline()
-    return self:GetMaxEffectiveRow() >= Game.DEADLINE_ROW
+    return self:GetMaxEffectiveRow() >= DEADLINE_ROW
 end
 
+---@return integer[], table<integer, boolean>
 function Game:GetPresentColors()
     local seen = {}
     local list = {}
-    self:ForEachBubble(function(_, _, b)
-        if b.color and not seen[b.color] then
-            seen[b.color] = true
-            list[#list + 1] = b.color
+    for r = 1, MAX_ROWS do
+        local row = self.grid[r]
+        if row then
+            for c = 1, Game.RowCols(r) do
+                local b = row[c]
+                if b and b.color and not seen[b.color] then
+                    seen[b.color] = true
+                    list[#list + 1] = b.color
+                end
+            end
         end
-    end)
-    table.sort(list)
+    end
+    sort(list)
     return list, seen
 end
 
+---@param r integer
+---@param c integer
+---@return boolean
+function Game:HasAdjacentBubble(r, c)
+    local row = self.grid[r]
+    if row then
+        local cols = Game.RowCols(r)
+        if (c > 1 and row[c - 1] ~= nil) or (c < cols and row[c + 1] ~= nil) then return true end
+    end
+    local odd = (r % 2 == 1)
+    local c1 = odd and (c - 1) or c
+    local c2 = odd and c or (c + 1)
+    for dr = -1, 1, 2 do
+        local nr = r + dr
+        if nr >= 1 and nr <= MAX_ROWS then
+            local nRow = self.grid[nr]
+            if nRow then
+                local nCols = Game.RowCols(nr)
+                if (c1 >= 1 and c1 <= nCols and nRow[c1] ~= nil) or (c2 >= 1 and c2 <= nCols and nRow[c2] ~= nil) then return true end
+            end
+        end
+    end
+    return false
+end
+
+---@return integer
 function Game:PickColor()
     local present = self:GetPresentColors()
     if #present > 0 then return present[self.random(1, #present)] end
@@ -221,6 +372,7 @@ function Game:EnsurePlayableQueue()
     if not seen[self.nextColor] then self.nextColor = present[self.random(1, #present)] end
 end
 
+---@return boolean
 function Game:SwapQueue()
     if self.state ~= STATE.PLAYING or self.isTutorial then return false end
     self.currentColor, self.nextColor = self.nextColor, self.currentColor
@@ -274,10 +426,11 @@ function Game:PruneOrphans()
     return dropped
 end
 
+---@param wave integer
 function Game:GenerateWave(wave)
     self:ClearGrid()
     local numColors = Game.ClampColors(self.numColors)
-    local rows = math.min(7, 5 + math.floor(math.max(0, wave - 1) / 2))
+    local rows = min(7, 5 + floor(max(0, wave - 1) / 2))
     local useShape = (wave >= 2) and (self.random(1, 100) <= 45)
     local shapeKind = useShape and self.random(1, 2) or 0
 
@@ -285,7 +438,7 @@ function Game:GenerateWave(wave)
         local cols = Game.RowCols(r)
         for c = 1, cols do
             local place = true
-            if shapeKind == 1 and r >= 4 and (c == math.ceil(cols / 2)) then
+            if shapeKind == 1 and r >= 4 and (c == ceil(cols / 2)) then
                 place = false
             elseif shapeKind == 2 and r >= 5 and (c == 1 or c == cols) then
                 place = false
@@ -315,6 +468,7 @@ function Game:GenerateWave(wave)
     end
 end
 
+---@param numColors? integer
 function Game:StartRun(numColors)
     self:ResetRun(numColors, false, nil)
     self:GenerateWave(1)
@@ -323,6 +477,7 @@ function Game:StartRun(numColors)
     self:EnsurePlayableQueue()
 end
 
+---@param step table
 function Game:LoadTutorialStep(step)
     self:ResetRun(step.colors or 4, true, step)
     if step.rowsData then
@@ -340,11 +495,14 @@ function Game:LoadTutorialStep(step)
 end
 
 -- Finds the closest valid empty cell in rows 1..13 (touching the ceiling or an existing orb).
+---@param hitX number
+---@param hitY number
+---@return integer, integer
 function Game:FindSnapCell(hitX, hitY)
-    local bestR, bestC, bestD2 = nil, nil, math.huge
-    local fallbackR, fallbackC, fallbackD2 = 1, 1, math.huge
+    local bestR, bestC, bestD2 = nil, nil, huge
+    local fallbackR, fallbackC, fallbackD2 = 1, 1, huge
 
-    for r = 1, Game.MAX_ROWS - 1 do
+    for r = 1, MAX_ROWS - 1 do
         for c = 1, Game.RowCols(r) do
             if not self:GetBubble(r, c) then
                 local cx, cy = self:CellCenter(r, c)
@@ -353,15 +511,7 @@ function Game:FindSnapCell(hitX, hitY)
                 if d2 < fallbackD2 then
                     fallbackD2, fallbackR, fallbackC = d2, r, c
                 end
-                local eligible = (r == 1)
-                if not eligible then
-                    for _, nb in ipairs(Game.Neighbors(r, c)) do
-                        if self:GetBubble(nb[1], nb[2]) then
-                            eligible = true
-                            break
-                        end
-                    end
-                end
+                local eligible = (r == 1) or self:HasAdjacentBubble(r, c)
                 if eligible and d2 < bestD2 then
                     bestD2, bestR, bestC = d2, r, c
                 end
@@ -369,19 +519,31 @@ function Game:FindSnapCell(hitX, hitY)
         end
     end
 
-    if bestR then return bestR, bestC end
+    if bestR and bestC then return bestR, bestC end
     return fallbackR, fallbackC
 end
 
-function Game:SimulateShot(aimAngle, maxDist)
-    local angle = Util.Clamp(aimAngle or 0, -Game.MAX_ANGLE, Game.MAX_ANGLE)
-    local x, y = Game.LAUNCH_X, Game.LAUNCH_Y
-    local vx, vy = math.sin(angle), -math.cos(angle)
-    local minX, maxX = 0.5, Game.BOARD_W - 0.5
-    local ceilingY = (self.ceilingRows or 0) * Game.ROW_STEP + 0.5
-    local collideD2 = Game.COLLIDE_DIST * Game.COLLIDE_DIST
+---@param aimAngle number
+---@param maxDist? number
+---@param out? BubblecraftSimResult
+---@return BubblecraftSimResult
+function Game:SimulateShot(aimAngle, maxDist, out)
+    local angle = Util.Clamp(aimAngle or 0, -MAX_ANGLE, MAX_ANGLE)
+    local x, y = LAUNCH_X, LAUNCH_Y
+    local vx, vy = sin(angle), -cos(angle)
+    local minX, maxX = 0.5, BOARD_W - 0.5
+    local ceilingY = (self.ceilingRows or 0) * ROW_STEP + 0.5
+    local collideD2 = COLLIDE_DIST * COLLIDE_DIST
 
-    local waypoints = { { x = x, y = y } }
+    local result = out or {}
+    local waypoints = result.waypoints
+    if not waypoints then
+        waypoints = {}
+        result.waypoints = waypoints
+    end
+    local wpCount = 1
+    SetWaypoint(waypoints, 1, x, y)
+
     local bounced, hit = false, false
     local totalDist = 0
 
@@ -392,13 +554,15 @@ function Game:SimulateShot(aimAngle, maxDist)
         -- Reflect horizontally across side walls (minX/maxX) at exact wall intersection time t
         if nx < minX and vx < 0 then
             local t = (minX - x) / (nx - x)
-            waypoints[#waypoints + 1] = { x = minX, y = y + (ny - y) * t }
+            wpCount = wpCount + 1
+            SetWaypoint(waypoints, wpCount, minX, y + (ny - y) * t)
             nx = 2 * minX - nx
             vx = -vx
             bounced = true
         elseif nx > maxX and vx > 0 then
             local t = (maxX - x) / (nx - x)
-            waypoints[#waypoints + 1] = { x = maxX, y = y + (ny - y) * t }
+            wpCount = wpCount + 1
+            SetWaypoint(waypoints, wpCount, maxX, y + (ny - y) * t)
             nx = 2 * maxX - nx
             vx = -vx
             bounced = true
@@ -408,7 +572,7 @@ function Game:SimulateShot(aimAngle, maxDist)
 
         if ny <= ceilingY then
             local denom = ny - y
-            local t = (math.abs(denom) > 1e-6) and Util.Clamp((ceilingY - y) / denom, 0, 1) or 1
+            local t = (abs(denom) > 1e-6) and Util.Clamp((ceilingY - y) / denom, 0, 1) or 1
             x = x + (nx - x) * t
             y = ceilingY
             hit = true
@@ -416,7 +580,7 @@ function Game:SimulateShot(aimAngle, maxDist)
         end
 
         local hitBubble = false
-        for r = 1, Game.MAX_ROWS do
+        for r = 1, MAX_ROWS do
             local row = self.grid[r]
             if row then
                 for c = 1, Game.RowCols(r) do
@@ -444,12 +608,36 @@ function Game:SimulateShot(aimAngle, maxDist)
     if hit or not maxDist then
         local snapR, snapC = self:FindSnapCell(x, y)
         local snapX, snapY = self:CellCenter(snapR, snapC)
-        waypoints[#waypoints + 1] = { x = snapX, y = snapY }
-        return { waypoints = waypoints, snapR = snapR, snapC = snapC, snapX = snapX, snapY = snapY, bounced = bounced }
+        wpCount = wpCount + 1
+        SetWaypoint(waypoints, wpCount, snapX, snapY)
+        result.waypointCount = wpCount
+        result.snapR = snapR
+        result.snapC = snapC
+        result.snapX = snapX
+        result.snapY = snapY
+        result.bounced = bounced
+        if not out then
+            for i = #waypoints, wpCount + 1, -1 do
+                waypoints[i] = nil
+            end
+        end
+        return result
     end
 
-    waypoints[#waypoints + 1] = { x = x, y = y }
-    return { waypoints = waypoints, bounced = bounced }
+    wpCount = wpCount + 1
+    SetWaypoint(waypoints, wpCount, x, y)
+    result.waypointCount = wpCount
+    result.snapR = nil
+    result.snapC = nil
+    result.snapX = nil
+    result.snapY = nil
+    result.bounced = bounced
+    if not out then
+        for i = #waypoints, wpCount + 1, -1 do
+            waypoints[i] = nil
+        end
+    end
+    return result
 end
 
 function Game:ResolveMatches(snapR, snapC, firedColor)
@@ -484,17 +672,18 @@ function Game:ScoreShot(popCount, dropCount, bounced)
     self.popsTotal = (self.popsTotal or 0) + popCount
     self.dropsTotal = (self.dropsTotal or 0) + dropCount
 
-    local popPts = 10 * popCount + 5 * math.max(0, popCount - 3)
+    local popPts = 10 * popCount + 5 * max(0, popCount - 3)
     local dropPts = 30 * dropCount + ((dropCount >= 3) and (25 * dropCount) or 0)
-    local comboMult = (self.combo >= 2) and (1 + 0.5 * math.min(self.combo - 1, 4)) or 1
+    local comboMult = (self.combo >= 2) and (1 + 0.5 * min(self.combo - 1, 4)) or 1
     local bankMult = bounced and 1.25 or 1
-    local scoreDelta = math.floor((popPts + dropPts) * comboMult * bankMult + 0.5)
+    local scoreDelta = floor((popPts + dropPts) * comboMult * bankMult + 0.5)
     self.score = (self.score or 0) + scoreDelta
     return scoreDelta
 end
 
 function Game:EvaluateTutorialGoal(popCount, dropCount, bounced)
     local step = self.tutorialStep
+    if not step then return false, false end
     local goalType = step.goalType or "match"
     local met = false
     if goalType == "match" then
@@ -508,13 +697,15 @@ function Game:EvaluateTutorialGoal(popCount, dropCount, bounced)
     return met, not met
 end
 
+---@param aimAngle number
+---@return table|nil
 function Game:Fire(aimAngle)
     if self.state ~= STATE.PLAYING then return nil end
 
     local sim = self:SimulateShot(aimAngle)
     local firedColor = self.currentColor
     local bubble = self:NewBubble(firedColor)
-    local snapR, snapC = sim.snapR, sim.snapC
+    local snapR, snapC = sim.snapR or 1, sim.snapC or 1
     self:SetBubble(snapR, snapC, bubble)
     self.shots = (self.shots or 0) + 1
 
@@ -587,11 +778,20 @@ function Game:Fire(aimAngle)
     return result
 end
 
+---@return table
 function Game:Serialize()
     local maxUsedRow = 0
-    self:ForEachBubble(function(r)
-        if r > maxUsedRow then maxUsedRow = r end
-    end)
+    for r = 1, MAX_ROWS do
+        local row = self.grid[r]
+        if row then
+            for c = 1, Game.RowCols(r) do
+                if row[c] then
+                    maxUsedRow = r
+                    break
+                end
+            end
+        end
+    end
 
     local rowStrings = {}
     for r = 1, maxUsedRow do
@@ -600,7 +800,7 @@ function Game:Serialize()
             local b = self:GetBubble(r, c)
             chars[c] = b and tostring(b.color) or "0"
         end
-        rowStrings[r] = table.concat(chars)
+        rowStrings[r] = concat(chars)
     end
 
     return {
@@ -622,32 +822,53 @@ function Game:Serialize()
     }
 end
 
+---@param data any
+---@return boolean
 function Game:RestoreState(data)
     if type(data) ~= "table" or data.version ~= 1 or type(data.rows) ~= "table" then return false end
 
-    self:ResetRun(data.numColors, false, nil)
-    self.wave = Util.ClampInt(data.wave, 1, 1)
+    local numColors = Game.ClampColors(data.numColors)
+    local wave = Util.ClampInt(data.wave, 1, 1)
+    local ceilingRows = Util.ClampInt(data.ceilingRows, 0, 0)
+
+    local parsedColors = {}
+    local count = 0
+    local maxRow = 0
+    for r, str in ipairs(data.rows) do
+        if r <= MAX_ROWS and type(str) == "string" then
+            local cols = Game.RowCols(r)
+            for c = 1, min(cols, #str) do
+                local colVal = tonumber(str:sub(c, c))
+                if colVal and colVal >= 1 and colVal <= numColors and colVal == floor(colVal) then
+                    parsedColors[r] = parsedColors[r] or {}
+                    parsedColors[r][c] = colVal
+                    count = count + 1
+                    if r > maxRow then maxRow = r end
+                end
+            end
+        end
+    end
+
+    if count == 0 or (maxRow + ceilingRows) >= DEADLINE_ROW then return false end
+
+    self:ResetRun(numColors, false, nil)
+    self.wave = wave
     self.score = Util.ClampInt(data.score, 0, 0)
     self.shots = Util.ClampInt(data.shots, 0, 0)
     self.combo = Util.ClampInt(data.combo, 0, 0)
     self.bestCombo = Util.ClampInt(data.bestCombo, 0, 0)
     self.popsTotal = Util.ClampInt(data.popsTotal, 0, 0)
     self.dropsTotal = Util.ClampInt(data.dropsTotal, 0, 0)
-    self.ceilingRows = Util.ClampInt(data.ceilingRows, 0, 0)
-    self.shotsUntilDrop = Util.ClampInt(data.shotsUntilDrop, self:GetCeilingInterval(), 1)
+    self.ceilingRows = ceilingRows
+    local interval = self:GetCeilingInterval()
+    self.shotsUntilDrop = Util.ClampInt(data.shotsUntilDrop, interval, 1, interval)
     self.runStartBest = Util.ClampInt(data.runStartBest, 0, 0)
 
-    for r, str in ipairs(data.rows) do
-        if r <= Game.MAX_ROWS and type(str) == "string" then
-            local cols = Game.RowCols(r)
-            for c = 1, math.min(cols, #str) do
-                local colVal = tonumber(str:sub(c, c))
-                if colVal and colVal >= 1 and colVal <= Game.MAX_COLORS then self:SetBubble(r, c, self:NewBubble(colVal)) end
-            end
+    for r, rowCols in pairs(parsedColors) do
+        for c, colVal in pairs(rowCols) do
+            self:SetBubble(r, c, self:NewBubble(colVal))
         end
     end
-
-    if self:CountBubbles() == 0 or self:HasCrossedDeadline() then return false end
 
     self.currentColor = Util.ClampInt(data.currentColor, 1, 1, self.numColors)
     self.nextColor = Util.ClampInt(data.nextColor, 1, 1, self.numColors)

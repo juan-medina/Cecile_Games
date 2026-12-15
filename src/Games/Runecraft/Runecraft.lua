@@ -1,10 +1,16 @@
+-- SPDX-FileCopyrightText: 2026 Juan Medina
+-- SPDX-License-Identifier: MIT
+
 -- Runecraft: Game module registered with the shared Games shell.
--- Implements Runecraft's sidebar, tutorial hook, scoreboards, and XP rewards via GameBase.
 
 local _, ns = ...
 
+local floor = math.floor
+local max = math.max
+
 local STATE = ns.STATE
 local UI = ns.UI
+local COLORS = UI.COLORS
 local Util = ns.Util
 local Sidebar = ns.Sidebar
 local Registry = ns.Registry
@@ -27,6 +33,15 @@ local COLOR_OPTIONS = {
     { key = 6, label = "6 Hard" },
 }
 
+local TUTORIAL_OFFER_BODY = "Match 3+ elemental runes to earn XP and high scores. Forge Surge Runes, Nova Runes, and Prismatic Cores "
+    .. "for huge combos!\n\nWould you like a quick interactive tutorial?"
+
+---@class RunecraftModule : GamesGameDef
+---@field game RunecraftGame
+---@field board RunecraftBoard
+---@field shell GamesAddon
+---@field db table
+---@field [string] any
 local Runecraft = {
     id = "runecraft",
     name = "Runecraft",
@@ -36,11 +51,16 @@ local Runecraft = {
     shortDesc = "Match 3+ elemental runes to forge Surge Runes, Nova Runes, and Prismatic Cores.",
     icon = Tex("icon"),
     tutorialCompleteIcon = Tex("prismatic"),
-    tutorialOfferBody = "Match 3+ elemental runes to earn XP and high scores. Forge Surge Runes, Nova Runes, and Prismatic Cores for huge combos!\n\nWould you like a quick interactive tutorial?",
+    tutorialOfferBody = TUTORIAL_OFFER_BODY,
     tutorialCompleteBody = "You've mastered all Runecraft mechanics!\n\nReady to play?",
     tutorialGuideText = "Follow the pointing hand and slide the highlighted runes!",
 }
 
+local function CompareScoreDesc(a, b)
+    return (a.score or 0) > (b.score or 0)
+end
+
+---@param gameDB table
 function Runecraft:InitDB(gameDB)
     if gameDB.numColors == nil then
         local hasLegacySave = (gameDB.savedGame ~= nil)
@@ -48,31 +68,37 @@ function Runecraft:InitDB(gameDB)
     end
     gameDB.numColors = Game.ClampColors(gameDB.numColors)
 
-    gameDB.bestByColors = gameDB.bestByColors or {}
-    gameDB.scoresByColors = gameDB.scoresByColors or {}
+    if type(gameDB.bestByColors) ~= "table" then gameDB.bestByColors = {} end
+    if type(gameDB.scoresByColors) ~= "table" then gameDB.scoresByColors = {} end
     for c = Game.MIN_COLORS, Game.MAX_COLORS do
-        gameDB.bestByColors[c] = gameDB.bestByColors[c] or 0
-        gameDB.scoresByColors[c] = gameDB.scoresByColors[c] or {}
+        gameDB.bestByColors[c] = Util.ClampInt(gameDB.bestByColors[c], 0, 0)
+        if type(gameDB.scoresByColors[c]) ~= "table" then gameDB.scoresByColors[c] = {} end
     end
 
     self.db = gameDB
 end
 
+---@return integer
 function Runecraft:GetActiveColors()
     local c = (self.game and not self.game.isTutorial and self.game.numColors) or (self.db and self.db.numColors) or Game.DEFAULT_COLORS
     return Game.ClampColors(c)
 end
 
+---@param colors integer
+---@return integer
 function Runecraft:GetBestScore(colors)
     local c = Game.ClampColors(colors)
     return (self.db and self.db.bestByColors and self.db.bestByColors[c]) or 0
 end
 
+---@param colors integer
+---@return table[]
 function Runecraft:GetTopScores(colors)
     local c = Game.ClampColors(colors)
     return (self.db and self.db.scoresByColors and self.db.scoresByColors[c]) or {}
 end
 
+---@param gameSide any
 function Runecraft:CreateSidebar(gameSide)
     Sidebar.Header(gameSide, "RUNE COLORS", -14)
     self.colorRow = Sidebar.OptionRow(gameSide, COLOR_OPTIONS, -34, {
@@ -91,10 +117,10 @@ function Runecraft:CreateSidebar(gameSide)
         valOffsetY = -16,
         labelSize = 11,
         valueSize = 26,
-        labelColor = UI.COLORS.labelTeal,
+        labelColor = COLORS.labelTeal,
     })
 
-    self.newRecordBadge = UI.MakeText(gameSide, 10, UI.COLORS.green)
+    self.newRecordBadge = UI.MakeText(gameSide, 10, COLORS.green)
     self.newRecordBadge:SetPoint("LEFT", self.scoreStat.value, "RIGHT", 8, 0)
     self.newRecordBadge:SetText("NEW RECORD!")
     self.newRecordBadge:Hide()
@@ -106,8 +132,8 @@ function Runecraft:CreateSidebar(gameSide)
         valOffsetY = -16,
         labelSize = 11,
         valueSize = 18,
-        labelColor = UI.COLORS.gold,
-        valueColor = UI.COLORS.gold,
+        labelColor = COLORS.gold,
+        valueColor = COLORS.gold,
     })
 
     self.movesStat = Sidebar.StatPair(gameSide, "MOVES", {
@@ -117,8 +143,8 @@ function Runecraft:CreateSidebar(gameSide)
         valOffsetY = -16,
         labelSize = 11,
         valueSize = 18,
-        labelColor = UI.COLORS.muted,
-        valueColor = UI.COLORS.text,
+        labelColor = COLORS.muted,
+        valueColor = COLORS.text,
     })
 
     self.topList = Sidebar.TopList(gameSide, {
@@ -140,6 +166,8 @@ end
 
 -- Game Contract ----------------------------------------------------------------------
 
+---@param stepIdx integer
+---@return GamesTutorialStep|nil
 function Runecraft:StartTutorialStep(stepIdx)
     local tut = Tutorials.Get()
     local step = tut and tut.steps[stepIdx]
@@ -165,12 +193,14 @@ function Runecraft:OnRestored()
     if self.game.runStartBest == nil then self.game.runStartBest = self:GetBestScore(self.game.numColors) end
 end
 
+---@return string
 function Runecraft:GetHeaderStatus()
     local colors = self:GetActiveColors()
     local diff = COLOR_LABELS[colors] or "Normal"
     return ("%d Colors (%s)"):format(colors, diff)
 end
 
+---@return string
 function Runecraft:GetPickerStats()
     local colors = self:GetActiveColors()
     return ("Best (%d Colors): %d"):format(colors, self:GetBestScore(colors))
@@ -198,6 +228,7 @@ function Runecraft:RefreshSidebar()
     end)
 end
 
+---@param numColors integer
 function Runecraft:ChangeColorCount(numColors)
     numColors = Game.ClampColors(numColors)
     if self.db then self.db.numColors = numColors end
@@ -216,7 +247,7 @@ function Runecraft:ChangeColorCount(numColors)
         end
         if self.board then
             local diff = COLOR_LABELS[numColors] or "Normal"
-            self.board:SpawnCenterPopup(("%d Colors (%s)"):format(numColors, diff), 24, UI.COLORS.tealBright)
+            self.board:SpawnCenterPopup(("%d Colors (%s)"):format(numColors, diff), 24, COLORS.tealBright)
         end
     end
 
@@ -225,19 +256,22 @@ end
 
 -- Board Owner Callbacks --------------------------------------------------------------
 
+---@param deltaScore? integer
 function Runecraft:OnValidMovePlayed(deltaScore)
-    local xp = 10 + math.floor(math.max(0, deltaScore or 0) / 25)
+    local xp = 10 + floor(max(0, deltaScore or 0) / 25)
     if self.shell then self.shell:AddPlayerXP(xp) end
 end
 
+---@param colors integer
+---@param finalScore integer
+---@param movesMade integer
 function Runecraft:RecordRunScore(colors, finalScore, movesMade)
     if not self.db then return end
     if finalScore > (self.db.bestByColors[colors] or 0) then self.db.bestByColors[colors] = finalScore end
-    self.db.scoresByColors[colors] = Util.InsertTopN(self.db.scoresByColors[colors], { score = finalScore, moves = movesMade }, function(a, b)
-        return (a.score or 0) > (b.score or 0)
-    end, 5)
+    self.db.scoresByColors[colors] = Util.InsertTopN(self.db.scoresByColors[colors], { score = finalScore, moves = movesMade }, CompareScoreDesc, 5)
 end
 
+---@param step? table
 function Runecraft:OnGameOver(step)
     self:ClearSession()
     local colors = Game.ClampColors((step and step.numColors) or self:GetActiveColors())
@@ -253,7 +287,7 @@ function Runecraft:OnGameOver(step)
     if self.shell then
         self.shell:ShowResult({
             title = isRecord and "New High Score!" or "No Moves Left!",
-            titleColor = isRecord and UI.COLORS.gold or UI.COLORS.orange,
+            titleColor = isRecord and COLORS.gold or COLORS.orange,
             detail = ("Colors: %d (%s)\nFinal Score: %d\nMoves Made: %d\nBest Score: %d"):format(
                 colors,
                 diff,

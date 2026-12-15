@@ -1,20 +1,25 @@
---[[
-Forgecraft: Responsive 2048 relic board renderer, item-icon tiles, drag-to-slide input,
-hover tooltips, slide/merge/spawn tweens, and popups.
+-- SPDX-FileCopyrightText: 2026 Juan Medina
+-- SPDX-License-Identifier: MIT
 
-Owner callback contract (self.owner):
-  OnMovePlayed(res)
-  OnGameOver()
-  OnTutorialStepDone()
-  OnTutorialRetry()
-]]
+-- ForgecraftBoard: Responsive 2048 relic board renderer, item-icon tiles, drag input, tooltips, and animations.
 
 local _, ns = ...
 
+local abs = math.abs
+local floor = math.floor
+local max = math.max
+local min = math.min
+local pi = math.pi
+local sin = math.sin
+
 local STATE = ns.STATE
 local UI = ns.UI
+local COLORS = UI.COLORS
+local FONT_FILE = UI.FONT_FILE
 local Util = ns.Util
+local Ease = Util.Ease
 local FX = ns.FX
+local Animator = ns.Animator
 local Addon = ns.Addon
 
 ns.Forgecraft = ns.Forgecraft or {}
@@ -28,6 +33,10 @@ local OUTCOME_DELAY = 0.70
 local RETRY_DELAY = 0.85
 local KEY_STRIDE = 16 -- Supports grids up to 15x15
 
+local FORGED_2048_RGB = { 1.00, 0.58, 0.12 }
+local MERGE_SCORE_RGB = { 0.30, 0.96, 0.72 }
+local TUT_RETRY_RGB = { 1.0, 0.72, 0.25 }
+
 local DIR_CUES = {
     RIGHT = ">>>  DRAG RIGHT  >>>",
     LEFT = "<<<  DRAG LEFT  <<<",
@@ -35,9 +44,26 @@ local DIR_CUES = {
     DOWN = "vvv  DRAG DOWN  vvv",
 }
 
+local TIER_LABELS = {}
+for t = 1, Game.MAX_TIER do
+    TIER_LABELS[t] = tostring(Game.GetTierValue(t))
+end
+
+---@class ForgecraftBoard
+---@field owner ForgecraftModule
+---@field [string] any
 local Board = {}
 Board.__index = Board
 ns.Forgecraft.Board = Board
+
+local function GetTierLabel(tier)
+    local lbl = TIER_LABELS[tier]
+    if not lbl then
+        lbl = tostring(Game.GetTierValue(tier))
+        TIER_LABELS[tier] = lbl
+    end
+    return lbl
+end
 
 local function CreateLayers(b, parentFrame)
     local frame = CreateFrame("Frame", nil, parentFrame)
@@ -85,6 +111,9 @@ local function CreateLayers(b, parentFrame)
     b.tutBanner = tutBanner
 end
 
+---@param parentFrame any
+---@param owner ForgecraftModule
+---@return ForgecraftBoard
 function Board.New(parentFrame, owner)
     local b = setmetatable({}, Board)
     b.parent = parentFrame
@@ -96,10 +125,10 @@ function Board.New(parentFrame, owner)
     b.time = 0
     b.slots = {}
     b.visuals = {}
-    b.anim = ns.Animator.New()
+    b.anim = Animator.New()
     b.drag = nil
     b.hoverCellKey = nil
-    b._lastTutText = nil
+    b.lastTutText = nil
 
     CreateLayers(b, parentFrame)
 
@@ -157,13 +186,13 @@ function Board:CreateTileWidget()
     pillBg:SetColorTexture(0.04, 0.05, 0.08, 0.86)
     f.pill = pill
 
-    local valText = UI.MakeText(pill, 12, UI.COLORS.white)
+    local valText = UI.MakeText(pill, 12, COLORS.white)
     valText:SetPoint("CENTER", 0, 0)
     f.valText = valText
 
     f.scale = 1
-    f._lastFontSize = 12
-    f._lastPillW = 38
+    f.lastFontSize = 12
+    f.lastPillW = 38
     return f
 end
 
@@ -180,21 +209,21 @@ end
 
 function Board:PlaceWidget(w, r, c, scale)
     local s = scale or w.scale or 1
-    local sz = math.max(8, self.cellSize * s)
+    local sz = max(8, self.cellSize * s)
     local cx, cy = self:CellCenter(r, c)
     w:SetSize(sz, sz)
     w:ClearAllPoints()
     w:SetPoint("CENTER", self.frame, "TOPLEFT", cx, -cy)
 
     local tier = w.tile and w.tile.tier or 1
-    local valStr = tostring(Game.GetTierValue(tier))
-    local fontSize = math.max(9, math.floor(sz * ((#valStr >= 4) and 0.17 or 0.21)))
-    local pillW = math.min(sz - 4, math.max(math.floor(sz * 0.34), #valStr * math.floor(fontSize * 0.66) + 8))
-    if w._lastFontSize ~= fontSize or w._lastPillW ~= pillW then
-        w._lastFontSize = fontSize
-        w._lastPillW = pillW
-        w.valText:SetFont(UI.FONT_FILE, fontSize, "OUTLINE")
-        w.pill:SetSize(pillW, math.max(14, math.floor(fontSize + 5)))
+    local valStr = GetTierLabel(tier)
+    local fontSize = max(9, floor(sz * ((#valStr >= 4) and 0.17 or 0.21)))
+    local pillW = min(sz - 4, max(floor(sz * 0.34), #valStr * floor(fontSize * 0.66) + 8))
+    if w.lastFontSize ~= fontSize or w.lastPillW ~= pillW then
+        w.lastFontSize = fontSize
+        w.lastPillW = pillW
+        w.valText:SetFont(FONT_FILE, fontSize, "OUTLINE")
+        w.pill:SetSize(pillW, max(14, floor(fontSize + 5)))
     end
 end
 
@@ -202,9 +231,9 @@ function Board:ConfigureWidget(w, tile)
     w.tile = tile
     local info = Game.GetTierInfo(tile.tier)
     w.bg:SetColorTexture(info.bg[1], info.bg[2], info.bg[3], 0.96)
-    w.icon:SetTexture(Game.ResolveTierIcon(tile.tier))
+    w.icon:SetTexture(UI.GetItemIconSafe(info.itemID, info.fallback))
     UI.SetRimColor(w.rim, info.border, 0.98)
-    w.valText:SetText(tostring(info.value))
+    w.valText:SetText(GetTierLabel(tile.tier))
     -- Lighten rarity border color toward white so numbers stay legible over dark pill backgrounds.
     w.valText:SetTextColor(
         Util.Clamp(info.border[1] * 0.55 + 0.45, 0, 1),
@@ -242,10 +271,11 @@ function Board:ClearAllAnimations()
     self.drag = nil
     self.anim:Clear()
     self.tutBanner:Hide()
-    self._lastTutText = nil
+    self.lastTutText = nil
     self:HideTooltip()
 end
 
+---@return boolean
 function Board:Busy()
     return self.anim:HasTimers()
 end
@@ -274,6 +304,7 @@ function Board:EnsureSlots()
     end
 end
 
+---@param game ForgecraftGame
 function Board:BindGame(game)
     self.game = game
     self.size = (game and game.size) or Game.DEFAULT_SIZE
@@ -297,10 +328,12 @@ function Board:SyncFromGame()
     end
 end
 
+---@param availW number
+---@param availH number
 function Board:Resize(availW, availH)
     if not availW or availW <= 0 or not availH or availH <= 0 then return end
-    local n = math.max(Game.MIN_SIZE, self.size or Game.DEFAULT_SIZE)
-    local side = math.floor(Util.Clamp(math.min(availW - 24, availH - 24), 220, 560))
+    local n = max(Game.MIN_SIZE, self.size or Game.DEFAULT_SIZE)
+    local side = floor(Util.Clamp(min(availW - 24, availH - 24), 220, 560))
     local pad = 10
     local gap = (n >= 5) and 6 or 8
     local cellSize = (side - pad * 2 - gap * (n - 1)) / n
@@ -340,6 +373,9 @@ function Board:SpawnPopup(r, c, text, size, rgb)
     })
 end
 
+---@param text string
+---@param size? number
+---@param rgb? number[]
 function Board:SpawnCenterPopup(text, size, rgb)
     local mid = (self.size or Game.DEFAULT_SIZE) * 0.5 + 0.5
     self:SpawnPopup(mid, mid, text, size, rgb)
@@ -347,7 +383,7 @@ end
 
 function Board:StartScaleAnim(w, dur, scaleFn)
     local t = 0
-    local function finish()
+    local function Finish()
         w.scale = 1
         if self.visuals[w.tile and w.tile.id or -1] == w then self:PlaceWidget(w, w.r, w.c, 1) end
     end
@@ -355,7 +391,7 @@ function Board:StartScaleAnim(w, dur, scaleFn)
         update = function(dt)
             t = t + dt
             if t >= dur then
-                finish()
+                Finish()
                 return true
             end
             local s = scaleFn(t / dur)
@@ -363,13 +399,13 @@ function Board:StartScaleAnim(w, dur, scaleFn)
             self:PlaceWidget(w, w.r, w.c, s)
             return false
         end,
-        finish = finish,
+        finish = Finish,
     })
 end
 
 function Board:StartPopAnim(w)
     self:StartScaleAnim(w, POP_DUR, function(p)
-        return 1.0 + 0.18 * math.sin(p * math.pi)
+        return 1.0 + 0.18 * sin(p * pi)
     end)
 end
 
@@ -377,7 +413,7 @@ function Board:StartSpawnAnim(w)
     w.scale = 0.35
     self:PlaceWidget(w, w.r, w.c, 0.35)
     self:StartScaleAnim(w, SPAWN_DUR, function(p)
-        return 0.35 + 0.65 * Util.Ease.outQuad(p)
+        return 0.35 + 0.65 * Ease.OutQuad(p)
     end)
 end
 
@@ -409,7 +445,7 @@ function Board:ApplySlideResult(res)
     if #res.merges > 0 then
         if res.reached2048 then
             Addon:PlaySound("QUEST_COMPLETED")
-            self:SpawnCenterPopup("SULFURAS FORGED! (2048)", 22, { 1.00, 0.58, 0.12 })
+            self:SpawnCenterPopup("SULFURAS FORGED! (2048)", 22, FORGED_2048_RGB)
         elseif maxMergedTier >= 9 then
             Addon:PlaySound("QUEST_COMPLETED")
             local info = Game.GetTierInfo(maxMergedTier)
@@ -426,7 +462,7 @@ function Board:ApplySlideResult(res)
 
         if (res.scoreDelta or 0) > 0 then
             local m0 = res.merges[1]
-            self:SpawnPopup(m0.r, m0.c, ("+%d"):format(res.scoreDelta), 16, { 0.30, 0.96, 0.72 })
+            self:SpawnPopup(m0.r, m0.c, ("+%d"):format(res.scoreDelta), 16, MERGE_SCORE_RGB)
         end
     else
         Addon:PlaySound("U_CHAT_SCROLL_BUTTON")
@@ -434,18 +470,18 @@ function Board:ApplySlideResult(res)
 
     if res.tutorialComplete then
         Addon:PlaySound("QUEST_COMPLETED")
-        self:SpawnCenterPopup("FORGED!", 22, UI.COLORS.green)
+        self:SpawnCenterPopup("FORGED!", 22, COLORS.green)
         self.anim:After(OUTCOME_DELAY, function()
             self.owner:OnTutorialStepDone()
         end, "outcome")
     elseif res.tutorialRetry then
-        self:SpawnCenterPopup("No merges left — retrying!", 16, { 1.0, 0.72, 0.25 })
+        self:SpawnCenterPopup("No merges left — retrying!", 16, TUT_RETRY_RGB)
         self.anim:After(RETRY_DELAY, function()
             self.owner:OnTutorialRetry()
         end, "outcome")
     elseif res.gameOver then
         Addon:PlaySound("IG_MAINMENU_CLOSE")
-        self:SpawnCenterPopup("FORGE FULL!", 22, UI.COLORS.red)
+        self:SpawnCenterPopup("FORGE FULL!", 22, COLORS.red)
         self.anim:After(OUTCOME_DELAY, function()
             self.owner:OnGameOver()
         end, "outcome")
@@ -455,7 +491,7 @@ end
 function Board:StartSlideAnim(res)
     local t = 0
     local done = false
-    local function finish()
+    local function Finish()
         if done then return end
         done = true
         self:ApplySlideResult(res)
@@ -465,10 +501,10 @@ function Board:StartSlideAnim(res)
             if done then return true end
             t = t + dt
             if t >= SLIDE_DUR then
-                finish()
+                Finish()
                 return true
             end
-            local ease = Util.Ease.outCubic(t / SLIDE_DUR)
+            local ease = Ease.OutCubic(t / SLIDE_DUR)
             for _, mv in ipairs(res.moves or {}) do
                 local w = self.visuals[mv.tile.id]
                 if w then
@@ -479,7 +515,7 @@ function Board:StartSlideAnim(res)
             end
             return false
         end,
-        finish = finish,
+        finish = Finish,
     })
 end
 
@@ -487,7 +523,7 @@ function Board:FinishAndSnap()
     self.drag = nil
     self.anim:FinishAll()
     self.tutBanner:Hide()
-    self._lastTutText = nil
+    self.lastTutText = nil
     self:HideTooltip()
     if self.game then
         self:SyncFromGame()
@@ -536,8 +572,8 @@ function Board:CellAtCursor()
     local rx = px - self.pad
     local ry = py - self.pad
     if rx < 0 or ry < 0 then return nil end
-    local c = math.floor(rx / step) + 1
-    local r = math.floor(ry / step) + 1
+    local c = floor(rx / step) + 1
+    local r = floor(ry / step) + 1
     if r < 1 or r > self.size or c < 1 or c > self.size then return nil end
     -- Reject clicks inside the gap between cells
     if (rx - (c - 1) * step) > self.cellSize or (ry - (r - 1) * step) > self.cellSize then return nil end
@@ -551,7 +587,7 @@ function Board:UpdateHoverTooltip(canInteract)
     end
 
     local r, c = self:CellAtCursor()
-    if not r then
+    if not r or not c then
         self:HideTooltip()
         return
     end
@@ -584,9 +620,9 @@ function Board:UpdateDrag(canInteract)
     local cx, cy = GetCursorPosition()
     local dx = (cx / scale) - self.drag.sx
     local dy = (cy / scale) - self.drag.sy
-    if math.max(math.abs(dx), math.abs(dy)) >= DRAG_THRESHOLD then
+    if max(abs(dx), abs(dy)) >= DRAG_THRESHOLD then
         self.drag = nil
-        if math.abs(dx) > math.abs(dy) then
+        if abs(dx) > abs(dy) then
             self:TryMove(dx > 0 and "RIGHT" or "LEFT")
         else
             -- WoW cursor Y grows upward, so positive dy is UP
@@ -599,10 +635,10 @@ function Board:UpdateTutorialCue(canInteract)
     local step = self.game and self.game.isTutorial and self.game.tutorialStep
     local dir = step and step.requireDir
     if canInteract and dir and self.game.state == STATE.PLAYING and not self:Busy() then
-        self.tutBanner:SetAlpha(Util.Ease.pulse(self.time, 6, 0.55, 0.45))
+        self.tutBanner:SetAlpha(Ease.Pulse(self.time, 6, 0.55, 0.45))
         local cue = DIR_CUES[dir]
-        if cue ~= self._lastTutText then
-            self._lastTutText = cue
+        if cue ~= self.lastTutText then
+            self.lastTutText = cue
             self.tutBanner:SetText(cue)
         end
         self.tutBanner:Show()
@@ -611,6 +647,7 @@ function Board:UpdateTutorialCue(canInteract)
     end
 end
 
+---@param dt number
 function Board:OnUpdate(dt)
     self.time = self.time + dt
     local canInteract = self.frame:IsVisible() and not Addon:IsOverlayShown()

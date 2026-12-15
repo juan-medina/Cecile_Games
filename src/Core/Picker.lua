@@ -1,27 +1,41 @@
--- Games: Game picker modal and scrollable grid of game cards.
+-- SPDX-FileCopyrightText: 2026 Juan Medina
+-- SPDX-License-Identifier: MIT
+
+-- Picker: Game picker modal and scrollable grid of game cards.
 
 local _, ns = ...
 
+local ceil = math.ceil
+local floor = math.floor
+local max = math.max
+local min = math.min
+
 local UI = ns.UI
+local COLORS = UI.COLORS
 local Registry = ns.Registry
+---@type GamesAddon
 local Addon = ns.Addon
 
 local MakeText = UI.MakeText
 local AddRim = UI.AddRim
 local MakeButton = UI.MakeButton
 
+local CARD_RIM_ACTIVE = { 0.16, 0.84, 0.78, 0.95 }
+local CARD_RIM_IDLE = { 0.26, 0.30, 0.38, 0.90 }
+
 local function ScrollMetrics(scroll, content)
     local viewH = scroll:GetHeight()
     if not viewH or viewH <= 0 then viewH = 310 end
     local contentH = content:GetHeight() or 1
-    local maxScroll = math.max(0, contentH - viewH)
+    local maxScroll = max(0, contentH - viewH)
     return viewH, contentH, maxScroll
 end
 
+---@param parent any
 function Addon:CreateGamePickerModal(parent)
     local page = self:CreateModalPage(parent, 760, 420)
 
-    local heading = MakeText(page, 20, UI.COLORS.teal)
+    local heading = MakeText(page, 20, COLORS.teal)
     heading:SetPoint("TOP", 0, -18)
     heading:SetText("Choose a Game")
 
@@ -68,6 +82,22 @@ function Addon:CreateGamePickerModal(parent)
         end
     end
 
+    local function OnThumbUpdate()
+        if not IsMouseButtonDown("LeftButton") then
+            thumb._dragging = false
+            thumb:SetScript("OnUpdate", nil)
+            SetThumbColor(thumb:IsMouseOver())
+            return
+        end
+        local viewH, _, maxScroll = ScrollMetrics(scroll, content)
+        if maxScroll <= 0 then return end
+        local thumbH = thumb:GetHeight() or 28
+        local travel = max(1, viewH - thumbH)
+        local _, curY = GetCursorPosition()
+        local deltaY = thumb._dragStartY - (curY / track:GetEffectiveScale())
+        self:SetGamePickerScroll(thumb._startScroll + (deltaY / travel) * maxScroll)
+    end
+
     thumb:SetScript("OnEnter", function()
         SetThumbColor(true)
     end)
@@ -82,21 +112,7 @@ function Addon:CreateGamePickerModal(parent)
         thumb._dragStartY = cy / scale
         thumb._startScroll = scroll:GetVerticalScroll() or 0
         SetThumbColor(true)
-        thumb:SetScript("OnUpdate", function()
-            if not IsMouseButtonDown("LeftButton") then
-                thumb._dragging = false
-                thumb:SetScript("OnUpdate", nil)
-                SetThumbColor(thumb:IsMouseOver())
-                return
-            end
-            local viewH, _, maxScroll = ScrollMetrics(scroll, content)
-            if maxScroll <= 0 then return end
-            local thumbH = thumb:GetHeight() or 28
-            local travel = math.max(1, viewH - thumbH)
-            local _, curY = GetCursorPosition()
-            local deltaY = thumb._dragStartY - (curY / track:GetEffectiveScale())
-            self:SetGamePickerScroll(thumb._startScroll + (deltaY / travel) * maxScroll)
-        end)
+        thumb:SetScript("OnUpdate", OnThumbUpdate)
     end)
     thumb:SetScript("OnMouseUp", function()
         thumb._dragging = false
@@ -113,21 +129,21 @@ function Addon:CreateGamePickerModal(parent)
         local _, cy = GetCursorPosition()
         local clickY = top - (cy / track:GetEffectiveScale())
         local thumbH = thumb:GetHeight() or 28
-        local travel = math.max(1, viewH - thumbH)
-        local ratio = math.max(0, math.min(1, (clickY - thumbH * 0.5) / travel))
+        local travel = max(1, viewH - thumbH)
+        local ratio = max(0, min(1, (clickY - thumbH * 0.5) / travel))
         self:SetGamePickerScroll(ratio * maxScroll)
     end)
 
     scroll:SetScript("OnMouseWheel", function(sf, delta)
         local _, _, maxScroll = ScrollMetrics(sf, content)
         local cur = sf:GetVerticalScroll() or 0
-        self:SetGamePickerScroll(math.max(0, math.min(maxScroll, cur - delta * 42)))
+        self:SetGamePickerScroll(max(0, min(maxScroll, cur - delta * 42)))
     end)
     scroll:SetScript("OnSizeChanged", function()
         self:UpdateGamePickerScrollBar()
     end)
 
-    local hint = MakeText(page, 10, UI.COLORS.muted)
+    local hint = MakeText(page, 10, COLORS.muted)
     hint:SetPoint("BOTTOMLEFT", 20, 18)
     hint:SetText("Tip: /games <name> opens a game directly.")
 
@@ -151,10 +167,11 @@ function Addon:CreateGamePickerModal(parent)
     self.gamePickerPage = page
 end
 
+---@param offset number
 function Addon:SetGamePickerScroll(offset)
     if not self.gamePickerScroll or not self.gamePickerContent then return end
     local _, _, maxScroll = ScrollMetrics(self.gamePickerScroll, self.gamePickerContent)
-    self.gamePickerScroll:SetVerticalScroll(math.max(0, math.min(maxScroll, offset or 0)))
+    self.gamePickerScroll:SetVerticalScroll(max(0, min(maxScroll, offset or 0)))
     self:UpdateGamePickerScrollBar()
 end
 
@@ -172,10 +189,10 @@ function Addon:UpdateGamePickerScrollBar()
     end
 
     track:Show()
-    local curScroll = math.max(0, math.min(maxScroll, scroll:GetVerticalScroll() or 0))
-    local thumbH = math.max(28, math.floor(viewH * (viewH / contentH)))
-    local travel = math.max(0, viewH - thumbH)
-    local thumbY = math.floor((curScroll / maxScroll) * travel)
+    local curScroll = max(0, min(maxScroll, scroll:GetVerticalScroll() or 0))
+    local thumbH = max(28, floor(viewH * (viewH / contentH)))
+    local travel = max(0, viewH - thumbH)
+    local thumbY = floor((curScroll / maxScroll) * travel)
     thumb:SetHeight(thumbH)
     thumb:ClearAllPoints()
     thumb:SetPoint("TOP", track, "TOP", 0, -thumbY)
@@ -190,9 +207,9 @@ function Addon:RefreshGamePicker()
     local overlayW = (self.overlayFrame and self.overlayFrame:GetWidth()) or 0
     if overlayW <= 0 then
         local fw = self:FrameSize()
-        overlayW = math.max(676, fw - 4)
+        overlayW = max(676, fw - 4)
     end
-    local pageW = math.max(648, math.min(760, math.floor(overlayW - 24)))
+    local pageW = max(648, min(760, floor(overlayW - 24)))
     local pageH = 420
     local viewW = pageW - 42
 
@@ -204,7 +221,7 @@ function Addon:RefreshGamePicker()
     local gapX = 8
     local gapY = 10
     local cardH = 148
-    local cardW = math.floor((viewW - 4 - gapX * (cols - 1)) / cols)
+    local cardW = floor((viewW - 4 - gapX * (cols - 1)) / cols)
 
     for idx, g in ipairs(games) do
         local card = self.gamePickerCards[idx]
@@ -228,7 +245,7 @@ function Addon:RefreshGamePicker()
             card.title:SetJustifyH("LEFT")
             card.title:SetWordWrap(false)
 
-            card.stats = MakeText(card, 9, UI.COLORS.gold)
+            card.stats = MakeText(card, 9, COLORS.gold)
             card.stats:SetPoint("TOPLEFT", card.title, "BOTTOMLEFT", 0, -3)
             card.stats:SetPoint("RIGHT", card, "RIGHT", -10, 0)
             card.stats:SetJustifyH("LEFT")
@@ -241,19 +258,25 @@ function Addon:RefreshGamePicker()
             card.desc:SetWordWrap(true)
             if card.desc.SetMaxLines then card.desc:SetMaxLines(3) end
 
-            card.playBtn = MakeButton(card, 78, 24, "Play", nil, "primary", 11)
+            local boundCard = card
+            card.playBtn = MakeButton(card, 78, 24, "Play", function()
+                if boundCard._gameId then self:SelectGame(boundCard._gameId) end
+            end, "primary", 11)
             card.playBtn:SetPoint("BOTTOMRIGHT", -10, 10)
 
-            card.tutBtn = MakeButton(card, 68, 24, "Tutorial", nil, "default", 11)
+            card.tutBtn = MakeButton(card, 68, 24, "Tutorial", function()
+                if boundCard._gameId then self:SelectGame(boundCard._gameId, { startTutorial = true }) end
+            end, "default", 11)
             card.tutBtn:SetPoint("RIGHT", card.playBtn, "LEFT", -6, 0)
 
             self.gamePickerCards[idx] = card
         end
 
         card:SetSize(cardW, cardH)
+        card._gameId = g.id
 
         local col = (idx - 1) % cols
-        local row = math.floor((idx - 1) / cols)
+        local row = floor((idx - 1) / cols)
         local x = 2 + col * (cardW + gapX)
         local y = 2 + row * (cardH + gapY)
 
@@ -265,7 +288,7 @@ function Addon:RefreshGamePicker()
         local hasTut = self:HasTutorial(g)
 
         card.bg:SetColorTexture(isActive and 0.10 or 0.13, isActive and 0.16 or 0.14, isActive and 0.20 or 0.19, 0.96)
-        UI.SetRimColor(card.rim, isActive and { 0.16, 0.84, 0.78, 0.95 } or { 0.26, 0.30, 0.38, 0.90 })
+        UI.SetRimColor(card.rim, isActive and CARD_RIM_ACTIVE or CARD_RIM_IDLE)
 
         card.icon:SetTexture(g.icon or self.DEFAULT_ICON)
         card.title:SetText(g.name)
@@ -274,19 +297,12 @@ function Addon:RefreshGamePicker()
         card.stats:SetText((g.GetPickerStats and g:GetPickerStats()) or "")
 
         card.playBtn:SetText(hasSaved and "Resume" or "Play")
-        card.playBtn:SetScript("OnClick", function()
-            self:SelectGame(g.id)
-        end)
-
         card.tutBtn:SetShown(hasTut)
-        if hasTut then card.tutBtn:SetScript("OnClick", function()
-            self:SelectGame(g.id, { startTutorial = true })
-        end) end
 
         card:Show()
     end
 
-    local totalRows = math.ceil(#games / cols)
+    local totalRows = ceil(#games / cols)
     local totalH = (#games > 0) and (4 + totalRows * cardH + (totalRows - 1) * gapY) or 1
     self.gamePickerContent:SetHeight(totalH)
     self:SetGamePickerScroll(0)

@@ -1,13 +1,21 @@
--- Triadcraft: FFXIV Triple Triad engine.
--- Supports 20 Azeroth cards (1*-5*), Standard/Plus/Same/Reverse + Fallen Ace + Combo cascades,
--- 3 AI difficulties (Novice, Adept, Master minimax), FFXIV scoring (board+hand=10), and serialization.
+-- SPDX-FileCopyrightText: 2026 Juan Medina
+-- SPDX-License-Identifier: MIT
+
+-- TriadcraftGame: Pure Lua 5.1 FFXIV Triple Triad engine (no WoW API dependencies).
 
 local _, ns = ...
+
+local huge = math.huge
+local min = math.min
+local random = math.random
+local remove = table.remove
+local sort = table.sort
 
 local STATE = ns.STATE
 local Util = ns.Util
 
-ns.Triadcraft = ns.Triadcraft or {}
+local BOARD_SIZE = 3
+local HAND_CARD_LIMIT = 5
 
 -- ranks order: { North, East, South, West } matching DIRS indices 1..4
 local CARDS = {
@@ -33,42 +41,12 @@ local CARDS = {
     { id = 20, name = "Kel'Thuzad", stars = 5, ranks = { 7, 5, 9, 10 }, icon = 136188 },
 }
 
-ns.Triadcraft.CARDS = CARDS
-
 local CARDS_BY_ID = {}
 local CARDS_BY_STARS = { [1] = {}, [2] = {}, [3] = {}, [4] = {}, [5] = {} }
 for _, c in ipairs(CARDS) do
     CARDS_BY_ID[c.id] = c
     CARDS_BY_STARS[c.stars][#CARDS_BY_STARS[c.stars] + 1] = c
 end
-
-local Game = {}
-Game.__index = Game
-ns.Triadcraft.Game = Game
-
-Game.BOARD_SIZE = 3
-Game.DIFFICULTIES = { "novice", "adept", "master" }
-Game.DIFF_LABELS = {
-    novice = "Novice",
-    adept = "Adept",
-    master = "Master",
-}
-Game.DEFAULT_DIFF = "adept"
-
-Game.RULES = { "standard", "plus", "same", "reverse" }
-Game.RULE_LABELS = {
-    standard = "Standard",
-    plus = "Plus",
-    same = "Same",
-    reverse = "Reverse",
-}
-Game.RULE_DESCS = {
-    standard = "Higher adjacent edge value captures enemy cards.",
-    plus = "2+ sides with equal edge-sums flip enemies & trigger Combo.",
-    same = "2+ sides with matching edge values flip enemies & trigger Combo.",
-    reverse = "Lower edge values capture higher values (1 beats A unless Fallen Ace).",
-}
-Game.DEFAULT_RULE = "standard"
 
 local DECK_RECIPES = {
     novice = { 3, 2, 2, 1, 1 },
@@ -83,6 +61,68 @@ local DIRS = {
     { dr = 0, dc = -1, myDir = 4, theirDir = 2 }, -- West vs East
 }
 
+ns.Triadcraft = ns.Triadcraft or {}
+ns.Triadcraft.CARDS = CARDS
+
+---@class TriadcraftCard
+---@field id integer
+---@field name string
+---@field stars integer
+---@field ranks integer[]
+---@field icon integer
+---@field itemID? integer
+
+---@class TriadcraftRules
+---@field key string
+---@field same boolean
+---@field plus boolean
+---@field reverse boolean
+---@field fallenAce boolean
+
+---@class TriadcraftBoardCell
+---@field card TriadcraftCard
+---@field owner "PLAYER"|"AI"
+
+---@class TriadcraftGame
+---@field random fun(lo?: integer, hi?: integer): number
+---@field difficulty string
+---@field ruleKey string
+---@field fallenAce boolean
+---@field rules TriadcraftRules
+---@field board table<integer, table<integer, TriadcraftBoardCell|nil>>
+---@field playerHand TriadcraftCard[]
+---@field aiHand TriadcraftCard[]
+---@field turn "PLAYER"|"AI"
+---@field state string
+---@field isTutorial boolean
+---@field tutorialStep? table
+local Game = {}
+Game.__index = Game
+Game.BOARD_SIZE = BOARD_SIZE
+Game.HAND_CARD_LIMIT = HAND_CARD_LIMIT
+Game.DIFFICULTIES = { "novice", "adept", "master" }
+Game.DIFF_LABELS = {
+    novice = "Novice",
+    adept = "Adept",
+    master = "Master",
+}
+Game.DEFAULT_DIFF = "adept"
+Game.RULES = { "standard", "plus", "same", "reverse" }
+Game.RULE_LABELS = {
+    standard = "Standard",
+    plus = "Plus",
+    same = "Same",
+    reverse = "Reverse",
+}
+Game.RULE_DESCS = {
+    standard = "Higher adjacent edge value captures enemy cards.",
+    plus = "2+ sides with equal edge-sums flip enemies & trigger Combo.",
+    same = "2+ sides with matching edge values flip enemies & trigger Combo.",
+    reverse = "Lower edge values capture higher values (1 beats A unless Fallen Ace).",
+}
+Game.DEFAULT_RULE = "standard"
+ns.Triadcraft.Game = Game
+
 local function PosKey(r, c)
     return r * 10 + c
 end
@@ -93,173 +133,6 @@ local function ForEachNeighbor(board, r, c, fn)
         local nb = board[nr] and board[nr][nc]
         if nb then fn(nr, nc, nb, d) end
     end
-end
-
-function Game.ClampDifficulty(d)
-    return Util.ClampEnum(type(d) == "string" and d:lower() or nil, Game.DIFF_LABELS, Game.DEFAULT_DIFF)
-end
-
-function Game.ClampRule(r)
-    return Util.ClampEnum(type(r) == "string" and r:lower() or nil, Game.RULE_LABELS, Game.DEFAULT_RULE)
-end
-
-function Game.MakeRules(ruleKey, fallenAce)
-    local k = Game.ClampRule(ruleKey)
-    return {
-        key = k,
-        same = (k == "same"),
-        plus = (k == "plus"),
-        reverse = (k == "reverse"),
-        fallenAce = fallenAce and true or false,
-    }
-end
-
-function Game.FormatRank(v)
-    return (v == 10) and "A" or tostring(v)
-end
-
-function Game.GetCardById(id)
-    return CARDS_BY_ID[id]
-end
-
-function Game.ResolveCardIcon(card)
-    if not card then return 134169 end
-    return Util.GetItemIconSafe(card.itemID, card.icon or 134169)
-end
-
-function Game.Beats(atk, def, rules)
-    if rules and rules.fallenAce then
-        if not rules.reverse then
-            if atk == 1 and def == 10 then return true end
-            if atk == 10 and def == 1 then return false end
-        else
-            if atk == 10 and def == 1 then return true end
-            if atk == 1 and def == 10 then return false end
-        end
-    end
-    if rules and rules.reverse then return atk < def end
-    return atk > def
-end
-
-function Game.New(randomFn)
-    local g = setmetatable({}, Game)
-    g.random = randomFn or math.random
-    g.difficulty = Game.DEFAULT_DIFF
-    g.ruleKey = Game.DEFAULT_RULE
-    g.fallenAce = false
-    g.rules = Game.MakeRules(g.ruleKey, g.fallenAce)
-    g.board = {}
-    g.playerHand = {}
-    g.aiHand = {}
-    g.turn = "PLAYER"
-    g.state = STATE.IDLE
-    g.isTutorial = false
-    g.tutorialStep = nil
-    return g
-end
-
-function Game:ResetToIdle()
-    self.state = STATE.IDLE
-end
-
-function Game:ClearBoard()
-    self.board = {}
-    for r = 1, Game.BOARD_SIZE do
-        self.board[r] = {}
-    end
-end
-
-function Game:PickRandomCardByStars(stars, usedIds)
-    local pool = CARDS_BY_STARS[stars] or CARDS_BY_STARS[1]
-    local candidates = {}
-    for _, c in ipairs(pool) do
-        if not usedIds[c.id] then candidates[#candidates + 1] = c end
-    end
-    if #candidates == 0 then candidates = pool end
-    local pick = candidates[self.random(1, #candidates)]
-    usedIds[pick.id] = true
-    return pick
-end
-
-function Game:DealHand(difficulty)
-    local recipe = DECK_RECIPES[Game.ClampDifficulty(difficulty)]
-    local hand, used = {}, {}
-    for i, stars in ipairs(recipe) do
-        hand[i] = self:PickRandomCardByStars(stars, used)
-    end
-    return hand
-end
-
-function Game:StartMatch(difficulty, ruleKey, fallenAce)
-    self.isTutorial = false
-    self.tutorialStep = nil
-    self.difficulty = Game.ClampDifficulty(difficulty or self.difficulty)
-    self.ruleKey = Game.ClampRule(ruleKey or self.ruleKey)
-    self.fallenAce = fallenAce and true or false
-    self.rules = Game.MakeRules(self.ruleKey, self.fallenAce)
-
-    self:ClearBoard()
-    self.playerHand = self:DealHand(self.difficulty)
-    self.aiHand = self:DealHand(self.difficulty)
-    self.turn = (self.random(1, 2) == 1) and "PLAYER" or "AI"
-    self.state = STATE.PLAYING
-end
-
-function Game:LoadTutorialStep(step)
-    self.isTutorial = true
-    self.tutorialStep = step
-    self.ruleKey = Game.ClampRule(step.ruleKey or "standard")
-    self.fallenAce = step.fallenAce and true or false
-    self.rules = Game.MakeRules(self.ruleKey, self.fallenAce)
-
-    self:ClearBoard()
-    for _, slot in ipairs(step.board or {}) do
-        self.board[slot.r][slot.c] = { card = slot.card, owner = slot.owner }
-    end
-
-    self.playerHand = {}
-    for i, c in ipairs(step.playerHand or {}) do
-        self.playerHand[i] = c
-    end
-    self.aiHand = {}
-    for i, c in ipairs(step.aiHand or {}) do
-        self.aiHand[i] = c
-    end
-
-    self.turn = "PLAYER"
-    self.state = STATE.PLAYING
-end
-
-function Game:GetScores(boardOverride, playerHandCount, aiHandCount)
-    local b = boardOverride or self.board
-    local pScore = (playerHandCount ~= nil) and playerHandCount or #self.playerHand
-    local aScore = (aiHandCount ~= nil) and aiHandCount or #self.aiHand
-    for r = 1, Game.BOARD_SIZE do
-        local row = b[r]
-        if row then
-            for c = 1, Game.BOARD_SIZE do
-                local cell = row[c]
-                if cell then
-                    if cell.owner == "PLAYER" then
-                        pScore = pScore + 1
-                    else
-                        aScore = aScore + 1
-                    end
-                end
-            end
-        end
-    end
-    return pScore, aScore
-end
-
-function Game:CountBoardCards()
-    local n = 0
-    for r = 1, Game.BOARD_SIZE do
-        for c = 1, Game.BOARD_SIZE do
-            if self.board[r] and self.board[r][c] then n = n + 1 end
-        end
-    end
-    return n
 end
 
 local function FlipCell(b, flipped, owner, rules, nr, nc, list, comboQueue, fromR, fromC, atkRank, defRank, reason)
@@ -366,6 +239,229 @@ local function ResolveCombo(b, owner, rules, flipped, comboQueue)
     return comboWaves, comboTotal
 end
 
+local function CloneBoard(board)
+    local copy = { {}, {}, {} }
+    for r = 1, BOARD_SIZE do
+        for c = 1, BOARD_SIZE do
+            local cell = board[r] and board[r][c]
+            if cell then copy[r][c] = { card = cell.card, owner = cell.owner } end
+        end
+    end
+    return copy
+end
+
+-- Heuristic penalty for leaving weak card edges facing empty adjacent cells.
+local function ExposedEdgePenalty(board, r, c, rules)
+    local cell = board[r] and board[r][c]
+    if not cell then return 0 end
+    local pen = 0
+    for _, d in ipairs(DIRS) do
+        local nr, nc = r + d.dr, c + d.dc
+        if nr >= 1 and nr <= BOARD_SIZE and nc >= 1 and nc <= BOARD_SIZE and not board[nr][nc] then
+            local rank = cell.card.ranks[d.myDir]
+            local vuln = rules.reverse and (rank - 1) or (10 - rank)
+            pen = pen + vuln * 0.08
+        end
+    end
+    return pen
+end
+
+local function ComparePreScoreDesc(a, b)
+    return a.preScore > b.preScore
+end
+
+local function CompareScoreDesc(a, b)
+    return a.score > b.score
+end
+
+---@param d any
+---@return string
+function Game.ClampDifficulty(d)
+    return Util.ClampEnum(type(d) == "string" and d:lower() or nil, Game.DIFF_LABELS, Game.DEFAULT_DIFF)
+end
+
+---@param r any
+---@return string
+function Game.ClampRule(r)
+    return Util.ClampEnum(type(r) == "string" and r:lower() or nil, Game.RULE_LABELS, Game.DEFAULT_RULE)
+end
+
+---@param ruleKey any
+---@param fallenAce? boolean
+---@return TriadcraftRules
+function Game.MakeRules(ruleKey, fallenAce)
+    local k = Game.ClampRule(ruleKey)
+    return {
+        key = k,
+        same = (k == "same"),
+        plus = (k == "plus"),
+        reverse = (k == "reverse"),
+        fallenAce = fallenAce and true or false,
+    }
+end
+
+---@param v integer
+---@return string
+function Game.FormatRank(v)
+    return (v == 10) and "A" or tostring(v)
+end
+
+---@param id any
+---@return TriadcraftCard|nil
+function Game.GetCardById(id)
+    return CARDS_BY_ID[id]
+end
+
+---@param atk integer
+---@param def integer
+---@param rules? TriadcraftRules
+---@return boolean
+function Game.Beats(atk, def, rules)
+    if rules and rules.fallenAce then
+        if not rules.reverse then
+            if atk == 1 and def == 10 then return true end
+            if atk == 10 and def == 1 then return false end
+        else
+            if atk == 10 and def == 1 then return true end
+            if atk == 1 and def == 10 then return false end
+        end
+    end
+    if rules and rules.reverse then return atk < def end
+    return atk > def
+end
+
+---@param randomFn? fun(lo?: integer, hi?: integer): number
+---@return TriadcraftGame
+function Game.New(randomFn)
+    local g = setmetatable({}, Game)
+    g.random = randomFn or random
+    g.difficulty = Game.DEFAULT_DIFF
+    g.ruleKey = Game.DEFAULT_RULE
+    g.fallenAce = false
+    g.rules = Game.MakeRules(g.ruleKey, g.fallenAce)
+    g.board = {}
+    g.playerHand = {}
+    g.aiHand = {}
+    g.turn = "PLAYER"
+    g.state = STATE.IDLE
+    g.isTutorial = false
+    g.tutorialStep = nil
+    return g
+end
+
+function Game:ResetToIdle()
+    self.state = STATE.IDLE
+end
+
+function Game:ClearBoard()
+    self.board = {}
+    for r = 1, BOARD_SIZE do
+        self.board[r] = {}
+    end
+end
+
+function Game:PickRandomCardByStars(stars, usedIds)
+    local pool = CARDS_BY_STARS[stars] or CARDS_BY_STARS[1]
+    local candidates = {}
+    for _, c in ipairs(pool) do
+        if not usedIds[c.id] then candidates[#candidates + 1] = c end
+    end
+    if #candidates == 0 then candidates = pool end
+    local pick = candidates[self.random(1, #candidates)]
+    usedIds[pick.id] = true
+    return pick
+end
+
+function Game:DealHand(difficulty)
+    local recipe = DECK_RECIPES[Game.ClampDifficulty(difficulty)]
+    local hand, used = {}, {}
+    for i, stars in ipairs(recipe) do
+        hand[i] = self:PickRandomCardByStars(stars, used)
+    end
+    return hand
+end
+
+---@param difficulty? string
+---@param ruleKey? string
+---@param fallenAce? boolean
+function Game:StartMatch(difficulty, ruleKey, fallenAce)
+    self.isTutorial = false
+    self.tutorialStep = nil
+    self.difficulty = Game.ClampDifficulty(difficulty or self.difficulty)
+    self.ruleKey = Game.ClampRule(ruleKey or self.ruleKey)
+    self.fallenAce = fallenAce and true or false
+    self.rules = Game.MakeRules(self.ruleKey, self.fallenAce)
+
+    self:ClearBoard()
+    self.playerHand = self:DealHand(self.difficulty)
+    self.aiHand = self:DealHand(self.difficulty)
+    self.turn = (self.random(1, 2) == 1) and "PLAYER" or "AI"
+    self.state = STATE.PLAYING
+end
+
+---@param step table
+function Game:LoadTutorialStep(step)
+    self.isTutorial = true
+    self.tutorialStep = step
+    self.ruleKey = Game.ClampRule(step.ruleKey or "standard")
+    self.fallenAce = step.fallenAce and true or false
+    self.rules = Game.MakeRules(self.ruleKey, self.fallenAce)
+
+    self:ClearBoard()
+    for _, slot in ipairs(step.board or {}) do
+        self.board[slot.r][slot.c] = { card = slot.card, owner = slot.owner }
+    end
+
+    self.playerHand = {}
+    for i, c in ipairs(step.playerHand or {}) do
+        self.playerHand[i] = c
+    end
+    self.aiHand = {}
+    for i, c in ipairs(step.aiHand or {}) do
+        self.aiHand[i] = c
+    end
+
+    self.turn = "PLAYER"
+    self.state = STATE.PLAYING
+end
+
+---@param boardOverride? table
+---@param playerHandCount? integer
+---@param aiHandCount? integer
+---@return integer, integer
+function Game:GetScores(boardOverride, playerHandCount, aiHandCount)
+    local b = boardOverride or self.board
+    local pScore = (playerHandCount ~= nil) and playerHandCount or #self.playerHand
+    local aScore = (aiHandCount ~= nil) and aiHandCount or #self.aiHand
+    for r = 1, BOARD_SIZE do
+        local row = b[r]
+        if row then
+            for c = 1, BOARD_SIZE do
+                local cell = row[c]
+                if cell then
+                    if cell.owner == "PLAYER" then
+                        pScore = pScore + 1
+                    else
+                        aScore = aScore + 1
+                    end
+                end
+            end
+        end
+    end
+    return pScore, aScore
+end
+
+---@return integer
+function Game:CountBoardCards()
+    local n = 0
+    for r = 1, BOARD_SIZE do
+        for c = 1, BOARD_SIZE do
+            if self.board[r] and self.board[r][c] then n = n + 1 end
+        end
+    end
+    return n
+end
+
 function Game:ResolveMove(r, c, card, owner, rules, boardOverride)
     local b = boardOverride or self.board
     rules = rules or self.rules
@@ -401,9 +497,14 @@ function Game:EvaluateTutorialGoal(res)
     return met, not met
 end
 
+---@param owner "PLAYER"|"AI"
+---@param handIdx integer
+---@param r integer
+---@param c integer
+---@return table|nil
 function Game:PlaceCard(owner, handIdx, r, c)
     if self.state ~= STATE.PLAYING or owner ~= self.turn then return nil end
-    if r < 1 or r > Game.BOARD_SIZE or c < 1 or c > Game.BOARD_SIZE then return nil end
+    if r < 1 or r > BOARD_SIZE or c < 1 or c > BOARD_SIZE then return nil end
     if self.board[r][c] ~= nil then return nil end
 
     if self.isTutorial and self.tutorialStep and self.tutorialStep.targetCell then
@@ -414,7 +515,7 @@ function Game:PlaceCard(owner, handIdx, r, c)
     local hand = (owner == "PLAYER") and self.playerHand or self.aiHand
     local card = hand[handIdx]
     if not card then return nil end
-    table.remove(hand, handIdx)
+    remove(hand, handIdx)
 
     local res = self:ResolveMove(r, c, card, owner, self.rules, self.board)
     local pScore, aScore = self:GetScores()
@@ -443,7 +544,7 @@ function Game:PlaceCard(owner, handIdx, r, c)
         return result
     end
 
-    if self:CountBoardCards() >= Game.BOARD_SIZE * Game.BOARD_SIZE then
+    if self:CountBoardCards() >= BOARD_SIZE * BOARD_SIZE then
         self.state = STATE.FINISHED
         result.finished = true
         result.outcome = (pScore > aScore and "WIN") or (pScore < aScore and "LOSS") or "DRAW"
@@ -454,54 +555,25 @@ function Game:PlaceCard(owner, handIdx, r, c)
     return result
 end
 
-local function CloneBoard(board)
-    local copy = { {}, {}, {} }
-    for r = 1, Game.BOARD_SIZE do
-        for c = 1, Game.BOARD_SIZE do
-            local cell = board[r] and board[r][c]
-            if cell then copy[r][c] = { card = cell.card, owner = cell.owner } end
-        end
-    end
-    return copy
-end
-
--- Heuristic penalty for leaving weak card edges facing empty adjacent cells.
-local function ExposedEdgePenalty(board, r, c, rules)
-    local cell = board[r] and board[r][c]
-    if not cell then return 0 end
-    local pen = 0
-    for _, d in ipairs(DIRS) do
-        local nr, nc = r + d.dr, c + d.dc
-        if nr >= 1 and nr <= Game.BOARD_SIZE and nc >= 1 and nc <= Game.BOARD_SIZE and not board[nr][nc] then
-            local rank = cell.card.ranks[d.myDir]
-            local vuln = rules.reverse and (rank - 1) or (10 - rank)
-            pen = pen + vuln * 0.08
-        end
-    end
-    return pen
-end
-
 function Game:ChooseMasterMove(candidates)
     for _, cand in ipairs(candidates) do
         cand.preScore = cand.immediate + cand.safety
     end
-    table.sort(candidates, function(a, b)
-        return a.preScore > b.preScore
-    end)
+    sort(candidates, ComparePreScoreDesc)
 
-    local evalLimit = math.min(#candidates, 16)
-    local bestMove, bestValue = candidates[1], -math.huge
+    local evalLimit = min(#candidates, 16)
+    local bestMove, bestValue = candidates[1], -huge
     local aiRem, plRem = #self.aiHand - 1, #self.playerHand
 
     for i = 1, evalLimit do
         local cand = candidates[i]
         local b1 = cand.simBoard
-        local minDiffAfterReply = math.huge
+        local minDiffAfterReply = huge
         local foundReply = false
 
         for _, pCard in ipairs(self.playerHand) do
-            for pr = 1, Game.BOARD_SIZE do
-                for pc = 1, Game.BOARD_SIZE do
+            for pr = 1, BOARD_SIZE do
+                for pc = 1, BOARD_SIZE do
                     if not b1[pr][pc] then
                         foundReply = true
                         local b2 = CloneBoard(b1)
@@ -527,13 +599,14 @@ function Game:ChooseMasterMove(candidates)
     return bestMove.handIdx, bestMove.r, bestMove.c
 end
 
+---@return integer|nil, integer?, integer?
 function Game:ChooseAIMove()
     if self.state ~= STATE.PLAYING or self.turn ~= "AI" then return nil end
 
     local candidates = {}
     for hIdx, card in ipairs(self.aiHand) do
-        for r = 1, Game.BOARD_SIZE do
-            for c = 1, Game.BOARD_SIZE do
+        for r = 1, BOARD_SIZE do
+            for c = 1, BOARD_SIZE do
                 if not self.board[r][c] then
                     local simBoard = CloneBoard(self.board)
                     local res = self:ResolveMove(r, c, card, "AI", self.rules, simBoard)
@@ -556,28 +629,25 @@ function Game:ChooseAIMove()
         for _, cand in ipairs(candidates) do
             cand.score = cand.immediate + self.random() * 6.0
         end
-        table.sort(candidates, function(a, b)
-            return a.score > b.score
-        end)
-        local pick = candidates[self.random(1, math.min(3, #candidates))]
+        sort(candidates, CompareScoreDesc)
+        local pick = candidates[self.random(1, min(3, #candidates))]
         return pick.handIdx, pick.r, pick.c
     elseif self.difficulty == "adept" then
         for _, cand in ipairs(candidates) do
             cand.score = cand.immediate + cand.safety * 2.5 + self.random() * 0.4
         end
-        table.sort(candidates, function(a, b)
-            return a.score > b.score
-        end)
+        sort(candidates, CompareScoreDesc)
         return candidates[1].handIdx, candidates[1].r, candidates[1].c
     end
     return self:ChooseMasterMove(candidates)
 end
 
+---@return table
 function Game:Serialize()
     local cells = {}
     local idx = 0
-    for r = 1, Game.BOARD_SIZE do
-        for c = 1, Game.BOARD_SIZE do
+    for r = 1, BOARD_SIZE do
+        for c = 1, BOARD_SIZE do
             idx = idx + 1
             local cell = self.board[r] and self.board[r][c]
             cells[idx] = cell and { id = cell.card.id, owner = cell.owner } or 0
@@ -604,15 +674,19 @@ function Game:Serialize()
     }
 end
 
+---@param data any
+---@return boolean
 function Game:RestoreState(data)
     if type(data) ~= "table" or data.version ~= 1 or type(data.cells) ~= "table" or #data.cells ~= 9 then return false end
+    if type(data.playerHand) ~= "table" or type(data.aiHand) ~= "table" then return false end
+    if #data.playerHand > HAND_CARD_LIMIT or #data.aiHand > HAND_CARD_LIMIT then return false end
 
     -- Validate all cells & hands into locals first so failed restores never half-mutate self.
     local newBoard = { {}, {}, {} }
     local boardCount = 0
-    for r = 1, Game.BOARD_SIZE do
-        for c = 1, Game.BOARD_SIZE do
-            local entry = data.cells[(r - 1) * Game.BOARD_SIZE + c]
+    for r = 1, BOARD_SIZE do
+        for c = 1, BOARD_SIZE do
+            local entry = data.cells[(r - 1) * BOARD_SIZE + c]
             if type(entry) == "table" and entry.id and (entry.owner == "PLAYER" or entry.owner == "AI") then
                 local card = Game.GetCardById(entry.id)
                 if not card then return false end
@@ -623,18 +697,20 @@ function Game:RestoreState(data)
     end
 
     local newPlayerHand, newAiHand = {}, {}
-    for _, id in ipairs(data.playerHand or {}) do
+    for _, id in ipairs(data.playerHand) do
         local card = Game.GetCardById(id)
         if not card then return false end
         newPlayerHand[#newPlayerHand + 1] = card
     end
-    for _, id in ipairs(data.aiHand or {}) do
+    for _, id in ipairs(data.aiHand) do
         local card = Game.GetCardById(id)
         if not card then return false end
         newAiHand[#newAiHand + 1] = card
     end
 
-    if boardCount >= Game.BOARD_SIZE * Game.BOARD_SIZE or (#newPlayerHand == 0 and #newAiHand == 0) then return false end
+    local turn = (data.turn == "AI") and "AI" or "PLAYER"
+    if boardCount >= BOARD_SIZE * BOARD_SIZE then return false end
+    if (turn == "PLAYER" and #newPlayerHand == 0) or (turn == "AI" and #newAiHand == 0) then return false end
 
     self.isTutorial = false
     self.tutorialStep = nil
@@ -645,7 +721,7 @@ function Game:RestoreState(data)
     self.board = newBoard
     self.playerHand = newPlayerHand
     self.aiHand = newAiHand
-    self.turn = (data.turn == "AI") and "AI" or "PLAYER"
+    self.turn = turn
     self.state = STATE.PLAYING
     return true
 end

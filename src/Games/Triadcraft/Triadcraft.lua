@@ -1,9 +1,17 @@
+-- SPDX-FileCopyrightText: 2026 Juan Medina
+-- SPDX-License-Identifier: MIT
+
 -- Triadcraft: Game module registered with the shared Games shell.
--- Implements FFXIV Triple Triad sidebar, 3-step tutorial, persistence, win/streak records, and XP rewards.
 
 local _, ns = ...
 
+local floor = math.floor
+local max = math.max
+local min = math.min
+
+local STATE = ns.STATE
 local UI = ns.UI
+local COLORS = UI.COLORS
 local Util = ns.Util
 local Sidebar = ns.Sidebar
 local Registry = ns.Registry
@@ -25,56 +33,71 @@ local WIN_XP = {
 
 local EMPTY_STATS = { wins = 0, draws = 0, losses = 0, streak = 0, bestStreak = 0 }
 
+local TUTORIAL_OFFER_BODY = "Outscore your opponent on a 3x3 board using Azeroth hero & creature cards! "
+    .. "Features authentic FFXIV Plus, Same, Combo, Reverse, and Fallen Ace rules.\n\nWould you like a quick interactive tutorial?"
+
+---@class TriadcraftModule : GamesGameDef
+---@field game TriadcraftGame
+---@field board TriadcraftBoard
+---@field shell GamesAddon
+---@field db table
+---@field [string] any
 local Triadcraft = {
     id = "triadcraft",
     name = "Triadcraft",
     shortDesc = "FFXIV-style Triple Triad with Azeroth cards, Plus/Same combos, Reverse, and Fallen Ace.",
     icon = Tex("icon"),
-    tutorialOfferBody = "Outscore your opponent on a 3x3 board using Azeroth hero & creature cards! Features authentic FFXIV Plus, Same, Combo, Reverse, and Fallen Ace rules.\n\nWould you like a quick interactive tutorial?",
+    tutorialOfferBody = TUTORIAL_OFFER_BODY,
     tutorialCompleteBody = "You've mastered FFXIV Triple Triad rules!\n\nChoose an opponent difficulty and match rule to begin.",
     tutorialGuideText = "Select a card from your hand, then click the glowing slot on the board!",
     Game = Game,
     Board = Board,
     Tutorials = Tutorials,
 }
-ns.GameBase.Apply(Triadcraft)
 
+---@param gameDB table
 function Triadcraft:InitDB(gameDB)
     gameDB.difficulty = Game.ClampDifficulty(gameDB.difficulty)
     gameDB.ruleKey = Game.ClampRule(gameDB.ruleKey)
     gameDB.fallenAce = gameDB.fallenAce and true or false
-    gameDB.statsByDiff = gameDB.statsByDiff or {}
+    if type(gameDB.statsByDiff) ~= "table" then gameDB.statsByDiff = {} end
     for _, d in ipairs(Game.DIFFICULTIES) do
-        local st = gameDB.statsByDiff[d] or {}
-        st.wins = st.wins or 0
-        st.draws = st.draws or 0
-        st.losses = st.losses or 0
-        st.streak = st.streak or 0
-        st.bestStreak = st.bestStreak or 0
+        local st = type(gameDB.statsByDiff[d]) == "table" and gameDB.statsByDiff[d] or {}
+        st.wins = Util.ClampInt(st.wins, 0, 0)
+        st.draws = Util.ClampInt(st.draws, 0, 0)
+        st.losses = Util.ClampInt(st.losses, 0, 0)
+        st.streak = Util.ClampInt(st.streak, 0, 0)
+        st.bestStreak = Util.ClampInt(st.bestStreak, 0, 0)
         gameDB.statsByDiff[d] = st
     end
     self.db = gameDB
 end
 
+---@return string
 function Triadcraft:GetActiveDiff()
     local d = (self.game and not self.game.isTutorial and self.game.difficulty) or self.db.difficulty or Game.DEFAULT_DIFF
     return Game.ClampDifficulty(d)
 end
 
+---@return string
 function Triadcraft:GetActiveRule()
     local r = (self.game and not self.game.isTutorial and self.game.ruleKey) or self.db.ruleKey or Game.DEFAULT_RULE
     return Game.ClampRule(r)
 end
 
+---@return boolean
 function Triadcraft:GetActiveFallenAce()
     if self.game and not self.game.isTutorial then return self.game.fallenAce and true or false end
     return self.db.fallenAce and true or false
 end
 
+---@param diff string
+---@return table
 function Triadcraft:GetStats(diff)
     return self.db.statsByDiff[Game.ClampDifficulty(diff)] or EMPTY_STATS
 end
 
+---@param side any
 function Triadcraft:CreateSidebar(side)
     Sidebar.Header(side, "OPPONENT", -10)
     local diffItems = {}
@@ -96,7 +119,7 @@ function Triadcraft:CreateSidebar(side)
     local rStartX = -(rBtnW + rBtnGap * 0.5) + rBtnW * 0.5
     for idx, rKey in ipairs(Game.RULES) do
         local col = (idx - 1) % 2
-        local row = math.floor((idx - 1) / 2)
+        local row = floor((idx - 1) / 2)
         local b = MakeButton(side, rBtnW, 22, Game.RULE_LABELS[rKey], function()
             self:ChangeOption("ruleKey", Game.ClampRule(rKey))
         end, "default", 11)
@@ -114,9 +137,9 @@ function Triadcraft:CreateSidebar(side)
     scoreCard:SetPoint("TOPLEFT", 14, -156)
     scoreCard:SetPoint("TOPRIGHT", -14, -156)
     scoreCard:SetHeight(46)
-    self.sidePlayerScore = MakeText(scoreCard, 18, UI.COLORS.blue)
+    self.sidePlayerScore = MakeText(scoreCard, 18, COLORS.blue)
     self.sidePlayerScore:SetPoint("TOPLEFT", 12, -6)
-    self.sideAiScore = MakeText(scoreCard, 18, UI.COLORS.red)
+    self.sideAiScore = MakeText(scoreCard, 18, COLORS.red)
     self.sideAiScore:SetPoint("TOPRIGHT", -12, -6)
     self.sideTurnText = MakeText(scoreCard, 10, 0.24, 0.94, 0.88)
     self.sideTurnText:SetPoint("BOTTOM", 0, 5)
@@ -136,11 +159,11 @@ function Triadcraft:CreateSidebar(side)
     recBox:SetPoint("TOPLEFT", 14, -274)
     recBox:SetPoint("TOPRIGHT", -14, -274)
     recBox:SetPoint("BOTTOM", side, "BOTTOM", 0, 44)
-    self.recTitle = MakeText(recBox, 11, UI.COLORS.labelTeal)
+    self.recTitle = MakeText(recBox, 11, COLORS.labelTeal)
     self.recTitle:SetPoint("TOPLEFT", 10, -8)
     self.recWDL = MakeText(recBox, 13, 0.96, 0.98, 1.0)
     self.recWDL:SetPoint("TOPLEFT", 10, -30)
-    self.recStreak = MakeText(recBox, 11, UI.COLORS.gold)
+    self.recStreak = MakeText(recBox, 11, COLORS.gold)
     self.recStreak:SetPoint("TOPLEFT", 10, -52)
 
     Sidebar.BottomButton(side, "New Match", function()
@@ -160,6 +183,7 @@ function Triadcraft:OnRestored()
     self.db.fallenAce = self.game.fallenAce
 end
 
+---@return string
 function Triadcraft:GetHeaderStatus()
     local diffLabel = Game.DIFF_LABELS[self:GetActiveDiff()]
     local ruleLabel = Game.RULE_LABELS[self:GetActiveRule()]
@@ -167,6 +191,7 @@ function Triadcraft:GetHeaderStatus()
     return ("%s · %s%s"):format(diffLabel, ruleLabel, fa)
 end
 
+---@return string
 function Triadcraft:GetPickerStats()
     local diff = self:GetActiveDiff()
     local st = self:GetStats(diff)
@@ -190,9 +215,9 @@ function Triadcraft:RefreshSidebar()
     local pScore, aScore = g:GetScores()
     self.sidePlayerScore:SetText(("YOU  %d"):format(pScore))
     self.sideAiScore:SetText(("%d  AI"):format(aScore))
-    if g.state ~= ns.STATE.PLAYING then
+    if g.state ~= STATE.PLAYING then
         self.sideTurnText:SetText("Match Complete")
-        UI.SetTextColor(self.sideTurnText, UI.COLORS.gold)
+        UI.SetTextColor(self.sideTurnText, COLORS.gold)
     elseif g.turn == "PLAYER" then
         self.sideTurnText:SetText("Your Turn — Pick a card & slot")
         UI.SetTextColor(self.sideTurnText, { 0.24, 0.94, 0.88 })
@@ -237,7 +262,7 @@ function Triadcraft:UpdateStatsAndXP(diff, outcome, pScore)
         st.wins = (st.wins or 0) + 1
         st.streak = (st.streak or 0) + 1
         if st.streak > (st.bestStreak or 0) then st.bestStreak = st.streak end
-        local streakBonus = 15 * math.min(math.max(0, st.streak - 1), 4)
+        local streakBonus = 15 * min(max(0, st.streak - 1), 4)
         local sweepBonus = (pScore >= 8) and 20 or 0
         return (WIN_XP[diff] or 75) + streakBonus + sweepBonus, st
     elseif outcome == "DRAW" then
@@ -263,11 +288,11 @@ function Triadcraft:OnMatchFinished(res)
     local title, titleCol, soundKit
     if outcome == "WIN" then
         title = (pScore >= 8) and "Dominant Victory!" or "Victory!"
-        titleCol, soundKit = UI.COLORS.green, "QUEST_COMPLETED"
+        titleCol, soundKit = COLORS.green, "QUEST_COMPLETED"
     elseif outcome == "DRAW" then
-        title, titleCol, soundKit = "Draw!", UI.COLORS.gold, "IG_QUEST_LIST_COMPLETE"
+        title, titleCol, soundKit = "Draw!", COLORS.gold, "IG_QUEST_LIST_COMPLETE"
     else
-        title, titleCol, soundKit = "Defeat", UI.COLORS.red, "IG_MAINMENU_CLOSE"
+        title, titleCol, soundKit = "Defeat", COLORS.red, "IG_MAINMENU_CLOSE"
     end
     self.shell:PlaySound(soundKit)
 
@@ -286,4 +311,5 @@ function Triadcraft:OnMatchFinished(res)
     })
 end
 
+ns.GameBase.Apply(Triadcraft)
 Registry:RegisterGame(Triadcraft)

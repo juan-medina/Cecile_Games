@@ -1,14 +1,27 @@
--- Games: Shared UI helpers (palette, typography, configurable rims, panels, styled buttons, tooltips).
+-- SPDX-FileCopyrightText: 2026 Juan Medina
+-- SPDX-License-Identifier: MIT
+
+-- UI: Shared UI helpers (palette, typography, configurable rims, panels, styled buttons, tooltips, item icons).
 
 local _, ns = ...
 
+local RIM_SIDES = { "TOP", "BOTTOM", "LEFT", "RIGHT" }
+
+---@class GamesButtonStyle
+---@field bg number[]
+---@field bgHover number[]
+---@field border number[]
+---@field borderHover number[]
+---@field text number[]
+
+---@class GamesUI
 local UI = {}
 ns.UI = UI
 
 UI.FONT_FILE = "Fonts\\FRIZQT__.TTF"
+UI.QUESTION_MARK_ICON = 134400
 
-local RIM_SIDES = { "TOP", "BOTTOM", "LEFT", "RIGHT" }
-
+---@type table<string, number[]>
 UI.COLORS = {
     teal = { 0.18, 0.90, 0.85, 1.00 },
     tealBright = { 0.30, 0.96, 0.92, 1.00 },
@@ -32,6 +45,7 @@ UI.COLORS = {
     modalRim = { 0.16, 0.84, 0.78, 0.95 },
 }
 
+---@type table<string, GamesButtonStyle>
 UI.BTN_STYLES = {
     default = {
         bg = { 0.14, 0.16, 0.21, 0.96 },
@@ -77,18 +91,39 @@ UI.BTN_STYLES = {
     },
 }
 
+local COLORS = UI.COLORS
+local BTN_STYLES = UI.BTN_STYLES
+
+local function ApplyButtonVisual(btn, hovered)
+    local st = BTN_STYLES[btn._variant or "default"] or BTN_STYLES.default
+    local bg = hovered and st.bgHover or st.bg
+    local br = hovered and st.borderHover or st.border
+    btn._bg:SetColorTexture(bg[1], bg[2], bg[3], bg[4])
+    UI.SetRimColor(btn._borders, br)
+    btn._fs:SetTextColor(st.text[1], st.text[2], st.text[3])
+end
+
+---@param fs any
+---@param color number[]
 function UI.SetTextColor(fs, color)
     fs:SetTextColor(color[1] or 1, color[2] or 1, color[3] or 1, color[4])
 end
 
+---@param parent any
+---@param size number
+---@param rOrColor number|number[]
+---@param g? number|string
+---@param b? number
+---@param flags? string
+---@return any
 function UI.MakeText(parent, size, rOrColor, g, b, flags)
     local fs = parent:CreateFontString(nil, "OVERLAY")
     local r, colG, colB, f
     if type(rOrColor) == "table" then
         r, colG, colB = rOrColor[1] or 1, rOrColor[2] or 1, rOrColor[3] or 1
-        f = g
+        f = type(g) == "string" and g or flags
     else
-        r, colG, colB, f = rOrColor or 1, g or 1, b or 1, flags
+        r, colG, colB, f = rOrColor or 1, type(g) == "number" and g or 1, b or 1, flags
     end
     fs:SetFont(UI.FONT_FILE, size, f or "OUTLINE")
     fs:SetTextColor(r, colG, colB)
@@ -97,6 +132,13 @@ end
 
 -- insetOrOpts may be a numeric inset (negative = outset) or a table:
 -- { inset = 0, thickness = 1, layer = "OVERLAY", sublevel = 4 }
+---@param frame any
+---@param r number
+---@param g number
+---@param b number
+---@param a number
+---@param insetOrOpts? number|table
+---@return any[]
 function UI.AddRim(frame, r, g, b, a, insetOrOpts)
     local inset, thick, layer, sublevel = 0, 1, "OVERLAY", 4
     if type(insetOrOpts) == "table" then
@@ -126,6 +168,11 @@ function UI.AddRim(frame, r, g, b, a, insetOrOpts)
     return borders
 end
 
+---@param edges any[]|nil
+---@param rOrColor number|number[]
+---@param g? number
+---@param b? number
+---@param a? number
 function UI.SetRimColor(edges, rOrColor, g, b, a)
     if not edges then return end
     local r, colG, colB, colA
@@ -147,9 +194,14 @@ function UI.SetRimColor(edges, rOrColor, g, b, a)
     end
 end
 
+---@param parent any
+---@param bgColor? number[]
+---@param rimColor? number[]
+---@param rimOpts? number|table
+---@return any
 function UI.MakePanel(parent, bgColor, rimColor, rimOpts)
-    local bg = bgColor or UI.COLORS.panelBg
-    local rim = rimColor or UI.COLORS.panelRim
+    local bg = bgColor or COLORS.panelBg
+    local rim = rimColor or COLORS.panelRim
     local f = CreateFrame("Frame", nil, parent)
     local tex = f:CreateTexture(nil, "BACKGROUND")
     tex:SetAllPoints()
@@ -159,15 +211,14 @@ function UI.MakePanel(parent, bgColor, rimColor, rimOpts)
     return f
 end
 
-local function ApplyButtonVisual(btn, hovered)
-    local st = UI.BTN_STYLES[btn._variant or "default"] or UI.BTN_STYLES.default
-    local bg = hovered and st.bgHover or st.bg
-    local br = hovered and st.borderHover or st.border
-    btn._bg:SetColorTexture(bg[1], bg[2], bg[3], bg[4])
-    UI.SetRimColor(btn._borders, br)
-    btn._fs:SetTextColor(st.text[1], st.text[2], st.text[3])
-end
-
+---@param parent any
+---@param w number
+---@param h number
+---@param label? string
+---@param onClick? fun(self: any, mouseButton?: string)
+---@param variant? string
+---@param fontSize? number
+---@return any
 function UI.MakeButton(parent, w, h, label, onClick, variant, fontSize)
     local b = CreateFrame("Button", nil, parent)
     b:SetSize(w, h)
@@ -223,18 +274,25 @@ function UI.MakeButton(parent, w, h, label, onClick, variant, fontSize)
     return b
 end
 
+---@param owner any
+---@param anchor? string
+---@param title? string
+---@param lines? (string|any[])[]
+---@param titleColor? number[]
 function UI.ShowTooltip(owner, anchor, title, lines, titleColor)
     GameTooltip:SetOwner(owner, anchor or "ANCHOR_LEFT")
     GameTooltip:ClearLines()
     if title then
-        local tc = titleColor or UI.COLORS.tealBright
+        local tc = titleColor or COLORS.tealBright
         GameTooltip:AddLine(title, tc[1], tc[2], tc[3])
     end
-    for _, line in ipairs(lines or {}) do
-        if type(line) == "table" then
-            GameTooltip:AddLine(line[1], line[2] or 0.85, line[3] or 0.88, line[4] or 0.95, line[5])
-        else
-            GameTooltip:AddLine(line, 0.85, 0.88, 0.95)
+    if lines then
+        for _, line in ipairs(lines) do
+            if type(line) == "table" then
+                GameTooltip:AddLine(line[1], line[2] or 0.85, line[3] or 0.88, line[4] or 0.95, line[5])
+            else
+                GameTooltip:AddLine(line, 0.85, 0.88, 0.95)
+            end
         end
     end
     GameTooltip:Show()
@@ -242,4 +300,16 @@ end
 
 function UI.HideTooltip()
     GameTooltip:Hide()
+end
+
+---@param itemID? integer
+---@param fallback any
+---@return any
+function UI.GetItemIconSafe(itemID, fallback)
+    if itemID then
+        local tex = C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(itemID)
+        if not tex and GetItemIcon then tex = GetItemIcon(itemID) end
+        if tex and tex ~= UI.QUESTION_MARK_ICON then return tex end
+    end
+    return fallback
 end

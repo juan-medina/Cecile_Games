@@ -1,26 +1,41 @@
--- Games: Draggable minimap button and AddOn Compartment integration.
--- Compatible with third-party minimap managers (e.g., EllesmereUIMinimap flyout).
+-- SPDX-FileCopyrightText: 2026 Juan Medina
+-- SPDX-License-Identifier: MIT
+
+-- Minimap: Draggable minimap button and AddOn Compartment integration.
 
 local ADDON, ns = ...
 
-local MinimapBtn = {}
-ns.Minimap = MinimapBtn
+local rad = math.rad
+local cos = math.cos
+local sin = math.sin
+local sqrt = math.sqrt
+local max = math.max
+local min = math.min
+local deg = math.deg
+local atan2 = math.atan2
+
+local UI = ns.UI
 
 local ICON_TEX = "Interface\\AddOns\\" .. ADDON .. "\\media\\icon"
 local RADIUS_PADDING = 5
 local CORNER_INSET = 10
 
+---@class GamesMinimap
+---@field button? any
+local MinimapBtn = {}
+ns.Minimap = MinimapBtn
+
 local function Place(button, angle)
     if button:GetParent() ~= Minimap then return end
-    local rad = math.rad(angle or 155)
-    local x, y = math.cos(rad), math.sin(rad)
+    local r = rad(angle or 155)
+    local x, y = cos(r), sin(r)
     local halfW = Minimap:GetWidth() / 2 + RADIUS_PADDING
     local halfH = Minimap:GetHeight() / 2 + RADIUS_PADDING
     if GetMinimapShape and GetMinimapShape() == "SQUARE" then
-        local reachX = math.sqrt(2 * halfW * halfW) - CORNER_INSET
-        local reachY = math.sqrt(2 * halfH * halfH) - CORNER_INSET
-        x = math.max(-halfW, math.min(x * reachX, halfW))
-        y = math.max(-halfH, math.min(y * reachY, halfH))
+        local reachX = sqrt(2 * halfW * halfW) - CORNER_INSET
+        local reachY = sqrt(2 * halfH * halfH) - CORNER_INSET
+        x = max(-halfW, min(x * reachX, halfW))
+        y = max(-halfH, min(y * reachY, halfH))
     else
         x, y = x * halfW, y * halfH
     end
@@ -34,7 +49,7 @@ local function FollowCursor(button)
     if not cx then return end
     local scale = Minimap:GetEffectiveScale()
     local mx, my = GetCursorPosition()
-    ns.Addon.db.minimapAngle = math.deg(math.atan2(my / scale - cy, mx / scale - cx)) % 360
+    ns.Addon.db.minimapAngle = deg(atan2(my / scale - cy, mx / scale - cx)) % 360
     Place(button, ns.Addon.db.minimapAngle)
 end
 
@@ -53,18 +68,6 @@ local function ShowTooltip(owner, canDrag)
     GameTooltip:AddLine("Right-click: Settings", 1, 1, 1)
     if canDrag then GameTooltip:AddLine("Drag to move icon", 0.65, 0.65, 0.65) end
     GameTooltip:Show()
-end
-
-function Games_OnAddonCompartmentClick(_, mouseButton)
-    OnClick(mouseButton)
-end
-
-function Games_OnAddonCompartmentEnter(_, menuButton)
-    ShowTooltip(menuButton, false)
-end
-
-function Games_OnAddonCompartmentLeave()
-    GameTooltip:Hide()
 end
 
 function MinimapBtn:Create()
@@ -100,11 +103,11 @@ function MinimapBtn:Create()
         if btn:GetAlpha() < 0.05 then return end
         if not btn.dragging then ShowTooltip(btn, btn:GetParent() == Minimap) end
     end)
-    b:SetScript("OnLeave", GameTooltip_Hide)
+    b:SetScript("OnLeave", UI.HideTooltip)
     b:SetScript("OnDragStart", function(btn)
         if btn:GetParent() ~= Minimap then return end
         btn.dragging = true
-        GameTooltip_Hide()
+        UI.HideTooltip()
         btn:SetScript("OnUpdate", FollowCursor)
     end)
     b:SetScript("OnDragStop", function(btn)
@@ -123,6 +126,7 @@ function MinimapBtn:Update()
     if b:GetParent() == Minimap then Place(b, ns.Addon.db.minimapAngle) end
 end
 
+---@param shown boolean
 function MinimapBtn:SetVisible(shown)
     ns.Addon.db.minimap = shown and true or false
     local b = self.button
@@ -132,4 +136,16 @@ function MinimapBtn:SetVisible(shown)
         b:SetAlpha(1)
         Place(b, ns.Addon.db.minimapAngle)
     end
+end
+
+function Games_OnAddonCompartmentClick(_, mouseButton)
+    OnClick(mouseButton)
+end
+
+function Games_OnAddonCompartmentEnter(_, menuButton)
+    ShowTooltip(menuButton, false)
+end
+
+function Games_OnAddonCompartmentLeave()
+    UI.HideTooltip()
 end

@@ -1,13 +1,51 @@
--- Runecraft: Pure Lua 5.1 match-3 rune puzzle engine (no WoW API dependencies).
--- Resolving a player swap emits a deterministic sequence of animation steps for Board.lua.
+-- SPDX-FileCopyrightText: 2026 Juan Medina
+-- SPDX-License-Identifier: MIT
+
+-- RunecraftGame: Pure Lua 5.1 match-3 rune puzzle engine (no WoW API dependencies).
 
 local _, ns = ...
+
+local abs = math.abs
+local ceil = math.ceil
+local max = math.max
+local random = math.random
+local sort = table.sort
 
 local STATE = ns.STATE
 local Util = ns.Util
 
 ns.Runecraft = ns.Runecraft or {}
 
+local RIGHT_DOWN_DIRS = { { 0, 1 }, { 1, 0 } }
+local SPECIAL_SUFFIXES = { H = "stripe_h", V = "stripe_v", W = "wrapped" }
+local VALID_SPECIALS = { stripe_h = true, stripe_v = true, wrapped = true }
+
+---@class RunecraftPiece
+---@field id integer
+---@field kind "sweet"|"rainbow"
+---@field color? integer
+---@field special? "stripe_h"|"stripe_v"|"wrapped"
+---@field primed boolean
+
+---@class RunecraftCell
+---@field piece RunecraftPiece|nil
+
+---@class RunecraftGame
+---@field random fun(a?: integer, b?: integer): integer
+---@field nextPieceId integer
+---@field state string
+---@field grid RunecraftCell[][]
+---@field score integer
+---@field movesMade integer
+---@field runStartBest? integer
+---@field rows? integer
+---@field cols? integer
+---@field numColors? integer
+---@field mechanics? table<string, boolean>
+---@field isTutorial? boolean
+---@field tutorial? table
+---@field tutorialStepIndex? integer
+---@field tutorialStep? table
 local Game = {}
 Game.__index = Game
 Game.MIN_COLORS = 4
@@ -15,14 +53,6 @@ Game.MAX_COLORS = 6
 Game.DEFAULT_COLORS = 5
 Game.GRID_SIZE = 8
 ns.Runecraft.Game = Game
-
-local ORTHO_DIRS = { { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 } }
-local RIGHT_DOWN_DIRS = { { 0, 1 }, { 1, 0 } }
-local SPECIAL_SUFFIXES = { H = "stripe_h", V = "stripe_v", W = "wrapped" }
-
-function Game.ClampColors(n)
-    return Util.ClampInt(n, Game.DEFAULT_COLORS, Game.MIN_COLORS, Game.MAX_COLORS)
-end
 
 local function Key(r, c)
     return r * 32 + c
@@ -32,9 +62,130 @@ local function NewCell(piece)
     return { piece = piece }
 end
 
+local function RowCoord(r, c)
+    return r, c
+end
+
+local function ColCoord(c, r)
+    return r, c
+end
+
+local function CompareFormationCell(a, b)
+    return (a.r == b.r) and (a.c < b.c) or (a.r < b.r)
+end
+
+local function CollectFormationCells(clearSet, createdKeys)
+    local cells = {}
+    for key, entry in pairs(clearSet) do
+        cells[#cells + 1] = {
+            r = entry.r,
+            c = entry.c,
+            id = entry.piece and entry.piece.id,
+            color = entry.piece and entry.piece.color,
+            isForge = (createdKeys[key] == true),
+        }
+    end
+    sort(cells, CompareFormationCell)
+    return cells
+end
+
+local function BuildCluster(startRi, runs, cellRuns, visitedRun)
+    local clusterRuns = {}
+    local clusterKeys = {}
+    local rq = { startRi }
+    visitedRun[startRi] = true
+    local head = 1
+    while head <= #rq do
+        local ri = rq[head]
+        head = head + 1
+        local run = runs[ri]
+        clusterRuns[#clusterRuns + 1] = run
+        for _, pos in ipairs(run.cells) do
+            local key = Key(pos[1], pos[2])
+            if not clusterKeys[key] then
+                clusterKeys[key] = { r = pos[1], c = pos[2] }
+                for _, otherRi in ipairs(cellRuns[key]) do
+                    if not visitedRun[otherRi] then
+                        visitedRun[otherRi] = true
+                        rq[#rq + 1] = otherRi
+                    end
+                end
+            end
+        end
+    end
+    return clusterRuns, clusterKeys
+end
+
+local function ResolveSpecialSpec(clusterRuns, mechanics, swapDir)
+    local maxH, maxV = 0, 0
+    local hasH, hasV = false, false
+    for _, run in ipairs(clusterRuns) do
+        if run.dir == "h" then
+            hasH = true
+            if #run.cells > maxH then maxH = #run.cells end
+        else
+            hasV = true
+            if #run.cells > maxV then maxV = #run.cells end
+        end
+    end
+
+    if (maxH >= 5 or maxV >= 5) and mechanics.rainbow then
+        return "rainbow", nil
+    elseif hasH and hasV and mechanics.wrapped then
+        return "sweet", "wrapped"
+    elseif (maxH == 4 or maxV == 4) and mechanics.striped then
+        local special
+        if swapDir then
+            special = (swapDir.dr ~= 0) and "stripe_v" or "stripe_h"
+        else
+            special = (maxH == 4) and "stripe_v" or "stripe_h"
+        end
+        return "sweet", special
+    end
+    return nil, nil
+end
+
+local function PickForgeSpot(clusterRuns, clusterKeys, cellRuns, focus, reserved)
+    if focus then
+        for key, pos in pairs(clusterKeys) do
+            if focus[key] and not reserved[key] then return pos.r, pos.c end
+        end
+    end
+    for key, pos in pairs(clusterKeys) do
+        if #cellRuns[key] > 1 and not reserved[key] then return pos.r, pos.c end
+    end
+    local mid = clusterRuns[1].cells[ceil(#clusterRuns[1].cells / 2)]
+    if not reserved[Key(mid[1], mid[2])] then return mid[1], mid[2] end
+    for key, pos in pairs(clusterKeys) do
+        if not reserved[key] then return pos.r, pos.c end
+    end
+    return nil, nil
+end
+
+local function MarkCellForBlast(self, clearSet, r, c)
+    if not self:InBounds(r, c) then return end
+    local cell = self.grid[r][c]
+    if not cell then return end
+    clearSet[Key(r, c)] = {
+        r = r,
+        c = c,
+        piece = cell.piece,
+        viaBlast = true,
+        consumeWrappedNow = true,
+    }
+end
+
+---@param n any
+---@return integer
+function Game.ClampColors(n)
+    return Util.ClampInt(n, Game.DEFAULT_COLORS, Game.MIN_COLORS, Game.MAX_COLORS)
+end
+
+---@param randomFn? fun(a?: integer, b?: integer): integer
+---@return RunecraftGame
 function Game.New(randomFn)
     local g = setmetatable({}, Game)
-    g.random = randomFn or math.random
+    g.random = randomFn or random
     g.nextPieceId = 0
     g.state = STATE.IDLE
     g.grid = {}
@@ -44,6 +195,10 @@ function Game.New(randomFn)
     return g
 end
 
+---@param kind "sweet"|"rainbow"
+---@param color? integer
+---@param special? "stripe_h"|"stripe_v"|"wrapped"
+---@return RunecraftPiece
 function Game:NewPiece(kind, color, special)
     self.nextPieceId = self.nextPieceId + 1
     return {
@@ -55,24 +210,37 @@ function Game:NewPiece(kind, color, special)
     }
 end
 
+---@param r integer
+---@param c integer
+---@return boolean
 function Game:InBounds(r, c)
     return r >= 1 and r <= self.rows and c >= 1 and c <= self.cols
 end
 
+---@param r integer
+---@param c integer
+---@return RunecraftCell|nil
 function Game:Cell(r, c)
     local row = self.grid[r]
     return row and row[c]
 end
 
+---@param cell RunecraftCell|nil
+---@return boolean
 function Game:IsMatchableSweet(cell)
-    return cell and cell.piece and cell.piece.kind == "sweet" and not cell.piece.primed
+    return cell and cell.piece and cell.piece.kind == "sweet" and not cell.piece.primed and true or false
 end
 
+---@param r integer
+---@param c integer
+---@return boolean
 function Game:CanSwapCell(r, c)
     local cell = self:Cell(r, c)
-    return cell and cell.piece ~= nil
+    return cell ~= nil and cell.piece ~= nil
 end
 
+---@param color integer
+---@param fn fun(r: integer, c: integer, cell: RunecraftCell, piece: RunecraftPiece)
 function Game:ForEachColor(color, fn)
     for r = 1, self.rows do
         for c = 1, self.cols do
@@ -87,6 +255,11 @@ function Game:ResetToIdle()
     self.state = STATE.IDLE
 end
 
+---@param rows integer
+---@param cols integer
+---@param numColors integer
+---@param mechanics? table<string, boolean>
+---@param isTutorial? boolean
 function Game:ResetRun(rows, cols, numColors, mechanics, isTutorial)
     self.isTutorial = isTutorial and true or false
     self.rows = rows
@@ -104,6 +277,8 @@ function Game:ResetRun(rows, cols, numColors, mechanics, isTutorial)
     end
 end
 
+---@param numColors? integer
+---@param runStartBest? integer
 function Game:LoadBoard(numColors, runStartBest)
     self.tutorial = nil
     self.tutorialStepIndex = nil
@@ -114,6 +289,8 @@ function Game:LoadBoard(numColors, runStartBest)
     self.state = STATE.PLAYING
 end
 
+---@param tok string
+---@return RunecraftPiece|nil
 function Game:ParseTutorialToken(tok)
     if tok == "." or tok == "" then return nil end
     if tok == "R" then return self:NewPiece("rainbow", nil, nil) end
@@ -122,6 +299,8 @@ function Game:ParseTutorialToken(tok)
     return self:NewPiece("sweet", col, SPECIAL_SUFFIXES[tok:sub(2, 2)])
 end
 
+---@param tutDef table
+---@param stepIdx integer
 function Game:LoadTutorialStep(tutDef, stepIdx)
     local step = tutDef.steps[stepIdx]
     self.tutorial = tutDef
@@ -143,6 +322,9 @@ function Game:LoadTutorialStep(tutDef, stepIdx)
     self.state = STATE.PLAYING
 end
 
+---@param r integer
+---@param c integer
+---@return boolean
 function Game:IsTutorialTargetCell(r, c)
     if not self.isTutorial or not self.tutorialStep then return false end
     local f, t = self.tutorialStep.from, self.tutorialStep.to
@@ -180,6 +362,11 @@ function Game:PopulateInitialBoard()
     end
 end
 
+---@param runs table[]
+---@param dir "h"|"v"
+---@param outerCount integer
+---@param innerCount integer
+---@param coordFn fun(o: integer, i: integer): integer, integer
 function Game:ScanRunsInDirection(runs, dir, outerCount, innerCount, coordFn)
     for o = 1, outerCount do
         local i = 1
@@ -212,13 +399,7 @@ function Game:ScanRunsInDirection(runs, dir, outerCount, innerCount, coordFn)
     end
 end
 
-local function RowCoord(r, c)
-    return r, c
-end
-local function ColCoord(c, r)
-    return r, c
-end
-
+---@return table[]
 function Game:FindRuns()
     local runs = {}
     self:ScanRunsInDirection(runs, "h", self.rows, self.cols, RowCoord)
@@ -226,9 +407,12 @@ function Game:FindRuns()
     return runs
 end
 
+---@param r integer
+---@param c integer
+---@return boolean
 function Game:HasMatchAt(r, c)
     local cell = self:Cell(r, c)
-    if not self:IsMatchableSweet(cell) then return false end
+    if not cell or not cell.piece or not self:IsMatchableSweet(cell) then return false end
     local color = cell.piece.color
 
     for _, axis in ipairs(RIGHT_DOWN_DIRS) do
@@ -239,7 +423,7 @@ function Game:HasMatchAt(r, c)
             while true do
                 local nr, nc = r + dr * step * sign, c + dc * step * sign
                 local neighbor = self:Cell(nr, nc)
-                if self:IsMatchableSweet(neighbor) and neighbor.piece.color == color then
+                if neighbor and neighbor.piece and self:IsMatchableSweet(neighbor) and neighbor.piece.color == color then
                     count = count + 1
                     step = step + 1
                 else
@@ -252,9 +436,14 @@ function Game:HasMatchAt(r, c)
     return false
 end
 
+---@param r1 integer
+---@param c1 integer
+---@param r2 integer
+---@param c2 integer
+---@return boolean
 function Game:CanSwap(r1, c1, r2, c2)
     if not (self:InBounds(r1, c1) and self:InBounds(r2, c2)) then return false end
-    if math.abs(r1 - r2) + math.abs(c1 - c2) ~= 1 then return false end
+    if abs(r1 - r2) + abs(c1 - c2) ~= 1 then return false end
     if not (self:CanSwapCell(r1, c1) and self:CanSwapCell(r2, c2)) then return false end
     if self.isTutorial and self.tutorialStep then
         local f, t = self.tutorialStep.from, self.tutorialStep.to
@@ -265,10 +454,14 @@ function Game:CanSwap(r1, c1, r2, c2)
     return true
 end
 
+---@param p1 RunecraftPiece
+---@param p2 RunecraftPiece
+---@return boolean
 function Game:IsSpecialSwap(p1, p2)
     return p1.kind == "rainbow" or p2.kind == "rainbow" or (p1.special ~= nil and p2.special ~= nil)
 end
 
+---@return integer[]|nil
 function Game:FindValidMove()
     for r = 1, self.rows do
         for c = 1, self.cols do
@@ -290,6 +483,7 @@ function Game:FindValidMove()
     return nil
 end
 
+---@return integer
 function Game:MostCommonSweetColor()
     local counts = {}
     for color = 1, self.numColors do
@@ -311,23 +505,6 @@ end
 
 -- Clear wave pipeline ----------------------------------------------------------------
 
-local function CollectFormationCells(clearSet, createdKeys)
-    local cells = {}
-    for key, entry in pairs(clearSet) do
-        cells[#cells + 1] = {
-            r = entry.r,
-            c = entry.c,
-            id = entry.piece and entry.piece.id,
-            color = entry.piece and entry.piece.color,
-            isForge = (createdKeys[key] == true),
-        }
-    end
-    table.sort(cells, function(a, b)
-        return (a.r == b.r) and (a.c < b.c) or (a.r < b.r)
-    end)
-    return cells
-end
-
 function Game:DetonateChain(clearSet, createdKeys, blastOrigins, explosions)
     local queue = {}
     local visitedDet = {}
@@ -345,8 +522,10 @@ function Game:DetonateChain(clearSet, createdKeys, blastOrigins, explosions)
         end
     end
 
-    for _, origin in ipairs(blastOrigins or {}) do
-        visitedDet[Key(origin.r, origin.c)] = true
+    if blastOrigins then
+        for _, origin in ipairs(blastOrigins) do
+            visitedDet[Key(origin.r, origin.c)] = true
+        end
     end
 
     local function HitCell(r, c)
@@ -463,7 +642,7 @@ function Game:ExecuteClearWave(params)
     local clearedVisuals, primedWrapped, clearedCount = self:ApplyClears(clearSet, createdKeys)
     local createdEvents = self:SpawnCreatedSpecials(createdList)
 
-    local mult = math.max(1, cascade)
+    local mult = max(1, cascade)
     local points = ((params.basePoints or 0) + clearedCount * 30 + #explosions * 120) * mult
     self.score = self.score + points
 
@@ -577,79 +756,6 @@ function Game:DetonatePrimedWrapped(steps, cascade)
     return true
 end
 
-local function BuildCluster(startRi, runs, cellRuns, visitedRun)
-    local clusterRuns = {}
-    local clusterKeys = {}
-    local rq = { startRi }
-    visitedRun[startRi] = true
-    local head = 1
-    while head <= #rq do
-        local ri = rq[head]
-        head = head + 1
-        local run = runs[ri]
-        clusterRuns[#clusterRuns + 1] = run
-        for _, pos in ipairs(run.cells) do
-            local key = Key(pos[1], pos[2])
-            if not clusterKeys[key] then
-                clusterKeys[key] = { r = pos[1], c = pos[2] }
-                for _, otherRi in ipairs(cellRuns[key]) do
-                    if not visitedRun[otherRi] then
-                        visitedRun[otherRi] = true
-                        rq[#rq + 1] = otherRi
-                    end
-                end
-            end
-        end
-    end
-    return clusterRuns, clusterKeys
-end
-
-local function ResolveSpecialSpec(clusterRuns, mechanics, swapDir)
-    local maxH, maxV = 0, 0
-    local hasH, hasV = false, false
-    for _, run in ipairs(clusterRuns) do
-        if run.dir == "h" then
-            hasH = true
-            if #run.cells > maxH then maxH = #run.cells end
-        else
-            hasV = true
-            if #run.cells > maxV then maxV = #run.cells end
-        end
-    end
-
-    if (maxH >= 5 or maxV >= 5) and mechanics.rainbow then
-        return "rainbow", nil
-    elseif hasH and hasV and mechanics.wrapped then
-        return "sweet", "wrapped"
-    elseif (maxH == 4 or maxV == 4) and mechanics.striped then
-        local special
-        if swapDir then
-            special = (swapDir.dr ~= 0) and "stripe_v" or "stripe_h"
-        else
-            special = (maxH == 4) and "stripe_v" or "stripe_h"
-        end
-        return "sweet", special
-    end
-    return nil, nil
-end
-
-local function PickForgeSpot(clusterRuns, clusterKeys, cellRuns, focus, reserved)
-    if focus then
-        for key, pos in pairs(clusterKeys) do
-            if focus[key] and not reserved[key] then return pos.r, pos.c end
-        end
-    end
-    for key, pos in pairs(clusterKeys) do
-        if #cellRuns[key] > 1 and not reserved[key] then return pos.r, pos.c end
-    end
-    local mid = clusterRuns[1].cells[math.ceil(#clusterRuns[1].cells / 2)]
-    if not reserved[Key(mid[1], mid[2])] then return mid[1], mid[2] end
-    for key, pos in pairs(clusterKeys) do
-        if not reserved[key] then return pos.r, pos.c end
-    end
-    return nil, nil
-end
-
 function Game:CollectMatchWave(runs, focus, swapDir)
     local clearSet = {}
     local cellRuns = {}
@@ -694,7 +800,7 @@ end
 
 function Game:ResolveCascade(steps, focus, cascade, swapDir)
     while true do
-        if self:DetonatePrimedWrapped(steps, math.max(1, cascade)) then
+        if self:DetonatePrimedWrapped(steps, max(1, cascade)) then
             cascade = cascade + 1
         else
             local runs = self:FindRuns()
@@ -721,21 +827,9 @@ end
 
 -- Special swap execution -------------------------------------------------------------
 
-local function MarkCellForBlast(self, clearSet, r, c)
-    if not self:InBounds(r, c) then return end
-    local cell = self.grid[r][c]
-    if not cell then return end
-    clearSet[Key(r, c)] = {
-        r = r,
-        c = c,
-        piece = cell.piece,
-        viaBlast = true,
-        consumeWrappedNow = true,
-    }
-end
-
 function Game:ExecuteRainbowCombo(p1, r1, c1, r2, c2, clearSet, explosions)
-    if p1.kind == "rainbow" and self.grid[r2][c2].piece.kind == "rainbow" then
+    local p2 = self.grid[r2][c2].piece
+    if p1.kind == "rainbow" and p2 and p2.kind == "rainbow" then
         explosions[#explosions + 1] = { r = r2, c = c2, kind = "supernova" }
         for r = 1, self.rows do
             for c = 1, self.cols do
@@ -748,7 +842,8 @@ function Game:ExecuteRainbowCombo(p1, r1, c1, r2, c2, clearSet, explosions)
     local rbR, rbC = (p1.kind == "rainbow") and r1 or r2, (p1.kind == "rainbow") and c1 or c2
     local otR, otC = (p1.kind == "rainbow") and r2 or r1, (p1.kind == "rainbow") and c2 or c1
     local other = self.grid[otR][otC].piece
-    local targetColor = other.color or self:MostCommonSweetColor()
+    local otherSpec = other and other.special
+    local targetColor = (other and other.color) or self:MostCommonSweetColor()
 
     MarkCellForBlast(self, clearSet, rbR, rbC)
     MarkCellForBlast(self, clearSet, otR, otC)
@@ -756,18 +851,18 @@ function Game:ExecuteRainbowCombo(p1, r1, c1, r2, c2, clearSet, explosions)
 
     local flip = 0
     self:ForEachColor(targetColor, function(r, c, _, piece)
-        if other.special == "stripe_h" or other.special == "stripe_v" then
+        if otherSpec == "stripe_h" or otherSpec == "stripe_v" then
             flip = flip + 1
             piece.special = (flip % 2 == 1) and "stripe_h" or "stripe_v"
-        elseif other.special == "wrapped" then
+        elseif otherSpec == "wrapped" then
             piece.special = "wrapped"
         end
         MarkCellForBlast(self, clearSet, r, c)
     end)
 
-    if other.special == "stripe_h" or other.special == "stripe_v" then
+    if otherSpec == "stripe_h" or otherSpec == "stripe_v" then
         return "rainbow_stripe", 600
-    elseif other.special == "wrapped" then
+    elseif otherSpec == "wrapped" then
         return "rainbow_wrapped", 700
     end
     return "rainbow", 400
@@ -830,6 +925,11 @@ function Game:ExecuteSpecialSwap(steps, r1, c1, r2, c2)
     steps[#steps + 1] = self:ApplyGravity()
 end
 
+---@param r1 integer
+---@param c1 integer
+---@param r2 integer
+---@param c2 integer
+---@return table[]|nil
 function Game:Swap(r1, c1, r2, c2)
     if self.state ~= STATE.PLAYING or not self:CanSwap(r1, c1, r2, c2) then return nil end
 
@@ -876,6 +976,7 @@ function Game:Swap(r1, c1, r2, c2)
     return steps
 end
 
+---@return table|nil
 function Game:Serialize()
     if self.isTutorial or self.state ~= STATE.PLAYING then return nil end
     local gridCopy = {}
@@ -897,6 +998,8 @@ function Game:Serialize()
     }
 end
 
+---@param saved any
+---@return boolean
 function Game:RestoreState(saved)
     if type(saved) ~= "table" or type(saved.grid) ~= "table" then return false end
     if saved.levelId and saved.levelId > 0 and not saved.isEndless then return false end
@@ -920,7 +1023,8 @@ function Game:RestoreState(saved)
                 if sc.p.k == "rainbow" then
                     piece = self:NewPiece("rainbow", nil, nil)
                 elseif sc.p.k == "sweet" and sc.p.col ~= nil then
-                    piece = self:NewPiece("sweet", Util.ClampInt(sc.p.col, 1, 1, numColors), sc.p.s)
+                    local special = Util.ClampEnum(sc.p.s, VALID_SPECIALS, nil)
+                    piece = self:NewPiece("sweet", Util.ClampInt(sc.p.col, 1, 1, numColors), special)
                     piece.primed = sc.p.pr and true or false
                 else
                     return false
@@ -942,9 +1046,9 @@ function Game:RestoreState(saved)
     self.tutorialStepIndex = nil
     self.tutorialStep = nil
     self.mechanics = { striped = true, wrapped = true, rainbow = true }
-    self.movesMade = math.max(0, math.floor(tonumber(saved.movesMade) or 0))
-    self.score = math.max(0, math.floor(tonumber(saved.score) or 0))
-    self.runStartBest = saved.runStartBest and math.max(0, math.floor(tonumber(saved.runStartBest) or 0)) or nil
+    self.movesMade = Util.ClampInt(saved.movesMade, 0, 0)
+    self.score = Util.ClampInt(saved.score, 0, 0)
+    self.runStartBest = saved.runStartBest ~= nil and Util.ClampInt(saved.runStartBest, 0, 0) or nil
     self.state = STATE.PLAYING
     return true
 end

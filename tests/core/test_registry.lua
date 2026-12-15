@@ -9,6 +9,13 @@ describe("Core.Registry", function()
         Registry = ns.Registry
     end)
 
+    it("starts empty with nil default game id", function()
+        assert.equal(Registry:Count(), 0)
+        assert.is_nil(Registry:GetDefaultGameId())
+        assert.is_nil(Registry:GetGame(nil))
+        assert.is_nil(Registry:GetGame(123))
+    end)
+
     it("validates game definitions strictly", function()
         assert.throws(function()
             Registry:RegisterGame("not a table")
@@ -19,7 +26,15 @@ describe("Core.Registry", function()
         end, "non%-empty string 'id'")
 
         assert.throws(function()
+            Registry:RegisterGame({ id = 123, name = "Bad" })
+        end, "non%-empty string 'id'")
+
+        assert.throws(function()
             Registry:RegisterGame({ id = "valid", name = "" })
+        end, "non%-empty string 'name'")
+
+        assert.throws(function()
+            Registry:RegisterGame({ id = "valid", name = 42 })
         end, "non%-empty string 'name'")
     end)
 

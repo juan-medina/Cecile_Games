@@ -10,11 +10,14 @@ Harness.InstallGlobals()
 
 local function DiscoverTestFiles()
     local files = {}
-    local pipe = io.popen('dir /b /s "tests\\test_*.lua" 2>nul')
+    local isWindows = package.config:sub(1, 1) == "\\"
+    local cmd = isWindows and 'dir /b /s "tests\\test_*.lua" 2>nul' or "find tests -type f -name 'test_*.lua' 2>/dev/null"
+    local pipe = io.popen(cmd)
     if pipe then
         for line in pipe:lines() do
             local normalized = line:gsub("\\", "/")
-            local rel = normalized:match("(tests/.*)$")
+            local rel = normalized:match("/(tests/[^/]+/test_[^/]+%.lua)$") or normalized:match("^(tests/.+)$")
+            if not rel then rel = normalized:match("/(tests/test_[^/]+%.lua)$") end
             if rel then files[#files + 1] = rel end
         end
         pipe:close()

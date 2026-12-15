@@ -25,20 +25,13 @@ read_globals = {
     "GameTooltip",
     "GameTooltip_Hide",
     "UISpecialFrames",
-    "GameFontNormal",
-    "GameFontHighlight",
-    "GameFontNormalSmall",
-    "GameFontHighlightSmall",
-    "BackdropTemplateMixin",
     "Mixin",
-    "hooksecurefunc",
     "CreateColor",
     "CreateVector3D",
 
     -- WoW timers, items, audio, state & input
     "C_Timer",
     "C_Item",
-    "C_Sound",
     "C_MountJournal",
     "SOUNDKIT",
     "PlaySound",
@@ -49,11 +42,6 @@ read_globals = {
     "GetMinimapShape",
     "GetItemIcon",
     "GetTime",
-    "GetScreenWidth",
-    "GetScreenHeight",
-    "IsShiftKeyDown",
-    "IsControlKeyDown",
-    "IsAltKeyDown",
     "IsMouseButtonDown",
     "MouseIsOver",
 
@@ -73,14 +61,12 @@ read_globals = {
     "SettingsPanel",
     "HideUIPanel",
     "InterfaceOptions_AddCategory",
+    "InterfaceOptionsFrame",
 
     -- WoW Lua extensions
-    "bit",
     "strtrim",
-    "strsplit",
     "wipe",
     "tinsert",
-    "tremove",
 }
 
 files["tests/**"] = {

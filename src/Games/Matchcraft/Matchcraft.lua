@@ -1,10 +1,16 @@
+-- SPDX-FileCopyrightText: 2026 Juan Medina
+-- SPDX-License-Identifier: MIT
+
 -- Matchcraft: Game module registered with the shared Games shell.
--- Implements sidebar controls, 2-step tutorial lifecycle, persistence, best clear records, and XP rewards.
 
 local _, ns = ...
 
+local floor = math.floor
+local huge = math.huge
+
 local STATE = ns.STATE
 local UI = ns.UI
+local COLORS = UI.COLORS
 local Util = ns.Util
 local Sidebar = ns.Sidebar
 local Registry = ns.Registry
@@ -23,6 +29,28 @@ local CLEAR_BONUS_XP = {
     ["4x5"] = 120,
 }
 
+local TUTORIAL_OFFER_BODY = "Flip cards to reveal 3D Azeroth creatures and match every pair!\n\n"
+    .. "Choose 3x4, 4x4, or 4x5 boards. Would you like a quick interactive tutorial?"
+
+---@class MatchcraftModule : GamesGameDef
+---@field game MatchcraftGame
+---@field board MatchcraftBoard
+---@field shell GamesAddon
+---@field db table
+---@field [string] any
+local Matchcraft = {
+    id = "matchcraft",
+    name = "Matchcraft",
+    shortDesc = "Flip cards to match 3D Azeroth NPCs, creatures, mounts, and bosses.",
+    icon = Board.CARD_BACK_ICON,
+    tutorialOfferBody = TUTORIAL_OFFER_BODY,
+    tutorialCompleteBody = "You've mastered Matchcraft!\n\nPick a board size and creature deck to begin.",
+    tutorialGuideText = "Click two cards to reveal 3D Azeroth creatures and match every pair!",
+    Game = Game,
+    Board = Board,
+    Tutorials = Tutorials,
+}
+
 local function RecordKey(presetKey, deckKey)
     return ("%s:%s"):format(presetKey or Game.DEFAULT_PRESET, deckKey or Game.DEFAULT_DECK)
 end
@@ -32,46 +60,12 @@ local function RecordAscCmp(a, b)
     return (a.time or 0) < (b.time or 0)
 end
 
-local Matchcraft = {
-    id = "matchcraft",
-    name = "Matchcraft",
-    shortDesc = "Flip cards to match 3D Azeroth NPCs, creatures, mounts, and bosses.",
-    icon = Board.CARD_BACK_ICON,
-    tutorialOfferBody = "Flip cards to reveal 3D Azeroth creatures and match every pair!\n\nChoose 3x4, 4x4, or 4x5 boards. Would you like a quick interactive tutorial?",
-    tutorialCompleteBody = "You've mastered Matchcraft!\n\nPick a board size and creature deck to begin.",
-    tutorialGuideText = "Click two cards to reveal 3D Azeroth creatures and match every pair!",
-    Game = Game,
-    Board = Board,
-    Tutorials = Tutorials,
-}
-ns.GameBase.Apply(Matchcraft)
-
-function Matchcraft:InitDB(gameDB)
-    Creatures.EnsureLoaded()
-    gameDB.presetKey = Game.GetPreset(gameDB.presetKey).key
-    gameDB.deckKey = Creatures.ClampDeck(gameDB.deckKey)
-    gameDB.clearedCount = Util.ClampInt(gameDB.clearedCount, 0, 0)
-    gameDB.bestByMode = gameDB.bestByMode or {}
-    gameDB.recordsByMode = gameDB.recordsByMode or {}
-    self.db = gameDB
-end
-
-function Matchcraft:GetActivePresetKey()
-    local k = (self.game and not self.game.isTutorial and self.game.presetKey) or self.db.presetKey
-    return Game.GetPreset(k).key
-end
-
-function Matchcraft:GetActiveDeckKey()
-    local k = (self.game and not self.game.isTutorial and self.game.deckKey) or self.db.deckKey
-    return Creatures.ClampDeck(k)
-end
-
-function Matchcraft:GetBestRecord(presetKey, deckKey)
-    return self.db.bestByMode[RecordKey(presetKey, deckKey)]
-end
-
-function Matchcraft:GetTopRecords(presetKey, deckKey)
-    return self.db.recordsByMode[RecordKey(presetKey, deckKey)] or {}
+local function SanitizeRecord(entry)
+    if type(entry) ~= "table" then return nil end
+    return {
+        turns = Util.ClampInt(entry.turns, 0, 0),
+        time = Util.ClampInt(entry.time, 0, 0),
+    }
 end
 
 local function BuildDeckItems()
@@ -82,6 +76,50 @@ local function BuildDeckItems()
     return items
 end
 
+---@param gameDB table
+function Matchcraft:InitDB(gameDB)
+    Creatures.EnsureLoaded()
+    gameDB.presetKey = Game.GetPreset(gameDB.presetKey).key
+    gameDB.deckKey = Creatures.ClampDeck(gameDB.deckKey)
+    gameDB.clearedCount = Util.ClampInt(gameDB.clearedCount, 0, 0)
+    if type(gameDB.bestByMode) ~= "table" then gameDB.bestByMode = {} end
+    for k, v in pairs(gameDB.bestByMode) do
+        gameDB.bestByMode[k] = SanitizeRecord(v)
+    end
+    if type(gameDB.recordsByMode) ~= "table" then gameDB.recordsByMode = {} end
+    for k, list in pairs(gameDB.recordsByMode) do
+        if type(list) ~= "table" then gameDB.recordsByMode[k] = nil end
+    end
+    self.db = gameDB
+end
+
+---@return string
+function Matchcraft:GetActivePresetKey()
+    local k = (self.game and not self.game.isTutorial and self.game.presetKey) or self.db.presetKey
+    return Game.GetPreset(k).key
+end
+
+---@return string
+function Matchcraft:GetActiveDeckKey()
+    local k = (self.game and not self.game.isTutorial and self.game.deckKey) or self.db.deckKey
+    return Creatures.ClampDeck(k)
+end
+
+---@param presetKey string
+---@param deckKey string
+---@return { turns: integer, time: integer }|nil
+function Matchcraft:GetBestRecord(presetKey, deckKey)
+    return self.db.bestByMode[RecordKey(presetKey, deckKey)]
+end
+
+---@param presetKey string
+---@param deckKey string
+---@return table[]
+function Matchcraft:GetTopRecords(presetKey, deckKey)
+    return self.db.recordsByMode[RecordKey(presetKey, deckKey)] or {}
+end
+
+---@param side any
 function Matchcraft:CreateSidebar(side)
     self.lastShownSecond = -1
     self.knownDeckCount = 0
@@ -124,13 +162,13 @@ function Matchcraft:CreateSidebar(side)
         y = -142,
         valOffsetY = -14,
         valueSize = 18,
-        labelColor = UI.COLORS.labelTeal,
-        valueColor = UI.COLORS.green,
+        labelColor = COLORS.labelTeal,
+        valueColor = COLORS.green,
     })
     self.turnsStat = Sidebar.StatPair(side, "TURNS", { point = "TOP", x = 0, y = -142, valOffsetY = -14, valueSize = 18 })
     self.timeStat = Sidebar.StatPair(side, "TIME", { point = "TOPRIGHT", x = -14, y = -142, valOffsetY = -14, valueSize = 18 })
 
-    self.streakText = MakeText(side, 11, UI.COLORS.gold)
+    self.streakText = MakeText(side, 11, COLORS.gold)
     self.streakText:SetPoint("TOP", 0, -184)
 
     self.topList = Sidebar.TopList(side, {
@@ -163,25 +201,30 @@ end
 function Matchcraft:OnRestored()
     self.db.presetKey = self.game.presetKey
     self.db.deckKey = self.game.deckKey
-    self.lastShownSecond = math.floor(self.game.elapsed or 0)
+    self.lastShownSecond = floor(self.game.elapsed or 0)
 end
 
+---@param stepIdx integer
+---@return GamesTutorialStep|nil
 function Matchcraft:StartTutorialStep(stepIdx)
     Creatures.EnsureLoaded()
     return ns.GameBase.StartTutorialStep(self, stepIdx)
 end
 
+---@param forceNew? boolean
 function Matchcraft:StartGame(forceNew)
     Creatures.EnsureLoaded()
     ns.GameBase.StartGame(self, forceNew)
 end
 
+---@return string
 function Matchcraft:GetHeaderStatus()
     local p = self:GetActivePresetKey()
     local info = Creatures.GetDeckInfo(self:GetActiveDeckKey())
     return ("%s · %s"):format(p, (info and info.label) or "Classic Cast")
 end
 
+---@return string
 function Matchcraft:GetPickerStats()
     local p = self:GetActivePresetKey()
     local d = self:GetActiveDeckKey()
@@ -214,7 +257,7 @@ function Matchcraft:RefreshSidebar()
 
     self.pairsStat:SetValue(("%d/%d"):format(g.matches or 0, g.totalPairs or 0))
     self.turnsStat:SetValue(g.turns or 0)
-    local sec = math.floor(g.elapsed or 0)
+    local sec = floor(g.elapsed or 0)
     self.lastShownSecond = sec
     self.timeStat:SetValue(Util.FormatTime(sec))
     self.streakText:SetText(("Streak: %d   Best Streak: %d"):format(g.streak or 0, g.bestStreak or 0))
@@ -227,12 +270,13 @@ function Matchcraft:RefreshSidebar()
     end)
 end
 
+---@param dt number
 function Matchcraft:OnUpdate(dt)
     self.board:OnUpdate(dt)
     local g = self.game
     if self:IsPlaying() and g.hasStartedMove and self.shell.frame:IsShown() and not self.shell:IsOverlayShown() then
         g:Tick(dt)
-        local sec = math.floor(g.elapsed)
+        local sec = floor(g.elapsed)
         if sec ~= self.lastShownSecond then
             self.lastShownSecond = sec
             self.timeStat:SetValue(Util.FormatTime(sec))
@@ -266,7 +310,7 @@ function Matchcraft:RecordClear(presetKey, deckKey, turns, elapsed)
     local modeKey = RecordKey(presetKey, deckKey)
     local prevBest = self:GetBestRecord(presetKey, deckKey)
     -- Fewer turns wins; ties break on faster clear time.
-    local isBest = (not prevBest) or (turns < (prevBest.turns or math.huge)) or (turns == prevBest.turns and elapsed < (prevBest.time or math.huge))
+    local isBest = (not prevBest) or (turns < (prevBest.turns or huge)) or (turns == prevBest.turns and elapsed < (prevBest.time or huge))
 
     self.db.clearedCount = (self.db.clearedCount or 0) + 1
     if isBest then self.db.bestByMode[modeKey] = { turns = turns, time = elapsed } end
@@ -281,7 +325,7 @@ function Matchcraft:OnBoardCleared()
     local deckKey = Creatures.ClampDeck(g.deckKey)
     local deckInfo = Creatures.GetDeckInfo(deckKey)
     local turns = g.turns or 0
-    local elapsed = math.floor(g.elapsed or 0)
+    local elapsed = floor(g.elapsed or 0)
     local bestStreak = g.bestStreak or 0
 
     local isBest, best = self:RecordClear(presetKey, deckKey, turns, elapsed)
@@ -292,7 +336,7 @@ function Matchcraft:OnBoardCleared()
 
     self.shell:ShowResult({
         title = isBest and "New Best Clear!" or "Board Cleared!",
-        titleColor = isBest and UI.COLORS.gold or UI.COLORS.green,
+        titleColor = isBest and COLORS.gold or COLORS.green,
         detail = ("Board: %s (%s)\nTurns: %d\nTime: %s\nBest Streak: %d\nBest Record: %s"):format(
             presetKey,
             (deckInfo and deckInfo.label) or "Classic Cast",
@@ -305,4 +349,5 @@ function Matchcraft:OnBoardCleared()
     })
 end
 
+ns.GameBase.Apply(Matchcraft)
 Registry:RegisterGame(Matchcraft)

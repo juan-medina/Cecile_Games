@@ -1,9 +1,14 @@
--- Games: Blizzard AddOn options launcher, flight-path auto-open, WoW events, and slash commands.
+-- SPDX-FileCopyrightText: 2026 Juan Medina
+-- SPDX-License-Identifier: MIT
+
+-- Events: Blizzard AddOn options launcher, flight-path auto-open, WoW events, and slash commands.
 
 local ADDON, ns = ...
 
 local UI = ns.UI
+local COLORS = UI.COLORS
 local Registry = ns.Registry
+---@type GamesAddon
 local Addon = ns.Addon
 
 local MakeText = UI.MakeText
@@ -14,7 +19,7 @@ function Addon:RegisterBlizzardOptions()
     self.optionsRegistered = true
 
     local panel = CreateFrame("Frame")
-    local title = MakeText(panel, 20, UI.COLORS.teal)
+    local title = MakeText(panel, 20, COLORS.teal)
     title:SetPoint("TOPLEFT", 20, -20)
     title:SetText("Games")
 
@@ -25,8 +30,9 @@ function Addon:RegisterBlizzardOptions()
     local openBtn = MakeButton(panel, 210, 32, "Open Games Settings", function()
         if Addon:GuardCombat() then return end
         if SettingsPanel and SettingsPanel:IsShown() and HideUIPanel then HideUIPanel(SettingsPanel) end
+        if InterfaceOptionsFrame and InterfaceOptionsFrame:IsShown() and HideUIPanel then HideUIPanel(InterfaceOptionsFrame) end
         C_Timer.After(0, function()
-            Addon:ShowSettings()
+            Addon:OpenSettings()
         end)
     end, "primary")
     openBtn:SetPoint("TOPLEFT", desc, "BOTTOMLEFT", 0, -20)
@@ -95,7 +101,7 @@ events:SetScript("OnEvent", function(_, event, arg1)
             Addon:CheckTaxi()
         end)
     elseif event == "DISPLAY_SIZE_CHANGED" or event == "UI_SCALE_CHANGED" then
-        Addon:UpdateLayout()
+        if not InCombatLockdown() and Addon.frame and Addon.frame:IsShown() then Addon:UpdateLayout() end
     end
 end)
 

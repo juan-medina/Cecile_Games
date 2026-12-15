@@ -1,8 +1,17 @@
--- Games: Shared 3/4-screen addon shell, frame layout, chrome, sound, and DB initialization.
+-- SPDX-FileCopyrightText: 2026 Juan Medina
+-- SPDX-License-Identifier: MIT
+
+-- Shell: Shared 3/4-screen addon shell, frame layout, chrome, sound, and DB initialization.
 
 local ADDON, ns = ...
 
+local floor = math.floor
+local max = math.max
+local min = math.min
+
 local UI = ns.UI
+local COLORS = UI.COLORS
+local Util = ns.Util
 local Registry = ns.Registry
 
 local MakeText = UI.MakeText
@@ -16,20 +25,54 @@ local XP_BAR_H = 28
 local MIN_W, MIN_H = 680, 520
 local TUTORIAL_BANNER_OFFSET = 78
 
+---@class GamesDB
+---@field sound boolean
+---@field minimap boolean
+---@field minimapAngle number
+---@field flightAutoOpen boolean
+---@field playerLevel integer
+---@field playerXP integer
+---@field totalXP integer
+---@field activeGameId? string
+---@field games table<string, table>
+
+---@class GamesAddon
+---@field db? GamesDB
+---@field frame? any
+---@field mounted? table<string, { stage: any, sidebar: any }>
+---@field activeGame? GamesGameDef
+---@field inTutorial? boolean
+---@field activeTutorialStep? integer
+---@field activeTutorialStepInfo? GamesTutorialStep
+---@field runXpEarned? integer
+---@field runLeveledUp? integer
+---@field openedByFlight? boolean
+---@field onTaxi? boolean
+---@field overlayFrame? any
+---@field gamePickerPage? any
+---@field tutOfferPage? any
+---@field tutCompletePage? any
+---@field settingsPage? any
+---@field resultPage? any
+---@field [string] any
 local Addon = {}
 ns.Addon = Addon
 Addon.DEFAULT_ICON = DEFAULT_ICON
 Addon.HEADER_H = HEADER_H
 Addon.XP_BAR_H = XP_BAR_H
 
+---@param msg any
 function Addon:Print(msg)
-    print("|cff22d3ee[Games]|r " .. msg)
+    print("|cff22d3ee[Games]|r " .. tostring(msg))
 end
 
+---@return boolean
 function Addon:IsSoundEnabled()
     return not self.db or self.db.sound ~= false
 end
 
+---@param kitName string
+---@param ... string
 function Addon:PlaySound(kitName, ...)
     if not self:IsSoundEnabled() or not SOUNDKIT or not PlaySound then return end
     local kit = SOUNDKIT[kitName]
@@ -45,24 +88,26 @@ function Addon:PlaySound(kitName, ...)
     if kit then PlaySound(kit) end
 end
 
+---@return boolean
 function Addon:IsOverlayShown()
     return self.overlayFrame and self.overlayFrame:IsShown() and true or false
 end
 
 function Addon:InitDB()
-    local db = GamesDB or {}
+    local db = type(GamesDB) == "table" and GamesDB or {}
     GamesDB = db
-    if db.sound == nil then db.sound = true end
-    if db.minimap == nil then db.minimap = true end
-    if db.minimapAngle == nil then db.minimapAngle = 155 end
-    if db.flightAutoOpen == nil then db.flightAutoOpen = true end
-    if db.playerLevel == nil then db.playerLevel = 1 end
-    if db.playerXP == nil then db.playerXP = 0 end
-    if db.totalXP == nil then db.totalXP = 0 end
+    db.sound = db.sound ~= false
+    db.minimap = db.minimap ~= false
+    local angle = tonumber(db.minimapAngle)
+    db.minimapAngle = angle and (angle % 360) or 155
+    db.flightAutoOpen = db.flightAutoOpen ~= false
+    db.playerLevel = Util.ClampInt(db.playerLevel, 1, 1)
+    db.playerXP = Util.ClampInt(db.playerXP, 0, 0)
+    db.totalXP = Util.ClampInt(db.totalXP, 0, 0)
 
-    db.games = db.games or {}
+    if type(db.games) ~= "table" then db.games = {} end
     for _, g in ipairs(Registry:GetGames()) do
-        db.games[g.id] = db.games[g.id] or {}
+        if type(db.games[g.id]) ~= "table" then db.games[g.id] = {} end
         local gdb = db.games[g.id]
         if gdb.seenTutorial == nil then
             gdb.seenTutorial = false
@@ -72,31 +117,34 @@ function Addon:InitDB()
         if g.InitDB then g:InitDB(gdb) end
     end
 
-    if not db.activeGameId or not Registry:GetGame(db.activeGameId) then db.activeGameId = Registry:GetDefaultGameId() end
+    if type(db.activeGameId) ~= "string" or not Registry:GetGame(db.activeGameId) then db.activeGameId = Registry:GetDefaultGameId() end
 
     self.db = db
 end
 
+---@param game? GamesGameDef
+---@return table|nil
 function Addon:GetGameDB(game)
     local g = game or self.activeGame
     if not g or not self.db then return nil end
-    self.db.games[g.id] = self.db.games[g.id] or {}
+    if type(self.db.games[g.id]) ~= "table" then self.db.games[g.id] = {} end
     return self.db.games[g.id]
 end
 
+---@return integer, integer
 function Addon:FrameSize()
     local sw, sh = UIParent:GetWidth(), UIParent:GetHeight()
     if not sw or sw <= 0 then sw = 1280 end
     if not sh or sh <= 0 then sh = 720 end
-    local w = math.max(MIN_W, math.floor(sw * 0.75))
-    local h = math.max(MIN_H, math.floor(sh * 0.75))
+    local w = max(MIN_W, floor(sw * 0.75))
+    local h = max(MIN_H, floor(sh * 0.75))
     return w, h
 end
 
 function Addon:UpdateLayout()
     if not self.frame then return end
     local w, h = self:FrameSize()
-    local sideW = math.max(240, math.min(315, math.floor(w * 0.28)))
+    local sideW = max(240, min(315, floor(w * 0.28)))
     local pad = 12
     local stageAvailW = w - sideW - pad * 3
     local stageAvailH = h - HEADER_H - XP_BAR_H - pad * 2
@@ -172,7 +220,7 @@ function Addon:CreateUI()
     icon:SetPoint("LEFT", 12, 0)
     self.headerIcon = icon
 
-    local title = MakeText(header, 16, UI.COLORS.teal)
+    local title = MakeText(header, 16, COLORS.teal)
     title:SetPoint("LEFT", icon, "RIGHT", 10, 0)
     title:SetText("Games")
     self.headerTitle = title
@@ -239,7 +287,7 @@ function Addon:CreateUI()
     self:CreateOverlays(f)
 
     f:SetScript("OnUpdate", function(_, elapsed)
-        if self.activeGame and self.activeGame.OnUpdate then self.activeGame:OnUpdate(math.min(elapsed, 0.05)) end
+        if self.activeGame and self.activeGame.OnUpdate then self.activeGame:OnUpdate(min(elapsed, 0.05)) end
     end)
     f:SetScript("OnShow", function()
         self:UpdateLayout()
@@ -265,17 +313,18 @@ function Addon:CreateUI()
     if startId then self:SelectGame(startId) end
 end
 
+---@param bar any
 function Addon:CreateTutorialSidebar(bar)
     local tutSide = CreateFrame("Frame", nil, bar)
     tutSide:SetAllPoints()
     tutSide:Hide()
     self.tutSidebar = tutSide
 
-    local tBadge = MakeText(tutSide, 16, UI.COLORS.headerTeal)
+    local tBadge = MakeText(tutSide, 16, COLORS.headerTeal)
     tBadge:SetPoint("TOP", 0, -24)
     tBadge:SetText("TUTORIAL")
 
-    local tSub = MakeText(tutSide, 11, UI.COLORS.gold)
+    local tSub = MakeText(tutSide, 11, COLORS.gold)
     tSub:SetPoint("TOP", tBadge, "BOTTOM", 0, -6)
     tSub:SetText("Learn the Mechanics")
 
@@ -283,7 +332,7 @@ function Addon:CreateTutorialSidebar(bar)
     self.tutSideIcon:SetSize(56, 56)
     self.tutSideIcon:SetPoint("TOP", tSub, "BOTTOM", 0, -20)
 
-    self.tutSideTitle = MakeText(tutSide, 15, UI.COLORS.white)
+    self.tutSideTitle = MakeText(tutSide, 15, COLORS.white)
     self.tutSideTitle:SetPoint("TOP", self.tutSideIcon, "BOTTOM", 0, -10)
 
     self.tutSideStep = MakeText(tutSide, 12, 0.75, 0.86, 0.95)
@@ -302,6 +351,7 @@ function Addon:CreateTutorialSidebar(bar)
     skipSideBtn:SetPoint("BOTTOM", tutSide, "BOTTOM", 0, 24)
 end
 
+---@param parent any
 function Addon:CreateTutorialBanner(parent)
     local banner = CreateFrame("Frame", nil, parent)
     banner:SetPoint("TOPLEFT", parent, "TOPLEFT", 4, -2)
@@ -319,7 +369,7 @@ function Addon:CreateTutorialBanner(parent)
     banner.icon:SetSize(44, 44)
     banner.icon:SetPoint("LEFT", 14, 0)
 
-    banner.title = MakeText(banner, 13, UI.COLORS.headerTeal)
+    banner.title = MakeText(banner, 13, COLORS.headerTeal)
     banner.title:SetPoint("TOPLEFT", banner.icon, "TOPRIGHT", 12, -4)
 
     banner.prompt = MakeText(banner, 12, 0.96, 0.96, 0.98)

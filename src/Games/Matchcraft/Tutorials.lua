@@ -1,10 +1,9 @@
--- Matchcraft: Interactive 2-step tutorial definitions.
+-- SPDX-FileCopyrightText: 2026 Juan Medina
+-- SPDX-License-Identifier: MIT
+
+-- MatchcraftTutorials: Interactive 2-step tutorial definitions.
 
 local _, ns = ...
-
-ns.Matchcraft = ns.Matchcraft or {}
-local Tutorials = {}
-ns.Matchcraft.Tutorials = Tutorials
 
 local STEPS = {
     {
@@ -32,10 +31,19 @@ local STEPS = {
     },
 }
 
+ns.Matchcraft = ns.Matchcraft or {}
+
+---@class MatchcraftTutorials
+local Tutorials = {}
+ns.Matchcraft.Tutorials = Tutorials
+
+---@return integer
 function Tutorials.Count()
     return #STEPS
 end
 
+---@param idx integer
+---@return table|nil
 function Tutorials.Get(idx)
     return STEPS[idx]
 end

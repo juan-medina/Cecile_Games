@@ -1,69 +1,115 @@
---[[
-Games: GameBase mixin and Shell <-> Game hook contract.
+-- SPDX-FileCopyrightText: 2026 Juan Medina
+-- SPDX-License-Identifier: MIT
 
-Every game registered with ns.Registry implements (or inherits from GameBase) the hooks below:
-
-Required on game definition table:
-  id, name, shortDesc, icon
-  InitDB(self, gameDB)                -- Normalize SavedVariables subtable & store self.db = gameDB
-  GetHeaderStatus(self) -> string     -- Short status displayed in top shell header
-  GetPickerStats(self) -> string      -- 1-line summary on the Game Picker card
-  RefreshSidebar(self)                -- Update sidebar widgets from live model/DB
-  NewRun(self)                        -- Start a fresh non-tutorial run in self.game
-  OnRestored(self)                    -- Sync DB/local state after self.game:RestoreState succeeds
-
-Optional metadata:
-  tutorialOfferBody, tutorialCompleteBody, tutorialCompleteIcon, tutorialGuideText
-
-Defaulted by GameBase (override only when needed):
-  Mount(self, shell, stageParent, sidebarParent)
-  GetTutorialStepCount(self) -> number
-  StartTutorialStep(self, stepIdx) -> { title, icon, prompt, guideText } | nil
-  StopTutorial(self)
-  HasSavedSession(self) -> bool
-  StartGame(self, forceNew)
-  IsPlaying(self) -> bool
-  SaveSession(self)
-  ClearSession(self)
-  OnResize(self, availW, availH)
-  OnUpdate(self, dt)
-  OnHide(self)
-  OnDeactivate(self)
-  ResetProgress(self)
-  ShowLevelUpEffect(self, newLevel)
-  OnTutorialStepDone(self)
-
-Expected model (self.game) & board (self.board) interface for defaults:
-  self.game: isTutorial, state (ns.STATE.*), Serialize(), RestoreState(data), LoadTutorialStep(step), ResetToIdle()
-  self.board: BindGame(game), Resize(w, h), OnUpdate(dt), ClearAllAnimations(), FinishAndSnap(), SpawnCenterPopup(text, size, color)
-]]
+-- GameBase: Shared mixin and Shell <-> Game lifecycle contract.
 
 local _, ns = ...
 
 local STATE = ns.STATE
-local UI = ns.UI
+local COLORS = ns.UI.COLORS
 
+---@class GamesTutorialStep
+---@field title string
+---@field icon? any
+---@field prompt? string
+---@field guideText? string
+
+---@class GamesGameModel
+---@field isTutorial? boolean
+---@field state string
+---@field Serialize? fun(self: any): table|nil
+---@field RestoreState? fun(self: any, data: table): boolean
+---@field LoadTutorialStep? fun(self: any, step: table)
+---@field ResetToIdle? fun(self: any)
+
+---@class GamesGameBoard
+---@field BindGame fun(self: any, game: any)
+---@field Resize fun(self: any, w: number, h: number)
+---@field OnUpdate fun(self: any, dt: number)
+---@field ClearAllAnimations fun(self: any)
+---@field FinishAndSnap fun(self: any)
+---@field SpawnCenterPopup? fun(self: any, text: string, size?: number, color?: number[])
+
+---@class GamesGameDef
+---@field id string
+---@field name string
+---@field shortDesc? string
+---@field icon? any
+---@field tutorialOfferBody? string
+---@field tutorialCompleteBody? string
+---@field tutorialCompleteIcon? any
+---@field tutorialGuideText? string
+---@field Game? { New: fun(): GamesGameModel }
+---@field Board? { New: fun(stageParent: any, owner: GamesGameDef): GamesGameBoard }
+---@field Tutorials? { Count: fun(): integer, Get: fun(stepIdx?: integer): GamesTutorialStep|nil }
+---@field shell? GamesAddon
+---@field db? table
+---@field game? GamesGameModel
+---@field board? GamesGameBoard
+---@field runStartBest? integer
+---@field InitDB? fun(self: GamesGameDef, gameDB: table)
+---@field GetHeaderStatus? fun(self: GamesGameDef): string
+---@field GetPickerStats? fun(self: GamesGameDef): string
+---@field RefreshSidebar? fun(self: GamesGameDef)
+---@field CreateSidebar? fun(self: GamesGameDef, sidebarParent: any)
+---@field NewRun? fun(self: GamesGameDef)
+---@field OnRestored? fun(self: GamesGameDef)
+---@field Mount? fun(self: GamesGameDef, shell: GamesAddon, stageParent: any, sidebarParent: any)
+---@field GetTutorialStepCount? fun(self: GamesGameDef): integer
+---@field StartTutorialStep? fun(self: GamesGameDef, stepIdx: integer): GamesTutorialStep|nil
+---@field StopTutorial? fun(self: GamesGameDef)
+---@field HasSavedSession? fun(self: GamesGameDef): boolean
+---@field StartGame? fun(self: GamesGameDef, forceNew?: boolean)
+---@field IsPlaying? fun(self: GamesGameDef): boolean
+---@field SaveSession? fun(self: GamesGameDef)
+---@field ClearSession? fun(self: GamesGameDef)
+---@field OnResize? fun(self: GamesGameDef, availW: number, availH: number)
+---@field OnUpdate? fun(self: GamesGameDef, dt: number)
+---@field OnHide? fun(self: GamesGameDef)
+---@field OnDeactivate? fun(self: GamesGameDef)
+---@field ResetProgress? fun(self: GamesGameDef)
+---@field ShowLevelUpEffect? fun(self: GamesGameDef, newLevel: integer)
+---@field OnTutorialStepDone? fun(self: GamesGameDef)
+---@field [string] any
+
+---@class GamesGameBase : GamesGameDef
 local GameBase = {}
 ns.GameBase = GameBase
 
+---@generic T : table
+---@param target T
+---@return T
 function GameBase.Apply(target)
+    if type(target) ~= "table" then error("Games.GameBase.Apply expected a table", 2) end
     for k, v in pairs(GameBase) do
         if k ~= "Apply" and target[k] == nil then target[k] = v end
     end
     return target
 end
 
+---@param shell GamesAddon
+---@param stageParent any
+---@param sidebarParent any
 function GameBase:Mount(shell, stageParent, sidebarParent)
+    if type(self.Game) ~= "table" or type(self.Game.New) ~= "function" then
+        error("Games.GameBase:Mount requires Game.New on " .. tostring(self.id or "game"), 2)
+    end
+    if type(self.Board) ~= "table" or type(self.Board.New) ~= "function" then
+        error("Games.GameBase:Mount requires Board.New on " .. tostring(self.id or "game"), 2)
+    end
     self.shell = shell
     self.game = self.Game.New()
     self.board = self.Board.New(stageParent, self)
     if self.CreateSidebar then self:CreateSidebar(sidebarParent) end
 end
 
+---@return integer
 function GameBase:GetTutorialStepCount()
     return self.Tutorials and self.Tutorials.Count() or 0
 end
 
+---@param stepIdx integer
+---@return GamesTutorialStep|nil
 function GameBase:StartTutorialStep(stepIdx)
     if not self.Tutorials then return nil end
     local step = self.Tutorials.Get(stepIdx)
@@ -83,17 +129,19 @@ function GameBase:StopTutorial()
     if self.board then self.board:ClearAllAnimations() end
 end
 
+---@return boolean
 function GameBase:HasSavedSession()
-    return self.db and self.db.savedGame ~= nil
+    return self.db and self.db.savedGame ~= nil and true or false
 end
 
+---@return boolean
 function GameBase:IsPlaying()
-    return self.game and not self.game.isTutorial and self.game.state == STATE.PLAYING
+    return self.game and not self.game.isTutorial and self.game.state == STATE.PLAYING and true or false
 end
 
 function GameBase:SaveSession()
     if not self.db or not self.game then return end
-    if self:IsPlaying() then
+    if self:IsPlaying() and self.game.Serialize then
         local data = self.game:Serialize()
         if data then self.db.savedGame = data end
     end
@@ -104,6 +152,7 @@ function GameBase:ClearSession()
     self.db.savedGame = nil
 end
 
+---@param forceNew? boolean
 function GameBase:StartGame(forceNew)
     if not forceNew and self:IsPlaying() then
         self.board:FinishAndSnap()
@@ -113,7 +162,7 @@ function GameBase:StartGame(forceNew)
         return
     end
 
-    if not forceNew and self.db and self.db.savedGame and self.game:RestoreState(self.db.savedGame) then
+    if not forceNew and self.db and self.db.savedGame and self.game.RestoreState and self.game:RestoreState(self.db.savedGame) then
         if self.OnRestored then self:OnRestored() end
         self.board:BindGame(self.game)
         self:RefreshSidebar()
@@ -128,12 +177,15 @@ function GameBase:StartGame(forceNew)
     self:RefreshSidebar()
 end
 
+---@param availW number
+---@param availH number
 function GameBase:OnResize(availW, availH)
     if not self.board then return end
     self.board:Resize(availW, availH)
     self:RefreshSidebar()
 end
 
+---@param dt number
 function GameBase:OnUpdate(dt)
     if self.board then self.board:OnUpdate(dt) end
 end
@@ -153,10 +205,9 @@ function GameBase:ResetProgress()
     if self.game and self.game.ResetToIdle then self.game:ResetToIdle() end
 end
 
+---@param newLevel integer
 function GameBase:ShowLevelUpEffect(newLevel)
-    if self.board and self.board.SpawnCenterPopup then
-        self.board:SpawnCenterPopup(("LEVEL UP! Lv. %d"):format(newLevel), 24, UI.COLORS.goldBright)
-    end
+    if self.board and self.board.SpawnCenterPopup then self.board:SpawnCenterPopup(("LEVEL UP! Lv. %d"):format(newLevel), 24, COLORS.goldBright) end
 end
 
 function GameBase:OnTutorialStepDone()

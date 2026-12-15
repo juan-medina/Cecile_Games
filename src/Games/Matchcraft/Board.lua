@@ -1,27 +1,22 @@
---[[
-Matchcraft: Responsive 3D PlayerModel card grid, creature nameplates, flip/mismatch state, and popups.
+-- SPDX-FileCopyrightText: 2026 Juan Medina
+-- SPDX-License-Identifier: MIT
 
-Owner callback contract (self.owner):
-  OnMatchFound(res)
-  OnTurnFinished()
-  OnBoardCleared()
-  OnTutorialStepDone()
-]]
+-- MatchcraftBoard: Responsive 3D PlayerModel card grid, creature nameplates, flip/mismatch state, and popups.
 
 local _, ns = ...
 
+local floor = math.floor
+local max = math.max
+local min = math.min
+
 local STATE = ns.STATE
 local UI = ns.UI
+local COLORS = UI.COLORS
 local FX = ns.FX
+local Animator = ns.Animator
 local Addon = ns.Addon
 
-ns.Matchcraft = ns.Matchcraft or {}
-local Board = {}
-Board.__index = Board
-ns.Matchcraft.Board = Board
-
-Board.CARD_BACK_ICON = 133177 -- Interface\ICONS\INV_Helmet_74
-
+local CARD_BACK_ICON = 133177 -- Interface\ICONS\INV_Helmet_74
 local MISMATCH_DELAY = 0.95
 local MAX_CARDS = 20
 local CARD_GAP = 9
@@ -31,6 +26,16 @@ local HOVER_BACK_RIM = { 0.22, 0.94, 0.88, 1.00 }
 local MATCHED_RIM = { 0.24, 0.92, 0.56, 0.95 }
 local MISMATCH_RIM = { 0.96, 0.30, 0.32, 1.00 }
 local UP_RIM = { 0.22, 0.94, 0.88, 0.95 }
+
+ns.Matchcraft = ns.Matchcraft or {}
+
+---@class MatchcraftBoard
+---@field owner MatchcraftModule
+---@field [string] any
+local Board = {}
+Board.__index = Board
+Board.CARD_BACK_ICON = CARD_BACK_ICON
+ns.Matchcraft.Board = Board
 
 local function ApplyModelLight(model)
     if not model or not model.SetLight then return end
@@ -49,56 +54,6 @@ local function ApplyModelLight(model)
     if not ok then pcall(model.SetLight, model, true, false, -0.6, 0.8, -0.7, 0.85, 1, 1, 1, 0.95, 1, 1, 1) end
 end
 
-function Board.New(parentFrame, owner)
-    local b = setmetatable({}, Board)
-    b.parent = parentFrame
-    b.owner = owner
-    b.rows = 4
-    b.cols = 4
-    b.cardW = 90
-    b.cardH = 115
-    b.gap = CARD_GAP
-    b.slots = {}
-    b.anim = ns.Animator.New()
-    b.wonPending = false
-
-    local frame = CreateFrame("Frame", nil, parentFrame)
-    frame:SetPoint("CENTER", parentFrame, "CENTER", 0, 0)
-    b.frame = frame
-
-    local bgFill = frame:CreateTexture(nil, "BACKGROUND", nil, -1)
-    bgFill:SetAllPoints()
-    bgFill:SetColorTexture(0.05, 0.06, 0.09, 0.90)
-
-    UI.AddRim(frame, 0, 0, 0, 0.95, { inset = -2, sublevel = 5 })
-    UI.AddRim(frame, 0.14, 0.78, 0.72, 0.75, { inset = -1, sublevel = 5 })
-
-    local baseLevel = frame:GetFrameLevel()
-
-    local gridHost = CreateFrame("Frame", nil, frame)
-    gridHost:SetPoint("CENTER", frame, "CENTER", 0, 0)
-    gridHost:SetFrameLevel(baseLevel + 2)
-    b.gridHost = gridHost
-
-    local fxLayer = CreateFrame("Frame", nil, frame)
-    fxLayer:SetAllPoints()
-    fxLayer:SetFrameLevel(baseLevel + 10)
-    b.fxLayer = fxLayer
-    b.textPool = FX.CreateTextPool(fxLayer, 20)
-
-    for idx = 1, MAX_CARDS do
-        b.slots[idx] = b:CreateCardSlot(idx, gridHost)
-    end
-
-    -- Re-initialize active PlayerModels whenever the window is shown again,
-    -- because hiding a parent frame tears down PlayerModel GPU state in WoW.
-    frame:SetScript("OnShow", function()
-        b:RefreshVisibleModels()
-    end)
-
-    return b
-end
-
 local function CreateCardBack(btn)
     local back = CreateFrame("Frame", nil, btn)
     back:SetAllPoints()
@@ -114,7 +69,7 @@ local function CreateCardBack(btn)
     local emblem = back:CreateTexture(nil, "ARTWORK", nil, 1)
     emblem:SetSize(34, 34)
     emblem:SetPoint("CENTER", 0, 0)
-    emblem:SetTexture(Board.CARD_BACK_ICON)
+    emblem:SetTexture(CARD_BACK_ICON)
     emblem:SetDesaturated(true)
     emblem:SetAlpha(0.40)
     back.emblem = emblem
@@ -170,6 +125,59 @@ local function CreateCardFront(board, btn)
     end)
 
     return front, model
+end
+
+---@param parentFrame any
+---@param owner MatchcraftModule
+---@return MatchcraftBoard
+function Board.New(parentFrame, owner)
+    local b = setmetatable({}, Board)
+    b.parent = parentFrame
+    b.owner = owner
+    b.rows = 4
+    b.cols = 4
+    b.cardW = 90
+    b.cardH = 115
+    b.gap = CARD_GAP
+    b.slots = {}
+    b.anim = Animator.New()
+    b.wonPending = false
+
+    local frame = CreateFrame("Frame", nil, parentFrame)
+    frame:SetPoint("CENTER", parentFrame, "CENTER", 0, 0)
+    b.frame = frame
+
+    local bgFill = frame:CreateTexture(nil, "BACKGROUND", nil, -1)
+    bgFill:SetAllPoints()
+    bgFill:SetColorTexture(0.05, 0.06, 0.09, 0.90)
+
+    UI.AddRim(frame, 0, 0, 0, 0.95, { inset = -2, sublevel = 5 })
+    UI.AddRim(frame, 0.14, 0.78, 0.72, 0.75, { inset = -1, sublevel = 5 })
+
+    local baseLevel = frame:GetFrameLevel()
+
+    local gridHost = CreateFrame("Frame", nil, frame)
+    gridHost:SetPoint("CENTER", frame, "CENTER", 0, 0)
+    gridHost:SetFrameLevel(baseLevel + 2)
+    b.gridHost = gridHost
+
+    local fxLayer = CreateFrame("Frame", nil, frame)
+    fxLayer:SetAllPoints()
+    fxLayer:SetFrameLevel(baseLevel + 10)
+    b.fxLayer = fxLayer
+    b.textPool = FX.CreateTextPool(fxLayer, 20)
+
+    for idx = 1, MAX_CARDS do
+        b.slots[idx] = b:CreateCardSlot(idx, gridHost)
+    end
+
+    -- Re-initialize active PlayerModels whenever the window is shown again,
+    -- because hiding a parent frame tears down PlayerModel GPU state in WoW.
+    frame:SetScript("OnShow", function()
+        b:RefreshVisibleModels()
+    end)
+
+    return b
 end
 
 function Board:CreateCardSlot(idx, parent)
@@ -299,11 +307,11 @@ function Board:LayoutAll()
     self.frame:SetPoint("CENTER", self.parent, "CENTER", 0, 0)
 
     local total = rows * cols
-    local emblemSize = math.max(22, math.min(40, math.floor(cw * 0.40)))
+    local emblemSize = max(22, min(40, floor(cw * 0.40)))
     for idx = 1, MAX_CARDS do
         local slot = self.slots[idx]
         if idx <= total then
-            local r = math.floor((idx - 1) / cols) + 1
+            local r = floor((idx - 1) / cols) + 1
             local c = ((idx - 1) % cols) + 1
             slot:SetSize(cw, ch)
             slot:ClearAllPoints()
@@ -317,6 +325,8 @@ function Board:LayoutAll()
     end
 end
 
+---@param availW number
+---@param availH number
 function Board:Resize(availW, availH)
     if not availW or not availH then return end
     local g = self.game
@@ -325,10 +335,10 @@ function Board:Resize(availW, availH)
     local gap = self.gap
 
     -- Maintain 0.78 portrait aspect ratio while fitting within available stage minus padding.
-    local maxCardW = math.floor((availW - 36 - (cols - 1) * gap) / cols)
-    local maxCardH = math.floor((availH - 36 - (rows - 1) * gap) / rows)
-    local ch = math.max(64, math.min(maxCardH, math.floor(maxCardW / 0.78)))
-    local cw = math.max(50, math.floor(ch * 0.78))
+    local maxCardW = floor((availW - 36 - (cols - 1) * gap) / cols)
+    local maxCardH = floor((availH - 36 - (rows - 1) * gap) / rows)
+    local ch = max(64, min(maxCardH, floor(maxCardW / 0.78)))
+    local cw = max(50, floor(ch * 0.78))
 
     self.rows = rows
     self.cols = cols
@@ -347,6 +357,7 @@ function Board:FinishAndSnap()
     self:ClearPendingMismatch()
 end
 
+---@param game MatchcraftGame
 function Board:BindGame(game)
     self:ClearAllAnimations()
     self.game = game
@@ -371,7 +382,7 @@ function Board:GridCellPos(row, col)
 end
 
 function Board:CardCenterPos(idx)
-    local r = math.floor((idx - 1) / self.cols) + 1
+    local r = floor((idx - 1) / self.cols) + 1
     local c = ((idx - 1) % self.cols) + 1
     return self:GridCellPos(r, c)
 end
@@ -382,12 +393,12 @@ function Board:SpawnPopupXY(x, y, text, fontSize, color)
         rise = 28,
         dur = 1.05,
         fadeStart = 0,
-        ease = function(p)
-            return p
-        end,
     })
 end
 
+---@param text string
+---@param fontSize? number
+---@param color? number[]
 function Board:SpawnCenterPopup(text, fontSize, color)
     local midX = (self.cols * self.cardW + (self.cols - 1) * self.gap) * 0.5
     local midY = -(self.rows * self.cardH + (self.rows - 1) * self.gap) * 0.5
@@ -415,7 +426,7 @@ function Board:TryFlip(idx)
 
         local x, y = self:CardCenterPos(idx)
         local msg = (res.streak and res.streak >= 2) and ("MATCH! x" .. res.streak) or "MATCH!"
-        local col = (res.streak and res.streak >= 2) and UI.COLORS.goldBright or UI.COLORS.green
+        local col = (res.streak and res.streak >= 2) and COLORS.goldBright or COLORS.green
         self:SpawnPopupXY(x, y, msg, 18, col)
 
         self.owner:OnMatchFound(res)
@@ -423,7 +434,7 @@ function Board:TryFlip(idx)
         if res.won then
             self.wonPending = true
             local dur = g.isTutorial and 0.95 or 1.25
-            self:SpawnCenterPopup(g.isTutorial and "STEP COMPLETE!" or "ALL PAIRS MATCHED!", 24, UI.COLORS.goldBright)
+            self:SpawnCenterPopup(g.isTutorial and "STEP COMPLETE!" or "ALL PAIRS MATCHED!", 24, COLORS.goldBright)
             Addon:PlaySound("UI_BONUS_LOOT_ROLL_END", "QUEST_COMPLETED", "IG_QUEST_LIST_COMPLETE")
             self.anim:After(dur, function()
                 self.wonPending = false
@@ -454,6 +465,7 @@ function Board:CancelMismatchTimerAndSync(cleared)
     self:SyncSlot(cleared[2], false)
 end
 
+---@param dt number
 function Board:OnUpdate(dt)
     self.anim:Update(dt)
 end

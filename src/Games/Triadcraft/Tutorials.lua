@@ -1,12 +1,12 @@
--- Triadcraft: Interactive 3-step FFXIV Triple Triad tutorial (replayable, skippable).
--- Covers: 1) Basic Capture, 2) Plus + Combo Cascade, 3) Reverse Rule.
+-- SPDX-FileCopyrightText: 2026 Juan Medina
+-- SPDX-License-Identifier: MIT
+
+-- TriadcraftTutorials: Interactive 3-step FFXIV Triple Triad tutorial (replayable, skippable).
 
 local _, ns = ...
 
 ns.Triadcraft = ns.Triadcraft or {}
 local CARDS = ns.Triadcraft.CARDS
-local Tutorials = {}
-ns.Triadcraft.Tutorials = Tutorials
 
 local STEPS = {
     {
@@ -58,10 +58,17 @@ local STEPS = {
     },
 }
 
+---@class TriadcraftTutorials
+local Tutorials = {}
+ns.Triadcraft.Tutorials = Tutorials
+
+---@return integer
 function Tutorials.Count()
     return #STEPS
 end
 
+---@param idx integer
+---@return table|nil
 function Tutorials.Get(idx)
     return STEPS[idx]
 end

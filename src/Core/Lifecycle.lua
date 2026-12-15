@@ -1,8 +1,12 @@
--- Games: Common game selection, mount, session restore, tutorial flow, and window open/toggle actions.
+-- SPDX-FileCopyrightText: 2026 Juan Medina
+-- SPDX-License-Identifier: MIT
+
+-- Lifecycle: Common game selection, mount, session restore, tutorial flow, and window open/toggle actions.
 
 local _, ns = ...
 
 local Registry = ns.Registry
+---@type GamesAddon
 local Addon = ns.Addon
 
 function Addon:ClearTutorialState()
@@ -11,10 +15,13 @@ function Addon:ClearTutorialState()
     self.activeTutorialStepInfo = nil
 end
 
+---@param game? GamesGameDef
+---@return boolean
 function Addon:HasTutorial(game)
     return (game and game.GetTutorialStepCount and game:GetTutorialStepCount() or 0) > 0
 end
 
+---@return boolean
 function Addon:GuardCombat()
     if InCombatLockdown() then
         self:Print("Cannot open while in combat.")
@@ -33,6 +40,8 @@ function Addon:ShowAndResume()
     self:RestoreLastSession()
 end
 
+---@param game GamesGameDef
+---@return { stage: any, sidebar: any }
 function Addon:EnsureGameMounted(game)
     if self.mounted[game.id] then return self.mounted[game.id] end
     local stageContainer = CreateFrame("Frame", nil, self.stageHost)
@@ -50,6 +59,8 @@ function Addon:EnsureGameMounted(game)
     return entry
 end
 
+---@param gameId string|nil
+---@param opts? { startTutorial?: boolean }
 function Addon:SelectGame(gameId, opts)
     local game = Registry:GetGame(gameId) or Registry:GetGame(Registry:GetDefaultGameId())
     if not game then return end
@@ -107,6 +118,8 @@ function Addon:RestoreLastSession()
     self:StartGame(true)
 end
 
+---@param forceNew? boolean
+---@param keepOverlayOpen? boolean
 function Addon:StartGame(forceNew, keepOverlayOpen)
     local g = self.activeGame
     if not g then return end
@@ -132,6 +145,7 @@ function Addon:ReturnToGame()
     self:StartGame(false)
 end
 
+---@param stepIdx? integer
 function Addon:StartTutorial(stepIdx)
     local g = self.activeGame
     if not g then return end
@@ -199,7 +213,8 @@ function Addon:OnTutorialStepDone()
 end
 
 function Addon:ResetAllProgress()
-    GamesDB = nil
+    if self:GuardCombat() then return end
+    GamesDB = {}
     self:InitDB()
     self:ResetRunXP()
     self:RefreshPlayerBar()
@@ -225,23 +240,24 @@ function Addon:Toggle()
 end
 
 function Addon:OpenGamePicker()
-    if self:GuardCombat() then return end
+    if self:GuardCombat() or not self.frame then return end
     self:ShowGamePicker()
 end
 
+---@param gameId string
 function Addon:OpenGame(gameId)
-    if self:GuardCombat() then return end
-    if self.frame and not self.frame:IsShown() then self.frame:Show() end
+    if self:GuardCombat() or not self.frame then return end
+    if not self.frame:IsShown() then self.frame:Show() end
     self:SelectGame(gameId)
 end
 
 function Addon:OpenSettings()
-    if self:GuardCombat() then return end
+    if self:GuardCombat() or not self.frame then return end
     self:ShowSettings()
 end
 
 function Addon:OpenAndStartTutorial()
-    if self:GuardCombat() then return end
-    if self.frame and not self.frame:IsShown() then self.frame:Show() end
+    if self:GuardCombat() or not self.frame then return end
+    if not self.frame:IsShown() then self.frame:Show() end
     self:StartTutorial(1)
 end

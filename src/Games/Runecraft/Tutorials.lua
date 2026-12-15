@@ -1,14 +1,17 @@
--- Runecraft: Interactive 7-step mechanics tutorial (replayable, skippable).
--- Every step uses a deterministic 5x5 grid with zero pre-existing matches so
--- swapping `from <-> to` cleanly demonstrates each rune mechanic.
+-- SPDX-FileCopyrightText: 2026 Juan Medina
+-- SPDX-License-Identifier: MIT
+
+-- RunecraftTutorials: Interactive 7-step mechanics tutorial (replayable, skippable).
 
 local _, ns = ...
 
-local Tutorials = {}
-ns.Runecraft = ns.Runecraft or {}
-ns.Runecraft.Tutorials = Tutorials
-
 local M_ALL = { striped = true, wrapped = true, rainbow = true }
+
+ns.Runecraft = ns.Runecraft or {}
+
+---@class RunecraftTutorials
+local Tutorials = {}
+ns.Runecraft.Tutorials = Tutorials
 
 Tutorials.TUTORIAL = {
     title = "Runecraft Mechanics",
@@ -143,10 +146,12 @@ Tutorials.TUTORIAL = {
     },
 }
 
+---@return table
 function Tutorials.Get()
     return Tutorials.TUTORIAL
 end
 
+---@return integer
 function Tutorials.Count()
     return #Tutorials.TUTORIAL.steps
 end

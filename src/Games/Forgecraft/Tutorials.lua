@@ -1,11 +1,9 @@
--- Forgecraft: Interactive 3-step mechanics tutorial (replayable, skippable).
--- Steps teach: 1) Merging identical relics, 2) Simultaneous chain forging, 3) 2-step rarity planning.
+-- SPDX-FileCopyrightText: 2026 Juan Medina
+-- SPDX-License-Identifier: MIT
+
+-- ForgecraftTutorials: Interactive 3-step mechanics tutorial (replayable, skippable).
 
 local _, ns = ...
-
-ns.Forgecraft = ns.Forgecraft or {}
-local Tutorials = {}
-ns.Forgecraft.Tutorials = Tutorials
 
 -- tiles: row-major tier grid (0 = empty, 1+ = TIERS index)
 local STEPS = {
@@ -54,7 +52,8 @@ local STEPS = {
     {
         title = "Forge an Uncommon",
         icon = 133221, -- Mithril Bar
-        prompt = "Plan two moves ahead: merge the Copper Bars (8) into an Iron Bar (16), then merge both Iron Bars into an Uncommon Mithril Bar (32)!",
+        prompt = "Plan two moves ahead: merge Copper Bars (8) into an Iron Bar (16), "
+            .. "then merge both Iron Bars into an Uncommon Mithril Bar (32)!",
         size = 3,
         tiles = {
             4,
@@ -73,10 +72,19 @@ local STEPS = {
     },
 }
 
+ns.Forgecraft = ns.Forgecraft or {}
+
+---@class ForgecraftTutorials
+local Tutorials = {}
+ns.Forgecraft.Tutorials = Tutorials
+
+---@return integer
 function Tutorials.Count()
     return #STEPS
 end
 
+---@param idx integer
+---@return table|nil
 function Tutorials.Get(idx)
     return STEPS[idx]
 end

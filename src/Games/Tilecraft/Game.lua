@@ -1,19 +1,17 @@
--- Tilecraft: Pure sliding puzzle state, solvable shuffling, and move validation.
+-- SPDX-FileCopyrightText: 2026 Juan Medina
+-- SPDX-License-Identifier: MIT
+
+-- TilecraftGame: Pure Lua 5.1 sliding puzzle state, solvable shuffling, and move validation.
 
 local _, ns = ...
 
+local abs = math.abs
+local floor = math.floor
+local max = math.max
+local random = math.random
+
 local STATE = ns.STATE
 local Util = ns.Util
-
-ns.Tilecraft = ns.Tilecraft or {}
-local Game = {}
-Game.__index = Game
-ns.Tilecraft.Game = Game
-
-Game.SIZES = { 3, 4, 5, 6 }
-Game.MIN_SIZE = 3
-Game.MAX_SIZE = 6
-Game.DEFAULT_SIZE = 3
 
 local SHUFFLE_MULT = 18 -- Blank-walk steps per cell for thorough mixing
 local EXTRA_SHUFFLE_MULT = 12 -- Extra steps if too many tiles remain solved
@@ -26,17 +24,57 @@ local DIRS = {
     { 0, 1 },
 }
 
+ns.Tilecraft = ns.Tilecraft or {}
+
+---@class TilecraftGame
+---@field random fun(lo: integer, hi: integer): integer
+---@field size integer
+---@field art? TilecraftArtEntry
+---@field tiles integer[]
+---@field emptyIdx integer
+---@field moves integer
+---@field elapsed number
+---@field hasStartedMove boolean
+---@field isTutorial boolean
+---@field tutorialStep? table
+---@field state string
+local Game = {}
+Game.__index = Game
+ns.Tilecraft.Game = Game
+
+Game.SIZES = { 3, 4, 5, 6 }
+Game.MIN_SIZE = 3
+Game.MAX_SIZE = 6
+Game.DEFAULT_SIZE = 3
+
+local function CopyArray(src, count)
+    local out = {}
+    for i = 1, count do
+        out[i] = src[i]
+    end
+    return out
+end
+
+---@param n any
+---@return integer
 function Game.ClampSize(n)
     return Util.ClampInt(n, Game.DEFAULT_SIZE, Game.MIN_SIZE, Game.MAX_SIZE)
 end
 
-function Game.New()
+---@param randomFn? fun(lo: integer, hi: integer): integer
+---@return TilecraftGame
+function Game.New(randomFn)
     local g = setmetatable({}, Game)
+    g.random = randomFn or random
     g:ResetRun(Game.DEFAULT_SIZE, nil, false, nil)
     g.state = STATE.IDLE
     return g
 end
 
+---@param size integer
+---@param art? TilecraftArtEntry
+---@param isTutorial? boolean
+---@param tutorialStep? table
 function Game:ResetRun(size, art, isTutorial, tutorialStep)
     size = Game.ClampSize(size)
     self.size = size
@@ -55,19 +93,26 @@ function Game:ResetToIdle()
     self.state = STATE.IDLE
 end
 
+---@param dt number
 function Game:Tick(dt)
     self.elapsed = (self.elapsed or 0) + dt
 end
 
+---@param idx integer
+---@return integer, integer
 function Game:IndexToRC(idx)
     local s = self.size
-    return math.floor((idx - 1) / s) + 1, ((idx - 1) % s) + 1
+    return floor((idx - 1) / s) + 1, ((idx - 1) % s) + 1
 end
 
+---@param r integer
+---@param c integer
+---@return integer
 function Game:RCToIndex(r, c)
     return (r - 1) * self.size + c
 end
 
+---@return integer
 function Game:CountCorrectTiles()
     local total = self.size * self.size
     local correct = 0
@@ -77,6 +122,7 @@ function Game:CountCorrectTiles()
     return correct
 end
 
+---@return boolean
 function Game:IsSolved()
     local total = self.size * self.size
     if self.tiles[total] ~= 0 then return false end
@@ -88,6 +134,9 @@ end
 
 -- Moves the blank to a random adjacent cell excluding (prevEr, prevEc) to prevent immediate undo.
 -- Returns the blank's previous position so callers can pass it as (prevEr, prevEc) next step.
+---@param prevEr? integer
+---@param prevEc? integer
+---@return integer, integer
 function Game:PerformRandomBlankStep(prevEr, prevEc)
     local s = self.size
     local er, ec = self:IndexToRC(self.emptyIdx)
@@ -99,7 +148,7 @@ function Game:PerformRandomBlankStep(prevEr, prevEc)
         end
     end
     if #candidates == 0 then return er, ec end
-    local pick = candidates[math.random(1, #candidates)]
+    local pick = candidates[self.random(1, #candidates)]
     local nextIdx = self:RCToIndex(pick[1], pick[2])
     self.tiles[self.emptyIdx] = self.tiles[nextIdx]
     self.tiles[nextIdx] = 0
@@ -107,6 +156,8 @@ function Game:PerformRandomBlankStep(prevEr, prevEc)
     return er, ec
 end
 
+---@param size? integer
+---@param art? TilecraftArtEntry
 function Game:NewPuzzle(size, art)
     size = Game.ClampSize(size)
     self:ResetRun(size, art, false, nil)
@@ -124,7 +175,7 @@ function Game:NewPuzzle(size, art)
         prevEr, prevEc = self:PerformRandomBlankStep(prevEr, prevEc)
     end
 
-    local maxCorrectAllowed = math.floor(total * MAX_SOLVED_FRAC)
+    local maxCorrectAllowed = floor(total * MAX_SOLVED_FRAC)
     local extra = 0
     while (self:IsSolved() or self:CountCorrectTiles() > maxCorrectAllowed) and extra < total * EXTRA_SHUFFLE_MULT do
         prevEr, prevEc = self:PerformRandomBlankStep(prevEr, prevEc)
@@ -133,6 +184,8 @@ function Game:NewPuzzle(size, art)
     if self:IsSolved() then self:PerformRandomBlankStep(prevEr, prevEc) end
 end
 
+---@param step table
+---@param art? TilecraftArtEntry
 function Game:LoadTutorialStep(step, art)
     local size = Game.ClampSize(step and step.size or 3)
     local total = size * size
@@ -148,6 +201,9 @@ function Game:LoadTutorialStep(step, art)
 end
 
 -- Returns (ok, dr, dc, count) where (dr, dc) is the unit direction from (r, c) toward the blank.
+---@param r integer
+---@param c integer
+---@return boolean, integer?, integer?, integer?
 function Game:CanSlide(r, c)
     if self.state ~= STATE.PLAYING then return false end
     local s = self.size
@@ -156,11 +212,14 @@ function Game:CanSlide(r, c)
     if (r == er and c == ec) or (r ~= er and c ~= ec) then return false end
     local dr = (er > r) and 1 or ((er < r) and -1 or 0)
     local dc = (ec > c) and 1 or ((ec < c) and -1 or 0)
-    local count = math.abs(er - r) + math.abs(ec - c)
+    local count = abs(er - r) + abs(ec - c)
     return true, dr, dc, count
 end
 
 -- Returns a set { [tileId] = true } of tiles that would move if (r, c) is clicked/hovered.
+---@param r integer
+---@param c integer
+---@return table<integer, boolean>
 function Game:GetSlidableTiles(r, c)
     local set = {}
     local ok, dr, dc, count = self:CanSlide(r, c)
@@ -176,6 +235,9 @@ function Game:GetSlidableTiles(r, c)
     return set
 end
 
+---@param r integer
+---@param c integer
+---@return { moved: table[], won: boolean }|nil
 function Game:SlideAt(r, c)
     local ok, dr, dc, count = self:CanSlide(r, c)
     if not ok then return nil end
@@ -220,14 +282,7 @@ function Game:SlideAt(r, c)
     }
 end
 
-local function CopyArray(src, count)
-    local out = {}
-    for i = 1, count do
-        out[i] = src[i]
-    end
-    return out
-end
-
+---@return table|nil
 function Game:Serialize()
     if not self.art then return nil end
     local total = self.size * self.size
@@ -242,6 +297,9 @@ function Game:Serialize()
     }
 end
 
+---@param data any
+---@param artCatalog? TilecraftArtCatalog
+---@return boolean
 function Game:RestoreState(data, artCatalog)
     if type(data) ~= "table" or type(data.tiles) ~= "table" then return false end
     local size = Game.ClampSize(data.size)
@@ -254,7 +312,7 @@ function Game:RestoreState(data, artCatalog)
     local tilesCopy = {}
     for i = 1, total do
         local v = tonumber(data.tiles[i])
-        if not v or v ~= math.floor(v) or v < 0 or v >= total or seen[v] then return false end
+        if not v or v ~= floor(v) or v < 0 or v >= total or seen[v] then return false end
         seen[v] = true
         tilesCopy[i] = v
         if v == 0 then emptyIdx = i end
@@ -269,13 +327,23 @@ function Game:RestoreState(data, artCatalog)
     end
     if not art then return false end
 
+    -- Reject already-solved boards before mutating live state.
+    local solved = (tilesCopy[total] == 0)
+    if solved then
+        for i = 1, total - 1 do
+            if tilesCopy[i] ~= i then
+                solved = false
+                break
+            end
+        end
+    end
+    if solved then return false end
+
     self:ResetRun(size, art, false, nil)
     self.tiles = tilesCopy
     self.emptyIdx = emptyIdx
     self.moves = Util.ClampInt(data.moves, 0, 0)
-    self.elapsed = math.max(0, tonumber(data.elapsed) or 0)
+    self.elapsed = max(0, tonumber(data.elapsed) or 0)
     self.hasStartedMove = data.hasStartedMove and true or false
-
-    if self:IsSolved() then return false end
     return true
 end

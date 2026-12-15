@@ -1,10 +1,9 @@
--- Tilecraft: Interactive 3-step tutorial definitions.
+-- SPDX-FileCopyrightText: 2026 Juan Medina
+-- SPDX-License-Identifier: MIT
+
+-- TilecraftTutorials: Interactive 3-step tutorial definitions.
 
 local _, ns = ...
-
-ns.Tilecraft = ns.Tilecraft or {}
-local Tutorials = {}
-ns.Tilecraft.Tutorials = Tutorials
 
 local STEPS = {
     {
@@ -36,10 +35,19 @@ local STEPS = {
     },
 }
 
+ns.Tilecraft = ns.Tilecraft or {}
+
+---@class TilecraftTutorials
+local Tutorials = {}
+ns.Tilecraft.Tutorials = Tutorials
+
+---@return integer
 function Tutorials.Count()
     return #STEPS
 end
 
+---@param idx integer
+---@return table|nil
 function Tutorials.Get(idx)
     return STEPS[idx]
 end

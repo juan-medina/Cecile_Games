@@ -1,12 +1,9 @@
--- Bubblecraft: Interactive 3-step mechanics tutorial (replayable, skippable).
--- Every step uses a deterministic layout demonstrating core Puzzle Bobble mechanics:
--- 1) Aim & Match 3, 2) Wall Bank Shot, 3) Avalanche Drop.
+-- SPDX-FileCopyrightText: 2026 Juan Medina
+-- SPDX-License-Identifier: MIT
+
+-- BubblecraftTutorials: Interactive 3-step mechanics tutorial (replayable, skippable).
 
 local _, ns = ...
-
-ns.Bubblecraft = ns.Bubblecraft or {}
-local Tutorials = {}
-ns.Bubblecraft.Tutorials = Tutorials
 
 local STEPS = {
     {
@@ -60,10 +57,19 @@ local STEPS = {
     },
 }
 
+ns.Bubblecraft = ns.Bubblecraft or {}
+
+---@class BubblecraftTutorials
+local Tutorials = {}
+ns.Bubblecraft.Tutorials = Tutorials
+
+---@return integer
 function Tutorials.Count()
     return #STEPS
 end
 
+---@param idx integer
+---@return table|nil
 function Tutorials.Get(idx)
     return STEPS[idx]
 end

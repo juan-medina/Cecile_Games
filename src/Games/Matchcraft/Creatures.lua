@@ -1,13 +1,13 @@
--- Matchcraft: Catalog of 3D NPCs, creatures, mounts, and bosses by DisplayID.
--- Always includes verified Classic creatures; adds Mounts and Bosses when available in the client.
+-- SPDX-FileCopyrightText: 2026 Juan Medina
+-- SPDX-License-Identifier: MIT
+
+-- MatchcraftCreatures: Catalog of 3D NPCs, creatures, mounts, and bosses by DisplayID.
 
 local _, ns = ...
 
-local Util = ns.Util
+local min = math.min
 
-ns.Matchcraft = ns.Matchcraft or {}
-local Creatures = {}
-ns.Matchcraft.Creatures = Creatures
+local Util = ns.Util
 
 local MAX_POOL_SIZE = 120
 local MIN_EXTRA_DECK_SIZE = 10
@@ -40,6 +40,22 @@ local DISPLAY_ID_FIXES = {
     [15318] = 11657,
     [5369] = 304,
 }
+
+ns.Matchcraft = ns.Matchcraft or {}
+
+---@class MatchcraftCreature
+---@field displayID integer
+---@field name string
+
+---@class MatchcraftDeckInfo
+---@field key string
+---@field label string
+---@field shortLabel string
+---@field desc string
+
+---@class MatchcraftCreatures
+local Creatures = {}
+ns.Matchcraft.Creatures = Creatures
 
 local decks = {}
 local decksByKey = {}
@@ -91,8 +107,8 @@ local function CollectInstanceBosses(instanceID, list, seen)
     if not pcall(EJ_SelectInstance, instanceID) then return end
     local eIdx = 1
     while eIdx <= 20 and #list < MAX_POOL_SIZE do
-        local _, _, encounterID = EJ_GetEncounterInfoByIndex(eIdx, instanceID)
-        if not encounterID then break end
+        local okEnc, _, _, encounterID = pcall(EJ_GetEncounterInfoByIndex, eIdx, instanceID)
+        if not okEnc or not encounterID then break end
         local okC, _, name, _, displayInfo = pcall(EJ_GetCreatureInfo, 1, encounterID)
         if okC and type(name) == "string" and name ~= "" and type(displayInfo) == "number" and displayInfo > 0 and not seen[displayInfo] then
             seen[displayInfo] = true
@@ -108,8 +124,8 @@ local function CollectTierBosses(tier, list, seen)
         if #list >= MAX_POOL_SIZE then break end
         local idx = 1
         while idx <= 100 and #list < MAX_POOL_SIZE do
-            local instanceID = EJ_GetInstanceByIndex(idx, isRaid == 1)
-            if not instanceID then break end
+            local okInst, instanceID = pcall(EJ_GetInstanceByIndex, idx, isRaid == 1)
+            if not okInst or not instanceID then break end
             CollectInstanceBosses(instanceID, list, seen)
             idx = idx + 1
         end
@@ -127,8 +143,8 @@ local function LoadBosses()
     -- Skip scanning while the player has Encounter Journal open to avoid clobbering their UI state.
     if EncounterJournal and EncounterJournal.IsShown and EncounterJournal:IsShown() then return end
 
-    local numTiers = EJ_GetNumTiers()
-    if not numTiers or numTiers <= 0 then
+    local okTiers, numTiers = pcall(EJ_GetNumTiers)
+    if not okTiers or not numTiers or numTiers <= 0 then
         bossesLoaded = true
         return
     end
@@ -161,23 +177,32 @@ function Creatures.EnsureLoaded()
     LoadBosses()
 end
 
+---@return MatchcraftDeckInfo[]
 function Creatures.GetDecks()
     Creatures.EnsureLoaded()
     return decks
 end
 
+---@param deckKey? string
+---@return MatchcraftDeckInfo
 function Creatures.GetDeckInfo(deckKey)
     EnsureBase()
     return decksByKey[deckKey] or decksByKey.classic
 end
 
+---@param deckKey? string
+---@return string
 function Creatures.ClampDeck(deckKey)
-    EnsureBase()
+    Creatures.EnsureLoaded()
     if deckKey and poolsByKey[deckKey] then return deckKey end
     return "classic"
 end
 
-function Creatures.BuildDeck(deckKey, numPairs)
+---@param deckKey? string
+---@param numPairs integer
+---@param rng? fun(lo: integer, hi: integer): integer
+---@return MatchcraftCreature[]
+function Creatures.BuildDeck(deckKey, numPairs, rng)
     deckKey = Creatures.ClampDeck(deckKey)
     local pool = poolsByKey[deckKey]
 
@@ -185,10 +210,10 @@ function Creatures.BuildDeck(deckKey, numPairs)
     for i = 1, #pool do
         indices[i] = i
     end
-    Util.Shuffle(indices)
+    Util.Shuffle(indices, rng)
 
     local out = {}
-    local count = math.min(numPairs, #indices)
+    local count = min(numPairs, #indices)
     for i = 1, count do
         local src = pool[indices[i]]
         out[i] = {
@@ -199,6 +224,8 @@ function Creatures.BuildDeck(deckKey, numPairs)
     return out
 end
 
+---@param id integer
+---@return integer
 function Creatures.NormalizeDisplayID(id)
     return DISPLAY_ID_FIXES[id] or id
 end

@@ -27,7 +27,7 @@ Welcome to the project! This document outlines the coding conventions and philos
 - **Parentheses on calls:** Always include parentheses on function calls (`call_parentheses = "Always"`).
 - **Line length: 150 characters max.** Enforced by `stylua.toml` and `.luacheckrc`. If a line exceeds 150 characters, extract a named local variable or split into clean statements instead of awkward hand-wrapping.
 - **Canonical file declaration order:**
-  1. File header comment (`-- ModuleName: concise purpose.`)
+  1. SPDX license headers (`-- SPDX-FileCopyrightText: ...`, `-- SPDX-License-Identifier: MIT`) and module header comment (`-- ModuleName: concise purpose.`)
   2. Namespace unpacking (`local ADDON, ns = ...`)
   3. Module imports & cached upvalues (`local UI = ns.UI`, `local floor = math.floor`)
   4. Module constants & lookup tables (`local MIN_COLORS = 4`, `local ORTHO_DIRS = { ... }`)
@@ -53,8 +53,8 @@ Welcome to the project! This document outlines the coding conventions and philos
 ## 5. Architecture & Separation of Concerns
 
 - **Strict pure-Lua vs WoW-UI split:**
-  - `src/Core/Util.lua`, `src/Core/Pool.lua`, `src/Core/Registry.lua`, and every `src/Games/<Name>/Game.lua` must remain **100% pure Lua 5.1** with zero WoW FrameXML/API calls (`CreateFrame`, `C_Timer`, `UIParent`, etc.) so they execute headlessly in unit tests.
-  - All WoW UI frames, textures, animations, sound, and input handling live in `Board.lua`, `Core/UI.lua`, `Core/Shell.lua`, `Core/Minimap.lua`, and `Core/Events.lua`.
+  - `src/Core/Util.lua`, `src/Core/Pool.lua`, `src/Core/Registry.lua`, `src/Core/Animator.lua`, and every `src/Games/<Name>/Game.lua` must remain **100% pure Lua 5.1** with zero WoW FrameXML/API calls (`CreateFrame`, `C_Timer`, `UIParent`, `wipe`, etc.) so they execute headlessly in unit tests.
+  - All WoW UI frames, textures, animations, sound, and input handling live in `Board.lua`, `Tutorials.lua`, `<Name>.lua`, `Tilecraft/ArtCatalog.lua`, `Matchcraft/Creatures.lua`, `Core/UI.lua`, `Core/FX.lua`, `Core/Sidebar.lua`, `Core/GameBase.lua`, `Core/Minimap.lua`, `Core/Shell.lua`, `Core/Progression.lua`, `Core/Picker.lua`, `Core/Modals.lua`, `Core/Lifecycle.lua`, and `Core/Events.lua`.
 - **Game registration & `GameBase` contract:** Games register via `ns.Registry:RegisterGame(gameDef)` and inherit shared lifecycle defaults via `ns.GameBase.Apply(gameDef)`.
 - **Dependency injection for determinism:** Pure game engines accept an optional `randomFn` (defaulting to `math.random`) so unit tests can inject deterministic seeded RNGs.
 - **Strict TOC load order:** `src/Games.toc` defines file load order. Core utilities load before `Shell`/`GameBase`, which load before individual games. Keep dependencies strictly acyclic.
@@ -71,7 +71,7 @@ Welcome to the project! This document outlines the coding conventions and philos
 - `src/` mirrors `Interface\AddOns\Games\` directly and is deployed verbatim via `scripts/deploy.ps1`:
   - `src/Games.toc`: Addon manifest and explicit Lua load order.
   - `src/Core/`: Shared shell, UI helpers, animator, pooling, registry, progression, minimap, modals, and events.
-  - `src/Games/<Name>/`: Self-contained mini-game modules (`Game.lua`, `Tutorials.lua`, `Board.lua`, `<Name>.lua`, and optional `media/`).
+  - `src/Games/<Name>/`: Self-contained mini-game modules (`Game.lua`, `Tutorials.lua`, `Board.lua`, `<Name>.lua`, optional data catalogs such as `ArtCatalog.lua` / `Creatures.lua`, and optional `media/`).
   - `src/media/`: Shared addon textures (`.tga`).
 - `tests/` mirrors `src/`:
   - `tests/lib/harness.lua`: Pure Lua 5.1 BDD test runner and `WowMock` helpers.
@@ -84,7 +84,7 @@ Welcome to the project! This document outlines the coding conventions and philos
 - **Developer/contract errors: fail fast.** Invalid registration calls or broken internal invariants should raise `error(...)` immediately rather than silently falling back.
 - **External / `SavedVariables` boundaries: sanitize and clamp.** Saved data (`GamesDB`) can come from older addon versions or edited files. Always validate and clamp persisted numbers and enums with `Util.ClampInt` and `Util.ClampEnum` on load.
 - **Respect Combat Lockdown:** Never show, hide, resize, or re-anchor protected UI elements during combat. Guard user actions with `InCombatLockdown()` / `Addon:GuardCombat()` and cleanly hide on `PLAYER_REGEN_DISABLED`.
-- **Multi-client compatibility:** Support both modern Retail and Classic/Forever clients (`Games.toc` multi-interface list) through explicit feature detection (e.g., `Settings and Settings.RegisterCanvasLayoutCategory` with `InterfaceOptions_AddCategory` fallback, `C_Item and C_Item.GetItemIconByID` with `GetItemIcon` fallback).
+- **Multi-client compatibility:** Support both modern Retail and Classic/Forever clients (`Games.toc` multi-interface list) through explicit feature detection (e.g., `Settings and Settings.RegisterCanvasLayoutCategory` with `InterfaceOptions_AddCategory` fallback, `C_Item and C_Item.GetItemIconByID` with `GetItemIcon` fallback inside `UI.GetItemIconSafe`).
 
 ## 9. Unit Testing
 

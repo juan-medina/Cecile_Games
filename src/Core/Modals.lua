@@ -1,20 +1,37 @@
--- Games: Modal overlays (tutorial offer, tutorial complete, settings, result summary).
+-- SPDX-FileCopyrightText: 2026 Juan Medina
+-- SPDX-License-Identifier: MIT
+
+-- Modals: Modal overlays (tutorial offer, tutorial complete, settings, result summary).
 
 local _, ns = ...
 
 local UI = ns.UI
+local COLORS = UI.COLORS
+---@type GamesAddon
 local Addon = ns.Addon
 
 local MakeText = UI.MakeText
 local MakeButton = UI.MakeButton
 
+---@class GamesResultOpts
+---@field title? string
+---@field titleColor? number[]
+---@field detail? string
+---@field showXP? boolean
+---@field playAgainLabel? string
+
+---@param parent any
+---@param w number
+---@param h number
+---@return any
 function Addon:CreateModalPage(parent, w, h)
-    local page = UI.MakePanel(parent, UI.COLORS.modalBg, UI.COLORS.modalRim)
+    local page = UI.MakePanel(parent, COLORS.modalBg, COLORS.modalRim)
     page:SetSize(w, h)
     page:SetPoint("CENTER")
     return page
 end
 
+---@param parent any
 function Addon:CreateOverlays(parent)
     local base = CreateFrame("Frame", nil, parent)
     base:SetPoint("TOPLEFT", parent, "TOPLEFT", 2, -(self.HEADER_H + 2))
@@ -45,6 +62,7 @@ function Addon:HideOverlays()
     if self.gamesBtn then self.gamesBtn:SetStyle("default") end
 end
 
+---@param parent any
 function Addon:CreateTutorialOfferModal(parent)
     local page = self:CreateModalPage(parent, 440, 295)
 
@@ -52,10 +70,10 @@ function Addon:CreateTutorialOfferModal(parent)
     self.tutOfferIcon:SetSize(56, 56)
     self.tutOfferIcon:SetPoint("TOP", 0, -22)
 
-    self.tutOfferHeading = MakeText(page, 20, UI.COLORS.teal)
+    self.tutOfferHeading = MakeText(page, 20, COLORS.teal)
     self.tutOfferHeading:SetPoint("TOP", self.tutOfferIcon, "BOTTOM", 0, -10)
 
-    self.tutOfferBody = MakeText(page, 12, UI.COLORS.text)
+    self.tutOfferBody = MakeText(page, 12, COLORS.text)
     self.tutOfferBody:SetPoint("TOP", self.tutOfferHeading, "BOTTOM", 0, -10)
     self.tutOfferBody:SetWidth(380)
     self.tutOfferBody:SetJustifyH("CENTER")
@@ -73,7 +91,7 @@ function Addon:CreateTutorialOfferModal(parent)
     end)
     skipBtn:SetPoint("BOTTOMRIGHT", -48, 44)
 
-    local note = MakeText(page, 10, UI.COLORS.muted)
+    local note = MakeText(page, 10, COLORS.muted)
     note:SetPoint("BOTTOM", 0, 16)
     note:SetText("You can replay the tutorial anytime from the top bar.")
 
@@ -92,6 +110,7 @@ function Addon:ShowTutorialOffer()
     self.tutOfferPage:Show()
 end
 
+---@param parent any
 function Addon:CreateTutorialCompleteModal(parent)
     local page = self:CreateModalPage(parent, 440, 270)
 
@@ -99,11 +118,11 @@ function Addon:CreateTutorialCompleteModal(parent)
     self.tutCompleteIcon:SetSize(56, 56)
     self.tutCompleteIcon:SetPoint("TOP", 0, -24)
 
-    local heading = MakeText(page, 22, UI.COLORS.green)
+    local heading = MakeText(page, 22, COLORS.green)
     heading:SetPoint("TOP", self.tutCompleteIcon, "BOTTOM", 0, -10)
     heading:SetText("Tutorial Complete!")
 
-    self.tutCompleteBody = MakeText(page, 13, UI.COLORS.text)
+    self.tutCompleteBody = MakeText(page, 13, COLORS.text)
     self.tutCompleteBody:SetPoint("TOP", heading, "BOTTOM", 0, -12)
     self.tutCompleteBody:SetWidth(380)
     self.tutCompleteBody:SetJustifyH("CENTER")
@@ -134,10 +153,11 @@ function Addon:ShowTutorialCompleteModal()
     self.tutCompletePage:Show()
 end
 
+---@param parent any
 function Addon:CreateSettingsModal(parent)
     local page = self:CreateModalPage(parent, 450, 310)
 
-    local heading = MakeText(page, 22, UI.COLORS.teal)
+    local heading = MakeText(page, 22, COLORS.teal)
     heading:SetPoint("TOP", 0, -20)
     heading:SetText("Settings")
 
@@ -146,7 +166,7 @@ function Addon:CreateSettingsModal(parent)
         rowLabel:SetPoint("TOPLEFT", 26, y)
         rowLabel:SetText(label)
         if subtext then
-            local sub = MakeText(page, 10, UI.COLORS.muted)
+            local sub = MakeText(page, 10, COLORS.muted)
             sub:SetPoint("TOPLEFT", rowLabel, "BOTTOMLEFT", 0, -3)
             sub:SetText(subtext)
         end
@@ -232,13 +252,14 @@ function Addon:ShowSettings()
     self.settingsPage:Show()
 end
 
+---@param parent any
 function Addon:CreateResultModal(parent)
     local page = self:CreateModalPage(parent, 420, 285)
 
-    self.resultTitle = MakeText(page, 24, UI.COLORS.gold)
+    self.resultTitle = MakeText(page, 24, COLORS.gold)
     self.resultTitle:SetPoint("TOP", 0, -28)
 
-    self.resultDetail = MakeText(page, 14, UI.COLORS.white)
+    self.resultDetail = MakeText(page, 14, COLORS.white)
     self.resultDetail:SetPoint("TOP", 0, -78)
     self.resultDetail:SetWidth(360)
     self.resultDetail:SetJustifyH("CENTER")
@@ -262,12 +283,13 @@ function Addon:CreateResultModal(parent)
     self.resultPage = page
 end
 
+---@param opts? GamesResultOpts
 function Addon:ShowResult(opts)
     opts = opts or {}
     self:RefreshChrome()
     self:HideOverlays()
     self.resultTitle:SetText(opts.title or "Game Over")
-    UI.SetTextColor(self.resultTitle, opts.titleColor or UI.COLORS.gold)
+    UI.SetTextColor(self.resultTitle, opts.titleColor or COLORS.gold)
 
     local detail = opts.detail or ""
     if opts.showXP ~= false and not detail:find("XP Earned:", 1, true) then

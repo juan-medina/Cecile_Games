@@ -1,8 +1,17 @@
--- Games: Shared player XP progression, ranks, level-up handling, and persistent bottom XP bar.
+-- SPDX-FileCopyrightText: 2026 Juan Medina
+-- SPDX-License-Identifier: MIT
+
+-- Progression: Shared player XP progression, ranks, level-up handling, and persistent bottom XP bar.
 
 local _, ns = ...
 
+local floor = math.floor
+local max = math.max
+local min = math.min
+
 local UI = ns.UI
+local COLORS = UI.COLORS
+---@type GamesAddon
 local Addon = ns.Addon
 local MakeText = UI.MakeText
 local AddRim = UI.AddRim
@@ -17,6 +26,7 @@ local PLAYER_RANKS = {
     { level = 50, title = "Champion of Azeroth" },
 }
 
+---@return integer
 function Addon:GetRunXP()
     return self.runXpEarned or 0
 end
@@ -26,16 +36,21 @@ function Addon:ResetRunXP()
     self.runLeveledUp = nil
 end
 
+---@return integer
 function Addon:GetPlayerLevel()
-    return math.max(1, (self.db and self.db.playerLevel) or 1)
+    return max(1, (self.db and self.db.playerLevel) or 1)
 end
 
+---@param level? integer
+---@return integer
 function Addon:XPForLevel(level)
-    return 100 + (math.max(1, level or 1) - 1) * 50
+    return 100 + (max(1, level or 1) - 1) * 50
 end
 
+---@param level? integer
+---@return string
 function Addon:GetPlayerRank(level)
-    local lvl = math.max(1, level or 1)
+    local lvl = max(1, level or 1)
     local rank = PLAYER_RANKS[1].title
     for _, r in ipairs(PLAYER_RANKS) do
         if lvl >= r.level then
@@ -47,11 +62,13 @@ function Addon:GetPlayerRank(level)
     return rank
 end
 
+---@param amount? integer
+---@return integer levelsGained
 function Addon:AddPlayerXP(amount)
     if not self.db or not amount or amount <= 0 then return 0 end
     self.db.playerLevel = self:GetPlayerLevel()
-    self.db.playerXP = math.max(0, self.db.playerXP or 0) + amount
-    self.db.totalXP = math.max(0, self.db.totalXP or 0) + amount
+    self.db.playerXP = max(0, self.db.playerXP or 0) + amount
+    self.db.totalXP = max(0, self.db.totalXP or 0) + amount
     self.runXpEarned = (self.runXpEarned or 0) + amount
 
     local levelsGained = 0
@@ -82,6 +99,7 @@ function Addon:AddPlayerXP(amount)
     return levelsGained
 end
 
+---@param parent any
 function Addon:CreatePlayerBar(parent)
     local bar = CreateFrame("Frame", nil, parent)
     bar:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", 2, 2)
@@ -100,7 +118,7 @@ function Addon:CreatePlayerBar(parent)
     topLine:SetPoint("TOPRIGHT", 0, 0)
     topLine:SetHeight(1)
 
-    self.playerLevelText = MakeText(bar, 12, UI.COLORS.gold)
+    self.playerLevelText = MakeText(bar, 12, COLORS.gold)
     self.playerLevelText:SetPoint("LEFT", 12, 0)
 
     local track = CreateFrame("Frame", nil, bar)
@@ -128,7 +146,7 @@ function Addon:CreatePlayerBar(parent)
     self.playerXpShine = shine
     shine:Hide()
 
-    self.playerXpText = MakeText(track, 10, UI.COLORS.white)
+    self.playerXpText = MakeText(track, 10, COLORS.white)
     self.playerXpText:SetPoint("CENTER", track, "CENTER", 0, 0)
 
     track:SetScript("OnSizeChanged", function()
@@ -138,9 +156,9 @@ function Addon:CreatePlayerBar(parent)
     bar:SetScript("OnEnter", function()
         if not self.db then return end
         local lvl = self:GetPlayerLevel()
-        local xp = math.max(0, self.db.playerXP or 0)
+        local xp = max(0, self.db.playerXP or 0)
         local need = self:XPForLevel(lvl)
-        local pct = math.floor(math.min(100, (xp / math.max(1, need)) * 100))
+        local pct = floor(min(100, (xp / max(1, need)) * 100))
         local rank = self:GetPlayerRank(lvl)
         GameTooltip:SetOwner(bar, "ANCHOR_TOP")
         GameTooltip:ClearLines()
@@ -159,11 +177,11 @@ end
 function Addon:RefreshPlayerBar()
     if not self.playerBar or not self.db then return end
     local lvl = self:GetPlayerLevel()
-    local xp = math.max(0, self.db.playerXP or 0)
+    local xp = max(0, self.db.playerXP or 0)
     local need = self:XPForLevel(lvl)
     local rank = self:GetPlayerRank(lvl)
-    local ratio = math.min(1, xp / math.max(1, need))
-    local pct = math.floor(ratio * 100)
+    local ratio = min(1, xp / max(1, need))
+    local pct = floor(ratio * 100)
 
     self.playerLevelText:SetText(("LVL %d · %s"):format(lvl, rank))
     self.playerXpText:SetText(("%d / %d XP (%d%%)"):format(xp, need, pct))
@@ -174,7 +192,7 @@ function Addon:RefreshPlayerBar()
             self.playerXpFill:Hide()
             if self.playerXpShine then self.playerXpShine:Hide() end
         else
-            local fillW = math.max(1, math.floor((trackW - 2) * ratio))
+            local fillW = max(1, floor((trackW - 2) * ratio))
             self.playerXpFill:SetWidth(fillW)
             self.playerXpFill:Show()
             if self.playerXpShine then self.playerXpShine:Show() end

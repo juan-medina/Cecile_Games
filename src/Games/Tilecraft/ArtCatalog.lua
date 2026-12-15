@@ -1,11 +1,11 @@
--- Tilecraft: Catalog of full-brightness WoW loading screens using verified FileDataIDs.
--- Version-gated by client TOC version so only assets shipped in the running client are shown.
+-- SPDX-FileCopyrightText: 2026 Juan Medina
+-- SPDX-License-Identifier: MIT
+
+-- TilecraftArtCatalog: Full-brightness WoW loading screens gated by client TOC version.
 
 local _, ns = ...
 
-ns.Tilecraft = ns.Tilecraft or {}
-local ArtCatalog = {}
-ns.Tilecraft.ArtCatalog = ArtCatalog
+local random = math.random
 
 local LOADING_SCREENS = {
     -- Classic (4:3)
@@ -123,6 +123,23 @@ local LOADING_SCREENS = {
     { file = 7439363, title = "Magisters' Terrace", category = "Midnight", kind = "Dungeon", minToc = 120000, wide = true },
 }
 
+ns.Tilecraft = ns.Tilecraft or {}
+
+---@class TilecraftArtEntry
+---@field key string
+---@field title string
+---@field category string
+---@field kind string
+---@field file integer
+---@field u0 number
+---@field u1 number
+---@field v0 number
+---@field v1 number
+
+---@class TilecraftArtCatalog
+local ArtCatalog = {}
+ns.Tilecraft.ArtCatalog = ArtCatalog
+
 local catalog = {}
 local byKey = {}
 local categories = { "All" }
@@ -136,6 +153,7 @@ local function AddCategory(cat)
     end
 end
 
+---@return TilecraftArtEntry[]
 function ArtCatalog.EnsureLoaded()
     if loaded then return catalog end
     loaded = true
@@ -170,11 +188,14 @@ function ArtCatalog.EnsureLoaded()
     return catalog
 end
 
+---@return string[]
 function ArtCatalog.GetCategories()
     ArtCatalog.EnsureLoaded()
     return categories
 end
 
+---@param category? string
+---@return TilecraftArtEntry[]
 function ArtCatalog.GetFiltered(category)
     ArtCatalog.EnsureLoaded()
     if not category or category == "" or category == "All" then return catalog end
@@ -187,18 +208,23 @@ function ArtCatalog.GetFiltered(category)
     return out
 end
 
+---@param key? string
+---@return TilecraftArtEntry|nil
 function ArtCatalog.GetByKey(key)
     ArtCatalog.EnsureLoaded()
     if not key then return nil end
     return byKey[key]
 end
 
+---@param category? string
+---@param excludeKey? string
+---@return TilecraftArtEntry|nil
 function ArtCatalog.GetRandom(category, excludeKey)
     local list = ArtCatalog.GetFiltered(category)
     if #list == 0 then return nil end
     if #list == 1 then return list[1] end
     for _ = 1, 8 do
-        local pick = list[math.random(1, #list)]
+        local pick = list[random(1, #list)]
         if pick.key ~= excludeKey then return pick end
     end
     for _, pick in ipairs(list) do
@@ -207,6 +233,10 @@ function ArtCatalog.GetRandom(category, excludeKey)
     return list[1]
 end
 
+---@param category? string
+---@param currentKey? string
+---@param delta? integer
+---@return TilecraftArtEntry|nil
 function ArtCatalog.GetAdjacent(category, currentKey, delta)
     local list = ArtCatalog.GetFiltered(category)
     if #list == 0 then return nil end
@@ -221,6 +251,7 @@ function ArtCatalog.GetAdjacent(category, currentKey, delta)
     return list[nextIdx]
 end
 
+---@return TilecraftArtEntry|nil
 function ArtCatalog.GetTutorialArt()
     ArtCatalog.EnsureLoaded()
     return byKey["ls:4669853"] or byKey["ls:131839"] or catalog[1]

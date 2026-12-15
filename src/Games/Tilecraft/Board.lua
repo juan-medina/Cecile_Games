@@ -1,18 +1,23 @@
---[[
-Tilecraft: Responsive board renderer, UV-sliced tile visuals, tweens, and click/drag input.
+-- SPDX-FileCopyrightText: 2026 Juan Medina
+-- SPDX-License-Identifier: MIT
 
-Owner callback contract (self.owner):
-  OnSlideMove(res)
-  OnPuzzleSolved()
-  OnTutorialStepDone()
-]]
+-- TilecraftBoard: Responsive board renderer, UV-sliced tile visuals, tweens, and click/drag input.
 
 local _, ns = ...
 
+local abs = math.abs
+local floor = math.floor
+local max = math.max
+local min = math.min
+
 local STATE = ns.STATE
 local UI = ns.UI
+local COLORS = UI.COLORS
+local FONT_FILE = UI.FONT_FILE
 local Util = ns.Util
+local Ease = Util.Ease
 local FX = ns.FX
+local Animator = ns.Animator
 local Addon = ns.Addon
 
 ns.Tilecraft = ns.Tilecraft or {}
@@ -25,6 +30,9 @@ local WON_RIM_COLOR = { 0.98, 0.82, 0.28, 0.70 }
 local HOVER_RIM_COLOR = { 0.22, 0.94, 0.88, 0.95 }
 local MAX_TILES = Game.MAX_SIZE * Game.MAX_SIZE
 
+---@class TilecraftBoard
+---@field owner TilecraftModule
+---@field [string] any
 local Board = {}
 Board.__index = Board
 ns.Tilecraft.Board = Board
@@ -114,6 +122,9 @@ local function CreateLayers(b, parentFrame)
     b.tutDot = tutDot
 end
 
+---@param parentFrame any
+---@param owner TilecraftModule
+---@return TilecraftBoard
 function Board.New(parentFrame, owner)
     local b = setmetatable({}, Board)
     b.parent = parentFrame
@@ -124,13 +135,13 @@ function Board.New(parentFrame, owner)
     b.showNumbers = false
     b.peekActive = false
     b.tileWidgets = {}
-    b.anim = ns.Animator.New()
+    b.anim = Animator.New()
     b.drag = nil
     b.lastHoverKey = nil
     b.wonPending = false
     b.tutCycle = 0
     b.time = 0
-    b._tutAnchored = false
+    b.tutAnchored = false
 
     CreateLayers(b, parentFrame)
     b.textPool = FX.CreateTextPool(b.fxLayer, 20)
@@ -156,7 +167,7 @@ function Board.New(parentFrame, owner)
         w.numBg:SetColorTexture(0.04, 0.05, 0.08, 0.82)
         w.numBg:Hide()
 
-        w.numText = UI.MakeText(w, 11, UI.COLORS.white)
+        w.numText = UI.MakeText(w, 11, COLORS.white)
         w.numText:SetPoint("CENTER", w.numBg, "CENTER", 0, 0)
         w.numText:Hide()
 
@@ -201,7 +212,8 @@ function Board:SetPeek(enabled)
     end
     self.peekActive = enabled and true or false
     if self.peekActive then
-        local art = self.game.art
+        local art = self.game and self.game.art
+        if not art then return end
         self.peekFrame.tex:SetTexture(art.file)
         self.peekFrame.tex:SetTexCoord(art.u0, art.u1, art.v0, art.v1)
         self.peekFrame:Show()
@@ -218,8 +230,8 @@ function Board:RefreshNumberBadges()
     if g.state == STATE.WON then show = false end
 
     local total = g.size * g.size
-    local badgeSize = math.max(16, math.min(24, math.floor(self.cellSize * 0.28)))
-    local fontSize = math.max(9, math.min(13, math.floor(badgeSize * 0.54)))
+    local badgeSize = max(16, min(24, floor(self.cellSize * 0.28)))
+    local fontSize = max(9, min(13, floor(badgeSize * 0.54)))
 
     for id = 1, total - 1 do
         local w = self.tileWidgets[id]
@@ -227,11 +239,11 @@ function Board:RefreshNumberBadges()
             if show then
                 local sr, sc = g:IndexToRC(id)
                 -- Positions are floats mid-tween, so round to nearest integer cell
-                local atHome = (math.floor(w.r + 0.5) == sr and math.floor(w.c + 0.5) == sc)
+                local atHome = (floor(w.r + 0.5) == sr and floor(w.c + 0.5) == sc)
                 w.numBg:SetSize(badgeSize + 4, badgeSize)
-                w.numText:SetFont(UI.FONT_FILE, fontSize, "OUTLINE")
+                w.numText:SetFont(FONT_FILE, fontSize, "OUTLINE")
                 w.numText:SetText(tostring(id))
-                UI.SetTextColor(w.numText, atHome and UI.COLORS.green or UI.COLORS.white)
+                UI.SetTextColor(w.numText, atHome and COLORS.green or COLORS.white)
                 w.numBg:Show()
                 w.numText:Show()
             else
@@ -280,14 +292,16 @@ function Board:LayoutAll()
         if self.victoryTile:IsShown() then self:PlaceWidget(self.victoryTile, size, size, cs, cs) end
     end
 
-    self._tutAnchored = false
+    self.tutAnchored = false
     self:RefreshNumberBadges()
 end
 
+---@param availW number
+---@param availH number
 function Board:Resize(availW, availH)
     if not availW or not availH then return end
-    local usable = math.min(availW - 24, availH - 24)
-    self.boardSize = math.max(180, math.floor(usable))
+    local usable = min(availW - 24, availH - 24)
+    self.boardSize = max(180, floor(usable))
     self.frame:SetSize(self.boardSize, self.boardSize)
     self.frame:ClearAllPoints()
     self.frame:SetPoint("CENTER", self.parent, "CENTER", 0, 0)
@@ -299,7 +313,7 @@ function Board:ClearAllAnimations()
     self.drag = nil
     self.lastHoverKey = nil
     self.wonPending = false
-    self._tutAnchored = false
+    self.tutAnchored = false
     self:SetPeek(false)
 end
 
@@ -309,6 +323,7 @@ function Board:FinishAndSnap()
     self:LayoutAll()
 end
 
+---@param game TilecraftGame
 function Board:BindGame(game)
     self:ClearAllAnimations()
     self.game = game
@@ -356,15 +371,15 @@ function Board:CursorToGrid()
 
     -- Screen Y grows upward; board rows grow downward from TOPLEFT
     local cs = self.cellSize
-    local c = math.floor((cx - left) / cs) + 1
-    local r = math.floor((top - cy) / cs) + 1
+    local c = floor((cx - left) / cs) + 1
+    local r = floor((top - cy) / cs) + 1
     return r, c, cx, cy
 end
 
 function Board:StartSlideTweens(moved)
     local t = 0
     local done = false
-    local function finish()
+    local function Finish()
         if done then return end
         done = true
         for _, m in ipairs(moved) do
@@ -380,8 +395,8 @@ function Board:StartSlideTweens(moved)
         update = function(dt)
             if done then return true end
             t = t + dt
-            local p = math.min(1, t / SLIDE_DURATION)
-            local e = Util.Ease.outCubic(p)
+            local p = min(1, t / SLIDE_DURATION)
+            local e = Ease.OutCubic(p)
             for _, m in ipairs(moved) do
                 local w = self.tileWidgets[m.tileId]
                 if w then
@@ -391,12 +406,12 @@ function Board:StartSlideTweens(moved)
                 end
             end
             if p >= 1 then
-                finish()
+                Finish()
                 return true
             end
             return false
         end,
-        finish = finish,
+        finish = Finish,
     })
 end
 
@@ -458,7 +473,7 @@ function Board:StartVictoryReveal()
         end,
     })
 
-    self:SpawnCenterPopup(g.isTutorial and "NICE!" or "PUZZLE COMPLETE!", 24, UI.COLORS.goldBright)
+    self:SpawnCenterPopup(g.isTutorial and "NICE!" or "PUZZLE COMPLETE!", 24, COLORS.goldBright)
     Addon:PlaySound("UI_BONUS_LOOT_ROLL_END", "QUEST_COMPLETED", "IG_QUEST_LIST_COMPLETE")
 
     self.anim:After(dur, function()
@@ -492,12 +507,12 @@ function Board:SpawnPopup(row, col, text, fontSize, color)
         rise = self.cellSize * 0.45,
         dur = 1.1,
         fadeStart = 0,
-        ease = function(p)
-            return p
-        end,
     })
 end
 
+---@param text string
+---@param fontSize? number
+---@param color? number[]
 function Board:SpawnCenterPopup(text, fontSize, color)
     local mid = (self.size or Game.DEFAULT_SIZE) * 0.5 + 0.5
     self:SpawnPopup(mid, mid, text, fontSize, color)
@@ -537,7 +552,7 @@ function Board:UpdateDrag()
     local dx = cx - self.drag.startX
     local dy = cy - self.drag.startY
     local thresh = self.cellSize * 0.22
-    if math.abs(dx) > thresh or math.abs(dy) > thresh then
+    if abs(dx) > thresh or abs(dy) > thresh then
         local ok, dr, dc = self.game:CanSlide(self.drag.r, self.drag.c)
         -- Project drag vector onto slide direction (negating dy because screen Y is inverted vs row)
         if ok and (dx * dc + -dy * dr) > thresh * 0.5 then
@@ -550,24 +565,27 @@ end
 function Board:UpdateTutorialGuide(dt)
     local g = self.game
     local step = g and g.isTutorial and g.tutorialStep
-    local showTut = step and g.state == STATE.PLAYING and not self.wonPending and step.requireIdx
-    if not showTut then
+    local reqIdx = step and step.requireIdx
+    local targetR = step and step.targetR
+    local targetC = step and step.targetC
+    local showTut = g and g.state == STATE.PLAYING and not self.wonPending and reqIdx and targetR and targetC
+    if not showTut or not reqIdx or not targetR or not targetC then
         self.tutHighlight:Hide()
         self.tutTarget:Hide()
         self.tutDot:Hide()
-        self._tutAnchored = false
+        self.tutAnchored = false
         return
     end
 
-    local hr, hc = g:IndexToRC(step.requireIdx)
-    if self._tutAnchored ~= step then
-        self._tutAnchored = step
+    local hr, hc = g:IndexToRC(reqIdx)
+    if self.tutAnchored ~= step then
+        self.tutAnchored = step
         local cs = self.cellSize
         self:PlaceWidget(self.tutHighlight, hr, hc, cs, cs)
-        self:PlaceWidget(self.tutTarget, step.targetR, step.targetC, cs - 4, cs - 4)
+        self:PlaceWidget(self.tutTarget, targetR, targetC, cs - 4, cs - 4)
     end
 
-    local pulse = Util.Ease.pulse(self.time, 6, 0.55, 0.40)
+    local pulse = Ease.Pulse(self.time, 6, 0.55, 0.40)
     UI.SetRimColor(self.tutHighlight.rim, 0.30, 0.98, 0.92, pulse)
     self.tutHighlight:Show()
     UI.SetRimColor(self.tutTarget.rim, 0.18, 0.90, 0.85, pulse * 0.65)
@@ -575,15 +593,16 @@ function Board:UpdateTutorialGuide(dt)
 
     self.tutCycle = (self.tutCycle + dt) % TUT_CYCLE_DUR
     local p = self.tutCycle / TUT_CYCLE_DUR
-    local u = Util.Ease.smooth(p)
-    local dotR = hr + (step.targetR - hr) * u
-    local dotC = hc + (step.targetC - hc) * u
+    local u = Ease.Smooth(p)
+    local dotR = hr + (targetR - hr) * u
+    local dotC = hc + (targetC - hc) * u
     self:PlaceWidget(self.tutDot, dotR, dotC)
     -- Fade out over final 15% of cycle
     self.tutDot:SetAlpha(p < 0.85 and 0.95 or (1 - (p - 0.85) / 0.15))
     self.tutDot:Show()
 end
 
+---@param dt number
 function Board:OnUpdate(dt)
     self.time = self.time + dt
     self.anim:Update(dt)

@@ -1,14 +1,19 @@
+-- SPDX-FileCopyrightText: 2026 Juan Medina
+-- SPDX-License-Identifier: MIT
+
 -- Forgecraft: Game module registered with the shared Games shell.
--- Implements sidebar controls, 3-step tutorial lifecycle, persistence, and XP rewards.
 
 local _, ns = ...
 
+local floor = math.floor
+local max = math.max
+
 local STATE = ns.STATE
 local UI = ns.UI
+local COLORS = UI.COLORS
 local Util = ns.Util
 local Sidebar = ns.Sidebar
 local Registry = ns.Registry
-local Addon = ns.Addon
 
 local FC = ns.Forgecraft
 local Game = FC.Game
@@ -32,48 +37,65 @@ local DPAD_BTNS = {
     { dir = "RIGHT", label = ">", point = "BOTTOMRIGHT", y = 2 },
 }
 
-local function ScoreDescCmp(a, b)
-    return (a.score or 0) > (b.score or 0)
-end
+local GAME_OVER_ORANGE = { 1.0, 0.45, 0.28 }
 
+local TUTORIAL_OFFER_BODY = "Slide relics across the forge to merge matching pairs up the WoW rarity ladder — "
+    .. "all the way to Legendary Sulfuras (2048)!\n\nChoose 3x3, 4x4, or 5x5 grids. Would you like a quick interactive tutorial?"
+
+---@class ForgecraftModule : GamesGameDef
+---@field game ForgecraftGame
+---@field board ForgecraftBoard
+---@field shell GamesAddon
+---@field db table
+---@field [string] any
 local Forgecraft = {
     id = "forgecraft",
     name = "Forgecraft",
     shortDesc = "Slide and merge Azeroth relics from Rough Stone up to Legendary Sulfuras (2048).",
     icon = Game.ICON_TEXTURE,
-    tutorialOfferBody = "Slide relics across the forge to merge matching pairs up the WoW rarity ladder — all the way to Legendary Sulfuras (2048)!\n\nChoose 3x3, 4x4, or 5x5 grids. Would you like a quick interactive tutorial?",
+    tutorialOfferBody = TUTORIAL_OFFER_BODY,
     tutorialCompleteBody = "You've mastered Forgecraft!\n\nDrag across the forge (or use the sidebar arrows) to start forging.",
     tutorialGuideText = "Click and drag across the forge in the direction you want relics to slide!",
     Game = Game,
     Board = Board,
     Tutorials = Tutorials,
 }
-ns.GameBase.Apply(Forgecraft)
 
+local function ScoreDescCmp(a, b)
+    return (a.score or 0) > (b.score or 0)
+end
+
+---@param gameDB table
 function Forgecraft:InitDB(gameDB)
     gameDB.gridSize = Game.ClampSize(gameDB.gridSize)
-    gameDB.bestBySize = gameDB.bestBySize or {}
-    gameDB.scoresBySize = gameDB.scoresBySize or {}
+    if type(gameDB.bestBySize) ~= "table" then gameDB.bestBySize = {} end
+    if type(gameDB.scoresBySize) ~= "table" then gameDB.scoresBySize = {} end
     for _, s in ipairs(Game.SIZES) do
-        gameDB.bestBySize[s] = gameDB.bestBySize[s] or 0
-        gameDB.scoresBySize[s] = gameDB.scoresBySize[s] or {}
+        gameDB.bestBySize[s] = Util.ClampInt(gameDB.bestBySize[s], 0, 0)
+        if type(gameDB.scoresBySize[s]) ~= "table" then gameDB.scoresBySize[s] = {} end
     end
     self.db = gameDB
 end
 
+---@return integer
 function Forgecraft:GetActiveSize()
     local s = (self.game and not self.game.isTutorial and self.game.size) or self.db.gridSize or Game.DEFAULT_SIZE
     return Game.ClampSize(s)
 end
 
+---@param size integer
+---@return integer
 function Forgecraft:GetBestScore(size)
     return self.db.bestBySize[Game.ClampSize(size)] or 0
 end
 
+---@param size integer
+---@return table[]
 function Forgecraft:GetTopScores(size)
     return self.db.scoresBySize[Game.ClampSize(size)] or {}
 end
 
+---@param side any
 function Forgecraft:CreateSidebar(side)
     Sidebar.Header(side, "FORGE SIZE", -10)
 
@@ -97,11 +119,11 @@ function Forgecraft:CreateSidebar(side)
         valOffsetY = -13,
         labelSize = 10,
         valueSize = 24,
-        labelColor = UI.COLORS.labelTeal,
+        labelColor = COLORS.labelTeal,
     })
     self.scoreValue = scoreStat.value
 
-    self.newRecordBadge = MakeText(side, 10, UI.COLORS.green)
+    self.newRecordBadge = MakeText(side, 10, COLORS.green)
     self.newRecordBadge:SetPoint("LEFT", self.scoreValue, "RIGHT", 8, 0)
     self.newRecordBadge:SetText("NEW RECORD!")
     self.newRecordBadge:Hide()
@@ -113,8 +135,8 @@ function Forgecraft:CreateSidebar(side)
         valOffsetY = -13,
         labelSize = 10,
         valueSize = 17,
-        labelColor = UI.COLORS.gold,
-        valueColor = UI.COLORS.gold,
+        labelColor = COLORS.gold,
+        valueColor = COLORS.gold,
     })
     self.movesStat = Sidebar.StatPair(side, "MOVES", {
         point = "TOPRIGHT",
@@ -141,7 +163,7 @@ function Forgecraft:CreateSidebar(side)
     self.relicIcon:SetPoint("BOTTOMRIGHT", -1, 1)
     self.relicIcon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
 
-    local relicCaption = MakeText(relicCard, 9, UI.COLORS.muted)
+    local relicCaption = MakeText(relicCard, 9, COLORS.muted)
     relicCaption:SetPoint("TOPLEFT", iconFrame, "TOPRIGHT", 10, -2)
     relicCaption:SetText("HIGHEST FORGED")
 
@@ -162,7 +184,7 @@ function Forgecraft:CreateSidebar(side)
         btn:SetPoint(cfg.point, dpad, cfg.point, 0, cfg.y)
     end
 
-    local dragHint = MakeText(side, 9, UI.COLORS.dim)
+    local dragHint = MakeText(side, 9, COLORS.dim)
     dragHint:SetPoint("TOP", dpad, "BOTTOM", 0, -2)
     dragHint:SetText("Drag board or click arrows")
 
@@ -192,6 +214,7 @@ function Forgecraft:OnRestored()
     end
 end
 
+---@return string
 function Forgecraft:GetHeaderStatus()
     local s = self:GetActiveSize()
     local tier = (not self.game.isTutorial and self.game.highestTier) or 1
@@ -199,6 +222,7 @@ function Forgecraft:GetHeaderStatus()
     return ("%dx%d · %s (%d)"):format(s, s, info.name, info.value)
 end
 
+---@return string
 function Forgecraft:GetPickerStats()
     local s = self:GetActiveSize()
     return ("Best (%dx%d): %d"):format(s, s, self:GetBestScore(s))
@@ -221,7 +245,7 @@ function Forgecraft:RefreshSidebar()
     self.movesStat:SetValue(g.moves or 0)
     self.newRecordBadge:SetShown(score > 0 and score > (self.runStartBest or 0))
 
-    self.relicIcon:SetTexture(Game.ResolveTierIcon(tier))
+    self.relicIcon:SetTexture(UI.GetItemIconSafe(info.itemID, info.fallback))
     UI.SetRimColor(self.relicIconRim, info.border, 0.95)
     self.relicName:SetText(("%s (%d)"):format(info.name, info.value))
     UI.SetTextColor(self.relicName, info.border)
@@ -238,7 +262,7 @@ function Forgecraft:ChangeSize(size)
 
     if not self.game or self.game.size ~= size or self.game.state ~= STATE.PLAYING then
         self.shell:StartGame(true)
-        self.board:SpawnCenterPopup(("%dx%d Forge"):format(size, size), 22, UI.COLORS.tealBright)
+        self.board:SpawnCenterPopup(("%dx%d Forge"):format(size, size), 22, COLORS.tealBright)
     end
     self:RefreshSidebar()
 end
@@ -250,7 +274,7 @@ function Forgecraft:OnMovePlayed(res)
 
     -- XP per move scales with merge score delta (min 2), plus one-time relic tier milestones.
     if res and (res.scoreDelta or 0) > 0 then
-        local xp = math.max(2, math.floor(res.scoreDelta / 16))
+        local xp = max(2, floor(res.scoreDelta / 16))
         for tier, bonus in pairs(MILESTONE_XP) do
             if (self.game.highestTier or 1) >= tier and not self.game.milestoneAwarded[tier] then
                 self.game.milestoneAwarded[tier] = true
@@ -289,7 +313,7 @@ function Forgecraft:OnGameOver()
 
     self.shell:ShowResult({
         title = isRecord and "New High Score!" or "Forge Full!",
-        titleColor = isRecord and UI.COLORS.gold or { 1.0, 0.45, 0.28 },
+        titleColor = isRecord and COLORS.gold or GAME_OVER_ORANGE,
         detail = ("Grid: %dx%d\nFinal Score: %d\nMoves: %d\nHighest Relic: %s (%d)\nBest Score: %d"):format(
             size,
             size,
@@ -303,4 +327,5 @@ function Forgecraft:OnGameOver()
     })
 end
 
+ns.GameBase.Apply(Forgecraft)
 Registry:RegisterGame(Forgecraft)

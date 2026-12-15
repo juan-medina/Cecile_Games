@@ -1,10 +1,16 @@
+-- SPDX-FileCopyrightText: 2026 Juan Medina
+-- SPDX-License-Identifier: MIT
+
 -- Bubblecraft: Game module registered with the shared Games shell.
--- Implements sidebar controls, 3-step tutorial lifecycle, persistence, and XP rewards.
 
 local _, ns = ...
 
+local floor = math.floor
+local max = math.max
+
 local STATE = ns.STATE
 local UI = ns.UI
+local COLORS = UI.COLORS
 local Util = ns.Util
 local Sidebar = ns.Sidebar
 local Registry = ns.Registry
@@ -24,48 +30,65 @@ local COLOR_LABELS = {
     [6] = "Hard",
 }
 
-local function ScoreDescCmp(a, b)
-    return (a.score or 0) > (b.score or 0)
-end
+local GAME_OVER_ORANGE = { 1.0, 0.45, 0.28 }
 
+local TUTORIAL_OFFER_BODY = "Aim and launch elemental orbs to match 3+ of the same color, bank shots off the side walls, "
+    .. "and drop hanging clusters!\n\nWould you like a quick interactive tutorial?"
+
+---@class BubblecraftModule : GamesGameDef
+---@field game BubblecraftGame
+---@field board BubblecraftBoard
+---@field shell GamesAddon
+---@field db table
+---@field [string] any
 local Bubblecraft = {
     id = "bubblecraft",
     name = "Bubblecraft",
     shortDesc = "Aim and launch elemental orbs to pop clusters of 3+ and trigger huge avalanches.",
     icon = Tex("icon"),
-    tutorialOfferBody = "Aim and launch elemental orbs to match 3+ of the same color, bank shots off the side walls, and drop hanging clusters!\n\nWould you like a quick interactive tutorial?",
+    tutorialOfferBody = TUTORIAL_OFFER_BODY,
     tutorialCompleteBody = "You've mastered all Bubblecraft mechanics!\n\nReady to play?",
     tutorialGuideText = "Aim with your mouse and left-click to fire at the glowing ring!",
     Game = Game,
     Board = Board,
     Tutorials = Tutorials,
 }
-ns.GameBase.Apply(Bubblecraft)
 
+local function ScoreDescCmp(a, b)
+    return (a.score or 0) > (b.score or 0)
+end
+
+---@param gameDB table
 function Bubblecraft:InitDB(gameDB)
     gameDB.numColors = Game.ClampColors(gameDB.numColors)
-    gameDB.bestByColors = gameDB.bestByColors or {}
-    gameDB.scoresByColors = gameDB.scoresByColors or {}
+    if type(gameDB.bestByColors) ~= "table" then gameDB.bestByColors = {} end
+    if type(gameDB.scoresByColors) ~= "table" then gameDB.scoresByColors = {} end
     for c = Game.MIN_COLORS, Game.MAX_COLORS do
-        gameDB.bestByColors[c] = gameDB.bestByColors[c] or 0
-        gameDB.scoresByColors[c] = gameDB.scoresByColors[c] or {}
+        gameDB.bestByColors[c] = Util.ClampInt(gameDB.bestByColors[c], 0, 0)
+        if type(gameDB.scoresByColors[c]) ~= "table" then gameDB.scoresByColors[c] = {} end
     end
     self.db = gameDB
 end
 
+---@return integer
 function Bubblecraft:GetActiveColors()
     local c = (self.game and not self.game.isTutorial and self.game.numColors) or self.db.numColors or Game.DEFAULT_COLORS
     return Game.ClampColors(c)
 end
 
+---@param colors integer
+---@return integer
 function Bubblecraft:GetBestScore(colors)
     return self.db.bestByColors[Game.ClampColors(colors)] or 0
 end
 
+---@param colors integer
+---@return table[]
 function Bubblecraft:GetTopScores(colors)
     return self.db.scoresByColors[Game.ClampColors(colors)] or {}
 end
 
+---@param side any
 function Bubblecraft:CreateSidebar(side)
     Sidebar.Header(side, "ORB COLORS", -12)
 
@@ -89,11 +112,11 @@ function Bubblecraft:CreateSidebar(side)
         valOffsetY = -16,
         labelSize = 11,
         valueSize = 26,
-        labelColor = UI.COLORS.labelTeal,
+        labelColor = COLORS.labelTeal,
     })
     self.scoreValue = scoreStat.value
 
-    self.newRecordBadge = MakeText(side, 10, UI.COLORS.green)
+    self.newRecordBadge = MakeText(side, 10, COLORS.green)
     self.newRecordBadge:SetPoint("LEFT", self.scoreValue, "RIGHT", 8, 0)
     self.newRecordBadge:SetText("NEW RECORD!")
     self.newRecordBadge:Hide()
@@ -105,8 +128,8 @@ function Bubblecraft:CreateSidebar(side)
         valOffsetY = -16,
         labelSize = 11,
         valueSize = 18,
-        labelColor = UI.COLORS.gold,
-        valueColor = UI.COLORS.gold,
+        labelColor = COLORS.gold,
+        valueColor = COLORS.gold,
     })
     self.waveStat = Sidebar.StatPair(side, "WAVE", {
         point = "TOPRIGHT",
@@ -115,7 +138,7 @@ function Bubblecraft:CreateSidebar(side)
         valOffsetY = -16,
         labelSize = 11,
         valueSize = 18,
-        labelColor = UI.COLORS.headerTeal,
+        labelColor = COLORS.headerTeal,
         valueColor = { 0.90, 0.96, 1.0 },
     })
 
@@ -127,7 +150,7 @@ function Bubblecraft:CreateSidebar(side)
     self.ceilingDropText = MakeText(statusBox, 11, 0.88, 0.92, 0.98)
     self.ceilingDropText:SetPoint("TOPLEFT", 10, -7)
 
-    self.comboText = MakeText(statusBox, 10, UI.COLORS.gold)
+    self.comboText = MakeText(statusBox, 10, COLORS.gold)
     self.comboText:SetPoint("BOTTOMLEFT", 10, 7)
 
     self.topList = Sidebar.TopList(side, { top = -216, bottom = 48, sidePad = 14 })
@@ -145,6 +168,8 @@ end
 
 -- Game Contract ----------------------------------------------------------------------
 
+---@param stepIdx integer
+---@return GamesTutorialStep|nil
 function Bubblecraft:StartTutorialStep(stepIdx)
     local step = Tutorials.Get(stepIdx)
     if not step then return nil end
@@ -176,12 +201,14 @@ function Bubblecraft:OnRestored()
     end
 end
 
+---@return string
 function Bubblecraft:GetHeaderStatus()
     local colors = self:GetActiveColors()
     local wave = (self.game and not self.game.isTutorial and self.game.wave) or 1
     return ("Wave %d · %d Colors (%s)"):format(wave, colors, COLOR_LABELS[colors])
 end
 
+---@return string
 function Bubblecraft:GetPickerStats()
     local colors = self:GetActiveColors()
     return ("Best (%d Colors): %d"):format(colors, self:GetBestScore(colors))
@@ -225,7 +252,7 @@ function Bubblecraft:ChangeColorCount(numColors)
 
     if not self.game or self.game.numColors ~= numColors or self.game.state ~= STATE.PLAYING then
         self.shell:StartGame(true)
-        self.board:SpawnPopup(Game.BOARD_W * 0.5, 5.0, ("%d Colors (%s)"):format(numColors, COLOR_LABELS[numColors]), 22, UI.COLORS.tealBright)
+        self.board:SpawnPopup(Game.BOARD_W * 0.5, 5.0, ("%d Colors (%s)"):format(numColors, COLOR_LABELS[numColors]), 22, COLORS.tealBright)
     end
     self:RefreshSidebar()
 end
@@ -247,7 +274,7 @@ function Bubblecraft:OnShotResolved(res)
 
     -- Pop XP: 6 base + scoreDelta/25; Wave clear bonus: 50 + 15*wave.
     if res and res.matched and #res.matched >= 3 then
-        local xp = 6 + math.floor(math.max(0, res.scoreDelta or 0) / 25)
+        local xp = 6 + floor(max(0, res.scoreDelta or 0) / 25)
         if res.waveCleared then xp = xp + 50 + (res.clearedWave or 1) * 15 end
         self.shell:AddPlayerXP(xp)
     end
@@ -284,7 +311,7 @@ function Bubblecraft:OnGameOver()
 
     self.shell:ShowResult({
         title = isRecord and "New High Score!" or "Ceiling Reached!",
-        titleColor = isRecord and UI.COLORS.gold or { 1.0, 0.45, 0.28 },
+        titleColor = isRecord and COLORS.gold or GAME_OVER_ORANGE,
         detail = ("Colors: %d (%s)\nFinal Score: %d\nWave Reached: %d\nOrbs Popped: %d (Dropped: %d)\nBest Score: %d"):format(
             colors,
             COLOR_LABELS[colors],
@@ -298,4 +325,5 @@ function Bubblecraft:OnGameOver()
     })
 end
 
+ns.GameBase.Apply(Bubblecraft)
 Registry:RegisterGame(Bubblecraft)

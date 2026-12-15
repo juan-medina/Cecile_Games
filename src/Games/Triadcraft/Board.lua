@@ -1,20 +1,26 @@
---[[
-Triadcraft: Responsive 3x3 Triple Triad board, player/AI 5-card All Open hands,
-rank diamonds, rarity stars, flip-wave & combo animations, and mouse interaction.
+-- SPDX-FileCopyrightText: 2026 Juan Medina
+-- SPDX-License-Identifier: MIT
 
-Owner callback contract (self.owner):
-  OnTurnResolved(res)
-  OnMatchFinished(res)
-  OnTutorialStepDone()
-  OnTutorialRetry()
-]]
+-- TriadcraftBoard: Responsive 3x3 Triple Triad board, hands, flip-wave animations, and input.
 
 local _, ns = ...
 
+local abs = math.abs
+local cos = math.cos
+local floor = math.floor
+local max = math.max
+local min = math.min
+local pi = math.pi
+local sin = math.sin
+
 local STATE = ns.STATE
 local UI = ns.UI
+local COLORS = UI.COLORS
+local FONT_FILE = UI.FONT_FILE
 local Util = ns.Util
+local Ease = Util.Ease
 local FX = ns.FX
+local Animator = ns.Animator
 local Addon = ns.Addon
 
 ns.Triadcraft = ns.Triadcraft or {}
@@ -22,17 +28,43 @@ local Game = ns.Triadcraft.Game
 
 local Tex = Util.MediaPath("Triadcraft")
 
+local TEX_CARD_BLUE = Tex("card_blue")
+local TEX_CARD_RED = Tex("card_red")
+local TEX_GLOW = Tex("glow")
+local TEX_RING = Tex("ring")
+local TEX_STAR = Tex("star")
+
 local BOARD_PAD = 8
 local BOARD_GAP = 6
-local HAND_CARD_LIMIT = 5
+local HAND_CARD_LIMIT = Game.HAND_CARD_LIMIT
+local DEFAULT_CARD_ICON = 134169
 local SLOT_IDLE_RIM = { 0.22, 0.27, 0.36, 0.90 }
 local SLOT_HOVER_RIM = { 0.22, 0.96, 0.90, 1.00 }
 local LAST_RIM_GOLD = { 1.00, 0.86, 0.25, 0.95 }
 local TRANSPARENT = { 0, 0, 0, 0 }
+local TURN_PLAYER_RGB = { 0.24, 0.96, 0.88 }
+local TURN_AI_RGB = { 1.0, 0.56, 0.36 }
+local DEFAULT_RANKS = { 1, 1, 1, 1 }
 
+---@class TriadcraftBoard
+---@field owner TriadcraftModule
+---@field [string] any
 local Board = {}
 Board.__index = Board
 ns.Triadcraft.Board = Board
+
+local function FormatClashText(flip)
+    local aStr = Game.FormatRank(flip.atkRank or 1)
+    local dStr = Game.FormatRank(flip.defRank or 1)
+    if flip.reason == "SAME" then
+        return ("= %s"):format(aStr)
+    elseif flip.reason == "PLUS" then
+        return ("%s+%s=%d"):format(aStr, dStr, (flip.atkRank or 0) + (flip.defRank or 0))
+    elseif flip.reason == "ACE" then
+        return (flip.atkRank == 1) and "1 > A!" or "A > 1!"
+    end
+    return ("%s %s %s"):format(aStr, flip.reverse and "<" or ">", dStr)
+end
 
 local function CreateBoardSlots(b, boardFrame, baseLevel)
     for r = 1, Game.BOARD_SIZE do
@@ -117,14 +149,14 @@ local function CreateFXAndPools(b, boardFrame, baseLevel)
     b.fxLayer = fxLayer
 
     local tutGlow = fxLayer:CreateTexture(nil, "ARTWORK", nil, 0)
-    tutGlow:SetTexture(Tex("glow"))
+    tutGlow:SetTexture(TEX_GLOW)
     tutGlow:SetBlendMode("ADD")
     tutGlow:SetVertexColor(0.98, 0.82, 0.25)
     tutGlow:Hide()
     b.tutGlow = tutGlow
 
     local tutRing = fxLayer:CreateTexture(nil, "ARTWORK", nil, 2)
-    tutRing:SetTexture(Tex("ring"))
+    tutRing:SetTexture(TEX_RING)
     tutRing:SetBlendMode("ADD")
     tutRing:SetVertexColor(0.98, 0.86, 0.30)
     tutRing:Hide()
@@ -149,7 +181,7 @@ local function CreateFXAndPools(b, boardFrame, baseLevel)
         f.bg:SetAllPoints()
         f.bg:SetColorTexture(0.04, 0.05, 0.09, 0.94)
         f.rim = UI.AddRim(f, 1.0, 0.86, 0.25, 0.95, { sublevel = 0 })
-        f.text = UI.MakeText(f, 12, UI.COLORS.white)
+        f.text = UI.MakeText(f, 12, COLORS.white)
         f.text:SetPoint("CENTER", 0, 0)
         return f
     end, function(f)
@@ -158,6 +190,9 @@ local function CreateFXAndPools(b, boardFrame, baseLevel)
     end)
 end
 
+---@param parentFrame any
+---@param owner TriadcraftModule
+---@return TriadcraftBoard
 function Board.New(parentFrame, owner)
     local b = setmetatable({}, Board)
     b.parent = parentFrame
@@ -169,9 +204,9 @@ function Board.New(parentFrame, owner)
     b.playerHandBtns = {}
     b.aiHandBtns = {}
     b.boardSlots = {}
-    b.anim = ns.Animator.New()
+    b.anim = Animator.New()
     b.time = 0
-    b._tutAnchoredSlot = nil
+    b.tutAnchoredSlot = nil
 
     local frame = CreateFrame("Frame", nil, parentFrame)
     frame:SetAllPoints(parentFrame)
@@ -193,8 +228,8 @@ function Board.New(parentFrame, owner)
     CreateBoardSlots(b, boardFrame, baseLevel)
     CreateHandButtons(b, baseLevel)
 
-    b.aiScoreText = UI.MakeText(frame, 15, UI.COLORS.red)
-    b.playerScoreText = UI.MakeText(frame, 15, UI.COLORS.blue)
+    b.aiScoreText = UI.MakeText(frame, 15, COLORS.red)
+    b.playerScoreText = UI.MakeText(frame, 15, COLORS.blue)
     b.turnText = UI.MakeText(frame, 13, 0.24, 0.94, 0.88)
 
     CreateFXAndPools(b, boardFrame, baseLevel)
@@ -218,13 +253,13 @@ function Board:CreateCardWidget(parent, baseLevel)
     header.bg:SetAllPoints()
     w.header = header
 
-    w.ownerTag = UI.MakeText(header, 10, UI.COLORS.white)
+    w.ownerTag = UI.MakeText(header, 10, COLORS.white)
     w.ownerTag:SetPoint("RIGHT", header, "RIGHT", -3, 0)
 
     w.stars = {}
     for i = 1, 5 do
         local st = header:CreateTexture(nil, "OVERLAY", nil, 3)
-        st:SetTexture(Tex("star"))
+        st:SetTexture(TEX_STAR)
         st:Hide()
         w.stars[i] = st
     end
@@ -245,13 +280,13 @@ function Board:CreateCardWidget(parent, baseLevel)
     w.rankRim = UI.AddRim(badge, 0.24, 0.74, 1.0, 0.95, { sublevel = 0 })
     w.rankBadge = badge
 
-    w.rankN = UI.MakeText(badge, 11, UI.COLORS.white)
+    w.rankN = UI.MakeText(badge, 11, COLORS.white)
     w.rankN:SetPoint("TOP", badge, "TOP", 0, -1)
-    w.rankS = UI.MakeText(badge, 11, UI.COLORS.white)
+    w.rankS = UI.MakeText(badge, 11, COLORS.white)
     w.rankS:SetPoint("BOTTOM", badge, "BOTTOM", 0, 1)
-    w.rankW = UI.MakeText(badge, 11, UI.COLORS.white)
+    w.rankW = UI.MakeText(badge, 11, COLORS.white)
     w.rankW:SetPoint("LEFT", badge, "LEFT", 2, 0)
-    w.rankE = UI.MakeText(badge, 11, UI.COLORS.white)
+    w.rankE = UI.MakeText(badge, 11, COLORS.white)
     w.rankE:SetPoint("RIGHT", badge, "RIGHT", -2, 0)
 
     w.rankFields = { w.rankN, w.rankE, w.rankS, w.rankW }
@@ -260,8 +295,8 @@ end
 
 function Board:ConfigureCardWidget(w, card, owner, cardSize)
     local isPlayer = (owner == "PLAYER")
-    w.plate:SetTexture(Tex(isPlayer and "card_blue" or "card_red"))
-    w.icon:SetTexture(Game.ResolveCardIcon(card))
+    w.plate:SetTexture(isPlayer and TEX_CARD_BLUE or TEX_CARD_RED)
+    w.icon:SetTexture(UI.GetItemIconSafe(card and card.itemID, card and card.icon or DEFAULT_CARD_ICON))
 
     if isPlayer then
         UI.SetRimColor(w.ownerRim, 0.24, 0.74, 1.0, 1.0)
@@ -279,15 +314,15 @@ function Board:ConfigureCardWidget(w, card, owner, cardSize)
         w.ownerTag:SetTextColor(1.0, 0.88, 0.68)
     end
 
-    local headerH = Util.Clamp(math.floor(cardSize * 0.22), 11, 18)
+    local headerH = Util.Clamp(floor(cardSize * 0.22), 11, 18)
     w.header:SetHeight(headerH)
-    w.ownerTag:SetFont(UI.FONT_FILE, Util.Clamp(math.floor(cardSize * 0.14), 8, 11), "OUTLINE")
+    w.ownerTag:SetFont(FONT_FILE, Util.Clamp(floor(cardSize * 0.14), 8, 11), "OUTLINE")
 
     w.icon:ClearAllPoints()
     w.icon:SetPoint("TOPLEFT", w, "TOPLEFT", 6, -(headerH + 4))
     w.icon:SetPoint("BOTTOMRIGHT", w, "BOTTOMRIGHT", -6, 6)
 
-    local starSz = Util.Clamp(math.floor(cardSize * 0.14), 7, 12)
+    local starSz = Util.Clamp(floor(cardSize * 0.14), 7, 12)
     for i = 1, 5 do
         local st = w.stars[i]
         st:SetSize(starSz, starSz)
@@ -296,26 +331,27 @@ function Board:ConfigureCardWidget(w, card, owner, cardSize)
         st:SetShown(i <= (card.stars or 1))
     end
 
-    local badgeSz = Util.Clamp(math.floor(cardSize * 0.44), 26, 42)
+    local badgeSz = Util.Clamp(floor(cardSize * 0.44), 26, 42)
     w.rankBadge:SetSize(badgeSz, badgeSz)
 
-    local fontSz = Util.Clamp(math.floor(cardSize * 0.155), 9, 13)
-    local ranks = card.ranks or { 1, 1, 1, 1 }
+    local fontSz = Util.Clamp(floor(cardSize * 0.155), 9, 13)
+    local ranks = card.ranks or DEFAULT_RANKS
     for idx, fs in ipairs(w.rankFields) do
         local v = ranks[idx] or 1
-        fs:SetFont(UI.FONT_FILE, fontSz, "OUTLINE")
+        fs:SetFont(FONT_FILE, fontSz, "OUTLINE")
         fs:SetText(Game.FormatRank(v))
-        UI.SetTextColor(fs, (v == 10) and UI.COLORS.goldBright or UI.COLORS.white)
+        UI.SetTextColor(fs, (v == 10) and COLORS.goldBright or COLORS.white)
     end
 end
 
+---@return boolean
 function Board:Busy()
     return self.anim:HasTimers()
 end
 
 function Board:ShowCardTooltip(ownerFrame, card, ownerSide)
     if not card then return end
-    local r = card.ranks or { 1, 1, 1, 1 }
+    local r = card.ranks or DEFAULT_RANKS
     UI.ShowTooltip(ownerFrame, "ANCHOR_TOP", ("%s (%d*)"):format(card.name, card.stars or 1), {
         {
             ("N:%s   E:%s   S:%s   W:%s"):format(Game.FormatRank(r[1]), Game.FormatRank(r[2]), Game.FormatRank(r[3]), Game.FormatRank(r[4])),
@@ -323,17 +359,18 @@ function Board:ShowCardTooltip(ownerFrame, card, ownerSide)
             0.95,
             0.98,
         },
-    }, (ownerSide == "PLAYER") and UI.COLORS.blue or UI.COLORS.red)
+    }, (ownerSide == "PLAYER") and COLORS.blue or COLORS.red)
 end
 
 function Board:ClearAllAnimations()
     self.anim:Clear()
-    self._tutAnchoredSlot = nil
+    self.tutAnchoredSlot = nil
     self.tutGlow:Hide()
     self.tutRing:Hide()
     UI.HideTooltip()
 end
 
+---@param game TriadcraftGame
 function Board:BindGame(game)
     self.game = game
     self:ClearAllAnimations()
@@ -381,7 +418,7 @@ function Board:LayoutHand(btns, hand, owner, handFrame, selectedIdx)
     local s = self.handCardS
     local gap = 5
     local count = #hand
-    local totalW = count * s + math.max(0, count - 1) * gap
+    local totalW = count * s + max(0, count - 1) * gap
     local canSelect = (owner == "PLAYER" and self.game.turn == "PLAYER" and self.game.state == STATE.PLAYING)
 
     for i = 1, HAND_CARD_LIMIT do
@@ -416,25 +453,27 @@ function Board:SyncHandsAndHUD()
         self.turnText:SetText("")
     elseif self.game.turn == "PLAYER" then
         self.turnText:SetText("YOUR TURN")
-        UI.SetTextColor(self.turnText, { 0.24, 0.96, 0.88 })
+        UI.SetTextColor(self.turnText, TURN_PLAYER_RGB)
     else
         self.turnText:SetText("AI THINKING...")
-        UI.SetTextColor(self.turnText, { 1.0, 0.56, 0.36 })
+        UI.SetTextColor(self.turnText, TURN_AI_RGB)
     end
 end
 
+---@param availW number
+---@param availH number
 function Board:Resize(availW, availH)
     if not availW or availW <= 0 or not availH or availH <= 0 then return end
 
-    local handS = Util.Clamp(math.floor(math.min((availW - 90) / 5.4, availH * 0.21)), 46, 84)
+    local handS = Util.Clamp(floor(min((availW - 90) / 5.4, availH * 0.21)), 46, 84)
     local boardAvailH = availH - 2 * handS - 28
-    local boardSide = Util.Clamp(math.floor(math.min(availW - 24, boardAvailH)), 176, 360)
-    local cardS = math.floor((boardSide - BOARD_PAD * 2 - BOARD_GAP * 2) / 3)
+    local boardSide = Util.Clamp(floor(min(availW - 24, boardAvailH)), 176, 360)
+    local cardS = floor((boardSide - BOARD_PAD * 2 - BOARD_GAP * 2) / 3)
     boardSide = cardS * 3 + BOARD_GAP * 2 + BOARD_PAD * 2
 
     self.handCardS = handS
     self.boardCardS = cardS
-    self._tutAnchoredSlot = nil
+    self.tutAnchoredSlot = nil
 
     self.boardFrame:ClearAllPoints()
     self.boardFrame:SetPoint("CENTER", self.frame, "CENTER", 0, 0)
@@ -448,8 +487,8 @@ function Board:Resize(availW, availH)
             slot:SetSize(cardS, cardS)
             slot:ClearAllPoints()
             slot:SetPoint("TOPLEFT", self.boardFrame, "TOPLEFT", x, -y)
-            if slot.cardWidget:IsShown() and self.game and self.game.board[r][c] then
-                local cell = self.game.board[r][c]
+            local cell = self.game and self.game.board[r][c]
+            if slot.cardWidget:IsShown() and cell and cell.card and cell.owner then
                 self:ConfigureCardWidget(slot.cardWidget, cell.card, cell.owner, cardS)
                 slot.cardWidget:SetWidth(cardS)
             end
@@ -491,6 +530,9 @@ function Board:SpawnPopup(r, c, text, size, rgb)
     })
 end
 
+---@param text string
+---@param size? number
+---@param rgb? number[]
 function Board:SpawnCenterPopup(text, size, rgb)
     self:SpawnPopup(2, 2, text, size, rgb)
 end
@@ -499,7 +541,7 @@ function Board:SpawnRing(r, c, rgb)
     local slot = self.boardSlots[r] and self.boardSlots[r][c]
     if not slot then return end
     local ring = self.fxPool.Acquire()
-    ring:SetTexture(Tex("ring"))
+    ring:SetTexture(TEX_RING)
     ring:SetBlendMode("ADD")
     ring:SetVertexColor(rgb[1], rgb[2], rgb[3])
     ring:ClearAllPoints()
@@ -507,14 +549,14 @@ function Board:SpawnRing(r, c, rgb)
     ring:Show()
 
     local t, dur = 0, 0.28
-    local function finish()
+    local function Finish()
         self.fxPool.Release(ring)
     end
     self.anim:Add({
         update = function(dt)
             t = t + dt
             if t >= dur then
-                finish()
+                Finish()
                 return true
             end
             local p = t / dur
@@ -523,25 +565,12 @@ function Board:SpawnRing(r, c, rgb)
             ring:SetAlpha(1 - p)
             return false
         end,
-        finish = finish,
+        finish = Finish,
     })
 end
 
 function Board:SlotCenter(r, c)
     return BOARD_PAD + (c - 0.5) * self.boardCardS + (c - 1) * BOARD_GAP, BOARD_PAD + (r - 0.5) * self.boardCardS + (r - 1) * BOARD_GAP
-end
-
-local function FormatClashText(flip)
-    local aStr = Game.FormatRank(flip.atkRank or 1)
-    local dStr = Game.FormatRank(flip.defRank or 1)
-    if flip.reason == "SAME" then
-        return ("= %s"):format(aStr)
-    elseif flip.reason == "PLUS" then
-        return ("%s+%s=%d"):format(aStr, dStr, (flip.atkRank or 0) + (flip.defRank or 0))
-    elseif flip.reason == "ACE" then
-        return (flip.atkRank == 1) and "1 > A!" or "A > 1!"
-    end
-    return ("%s %s %s"):format(aStr, flip.reverse and "<" or ">", dStr)
 end
 
 function Board:SpawnClashFeedback(flip)
@@ -552,10 +581,10 @@ function Board:SpawnClashFeedback(flip)
 
     local isPlayer = (flip.toOwner == "PLAYER")
     local isSpecial = (flip.reason == "SAME" or flip.reason == "PLUS" or flip.reason == "COMBO")
-    local beamCol = isSpecial and UI.COLORS.goldBright or (isPlayer and UI.COLORS.blue or UI.COLORS.red)
+    local beamCol = isSpecial and COLORS.goldBright or (isPlayer and COLORS.blue or COLORS.red)
 
     local atkGlow = self.fxPool.Acquire()
-    atkGlow:SetTexture(Tex("glow"))
+    atkGlow:SetTexture(TEX_GLOW)
     atkGlow:SetBlendMode("ADD")
     atkGlow:SetVertexColor(beamCol[1], beamCol[2], beamCol[3])
     atkGlow:SetSize(self.boardCardS * 1.15, self.boardCardS * 1.15)
@@ -566,14 +595,14 @@ function Board:SpawnClashFeedback(flip)
     local beam = self.fxPool.Acquire()
     beam:SetColorTexture(beamCol[1], beamCol[2], beamCol[3], 0.90)
     beam:SetBlendMode("ADD")
-    local beamLen = math.max(28, math.floor(self.boardCardS * 0.48))
+    local beamLen = max(28, floor(self.boardCardS * 0.48))
     beam:SetSize(flip.fromR == flip.r and beamLen or 7, flip.fromR == flip.r and 7 or beamLen)
     beam:ClearAllPoints()
     beam:SetPoint("CENTER", self.boardFrame, "TOPLEFT", mx, -my)
     beam:Show()
 
     local bt, bDur = 0, 0.55
-    local function bFinish()
+    local function BFinish()
         self.fxPool.Release(atkGlow)
         self.fxPool.Release(beam)
     end
@@ -581,7 +610,7 @@ function Board:SpawnClashFeedback(flip)
         update = function(dt)
             bt = bt + dt
             if bt >= bDur then
-                bFinish()
+                BFinish()
                 return true
             end
             local a = 1 - (bt / bDur)
@@ -589,7 +618,7 @@ function Board:SpawnClashFeedback(flip)
             beam:SetAlpha(a)
             return false
         end,
-        finish = bFinish,
+        finish = BFinish,
     })
 
     local txt = FormatClashText(flip)
@@ -597,28 +626,28 @@ function Board:SpawnClashFeedback(flip)
     badge.text:SetText(txt)
     UI.SetTextColor(badge.text, beamCol)
     UI.SetRimColor(badge.rim, beamCol, 0.98)
-    badge:SetSize(math.max(46, #txt * 8 + 14), 20)
+    badge:SetSize(max(46, #txt * 8 + 14), 20)
     badge:ClearAllPoints()
     badge:SetPoint("CENTER", self.boardFrame, "TOPLEFT", mx, -my)
     badge:Show()
 
     local ct, cDur = 0, 1.20
-    local function cFinish()
+    local function CFinish()
         self.clashPool.Release(badge)
     end
     self.anim:Add({
         update = function(dt)
             ct = ct + dt
             if ct >= cDur then
-                cFinish()
+                CFinish()
                 return true
             end
             local rise = (ct > 0.80) and ((ct - 0.80) / 0.40) * 14 or 0
             badge:SetPoint("CENTER", self.boardFrame, "TOPLEFT", mx, -my + rise)
-            badge:SetAlpha(Util.Ease.fadeTail(ct / cDur, 0.70))
+            badge:SetAlpha(Ease.FadeTail(ct / cDur, 0.70))
             return false
         end,
-        finish = cFinish,
+        finish = CFinish,
     })
 end
 
@@ -630,9 +659,9 @@ function Board:SpawnFlipAnim(r, c, toOwner)
     local t, dur = 0, 0.32
     local swapped = false
 
-    self:SpawnRing(r, c, (toOwner == "PLAYER") and UI.COLORS.blue or UI.COLORS.red)
+    self:SpawnRing(r, c, (toOwner == "PLAYER") and COLORS.blue or COLORS.red)
 
-    local function finish()
+    local function Finish()
         self:ConfigureCardWidget(cw, cell.card, toOwner, self.boardCardS)
         cw:SetWidth(self.boardCardS)
         cw:Show()
@@ -643,24 +672,28 @@ function Board:SpawnFlipAnim(r, c, toOwner)
         update = function(dt)
             t = t + dt
             if t >= dur then
-                finish()
+                Finish()
                 return true
             end
             local p = t / dur
-            cw:SetWidth(math.max(2, self.boardCardS * math.abs(math.cos(p * math.pi))))
+            cw:SetWidth(max(2, self.boardCardS * abs(cos(p * pi))))
             if p >= 0.5 and not swapped then
                 swapped = true
                 self:ConfigureCardWidget(cw, cell.card, toOwner, self.boardCardS)
             end
             return false
         end,
-        finish = finish,
+        finish = Finish,
     })
 end
 
-function Board:QueueWave(delay, soundKit, popupR, popupC, popupText, popupCol, flips)
+function Board:QueueWave(delay, soundKit, popupR, popupC, popupText, popupCol, flips, fallbackSound)
     self.anim:After(delay, function()
-        Addon:PlaySound(soundKit)
+        if fallbackSound then
+            Addon:PlaySound(soundKit, fallbackSound)
+        else
+            Addon:PlaySound(soundKit)
+        end
         if popupText then self:SpawnPopup(popupR, popupC, popupText, 22, popupCol) end
         for _, f in ipairs(flips) do
             self:SpawnClashFeedback(f)
@@ -680,15 +713,15 @@ function Board:EnqueueResAnimations(res)
     Addon:PlaySound("U_CHAT_SCROLL_BUTTON")
 
     local playedLabel = (res.owner == "PLAYER") and "PLAYED" or "AI PLAYED"
-    local playedCol = (res.owner == "PLAYER") and UI.COLORS.blue or UI.COLORS.red
+    local playedCol = (res.owner == "PLAYER") and COLORS.blue or COLORS.red
     self:SpawnPopup(res.r, res.c, playedLabel, 14, playedCol)
 
     local delay = 0.26
     if #res.sameFlips > 0 or #res.plusFlips > 0 then
         local spList = (#res.sameFlips > 0) and res.sameFlips or res.plusFlips
         local label = (#res.sameFlips > 0) and "SAME!" or "PLUS!"
-        local col = (#res.sameFlips > 0) and UI.COLORS.tealBright or UI.COLORS.goldBright
-        self:QueueWave(delay, "ACHIEVEMENT_MENU_OPEN", res.r, res.c, label, col, spList)
+        local col = (#res.sameFlips > 0) and COLORS.tealBright or COLORS.goldBright
+        self:QueueWave(delay, "ACHIEVEMENT_MENU_OPEN", res.r, res.c, label, col, spList, "IG_QUEST_LIST_COMPLETE")
         delay = delay + 0.36
     end
     if #res.basicFlips > 0 then
@@ -697,7 +730,7 @@ function Board:EnqueueResAnimations(res)
     end
     for _, wave in ipairs(res.comboWaves or {}) do
         local r1, c1 = wave[1] and wave[1].r, wave[1] and wave[1].c
-        self:QueueWave(delay, "IG_QUEST_LIST_COMPLETE", r1, c1, r1 and "COMBO!" or nil, UI.COLORS.goldBright, wave)
+        self:QueueWave(delay, "IG_QUEST_LIST_COMPLETE", r1, c1, r1 and "COMBO!" or nil, COLORS.goldBright, wave)
         delay = delay + 0.34
     end
 
@@ -708,12 +741,12 @@ function Board:EnqueueResAnimations(res)
             end, "outcome")
         elseif res.tutorialComplete then
             Addon:PlaySound("QUEST_COMPLETED")
-            self:SpawnPopup(res.r, res.c, "CAPTURED!", 20, UI.COLORS.green)
+            self:SpawnPopup(res.r, res.c, "CAPTURED!", 20, COLORS.green)
             self.anim:After(0.75, function()
                 self.owner:OnTutorialStepDone()
             end, "outcome")
         elseif res.tutorialRetry then
-            self:SpawnPopup(res.r, res.c, "Try the glowing slot!", 16, UI.COLORS.goldBright)
+            self:SpawnPopup(res.r, res.c, "Try the glowing slot!", 16, COLORS.goldBright)
             self.anim:After(0.80, function()
                 self.owner:OnTutorialRetry()
             end, "outcome")
@@ -737,8 +770,8 @@ function Board:OnPlayerHandClicked(idx)
 end
 
 function Board:OnSlotEnter(r, c, slot)
-    if self.game and self.game.board[r] and self.game.board[r][c] then
-        local cell = self.game.board[r][c]
+    local cell = self.game and self.game.board[r] and self.game.board[r][c]
+    if cell and cell.card and cell.owner then
         self:ShowCardTooltip(slot, cell.card, cell.owner)
         return
     end
@@ -774,7 +807,7 @@ end
 function Board:RunAITurn()
     if not self.game or self.game.state ~= STATE.PLAYING or self.game.turn ~= "AI" then return end
     local hIdx, r, c = self.game:ChooseAIMove()
-    if not hIdx then return end
+    if not hIdx or not r or not c then return end
 
     local res = self.game:PlaceCard("AI", hIdx, r, c)
     if not res then return end
@@ -807,12 +840,12 @@ function Board:UpdateTutorialPulse()
     if not slot then
         self.tutGlow:Hide()
         self.tutRing:Hide()
-        self._tutAnchoredSlot = nil
+        self.tutAnchoredSlot = nil
         return
     end
 
-    if self._tutAnchoredSlot ~= slot then
-        self._tutAnchoredSlot = slot
+    if self.tutAnchoredSlot ~= slot then
+        self.tutAnchoredSlot = slot
         self.tutGlow:SetSize(self.boardCardS * 1.32, self.boardCardS * 1.32)
         self.tutGlow:ClearAllPoints()
         self.tutGlow:SetPoint("CENTER", slot, "CENTER", 0, 0)
@@ -820,7 +853,7 @@ function Board:UpdateTutorialPulse()
         self.tutRing:SetPoint("CENTER", slot, "CENTER", 0, 0)
     end
 
-    local sinVal = math.sin(self.time * 6)
+    local sinVal = sin(self.time * 6)
     local pulse = 0.65 + 0.35 * sinVal
     self.tutGlow:SetAlpha(pulse * 0.70)
     self.tutGlow:Show()
@@ -831,6 +864,7 @@ function Board:UpdateTutorialPulse()
     self.tutRing:Show()
 end
 
+---@param dt number
 function Board:OnUpdate(dt)
     self.time = self.time + dt
     self.anim:Update(dt)

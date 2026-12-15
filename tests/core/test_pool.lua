@@ -42,4 +42,16 @@ describe("Core.Pool", function()
         assert.equal(sameItem, item)
         assert.equal(sameItem.value, 99)
     end)
+
+    it("fails fast on invalid callbacks", function()
+        assert.throws(function()
+            ns.CreatePool("not a function")
+        end, "createFn must be a function")
+
+        assert.throws(function()
+            ns.CreatePool(function()
+                return {}
+            end, 123)
+        end, "resetFn must be a function")
+    end)
 end)

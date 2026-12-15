@@ -107,7 +107,7 @@ try {
     if ($lualsExe -and -Not $SkipLsp) {
         Write-Host "Running LuaLS static check..." -ForegroundColor Cyan
         $logDir = Join-Path $repoRoot ".tools\luals-log"
-        $metaDir = Join-Path $repoRoot ".tools\luals-meta"
+        $metaDir = Join-Path ([System.IO.Path]::GetTempPath()) "wow-games-luals-meta"
         if (-Not (Test-Path $logDir)) {
             New-Item -ItemType Directory -Path $logDir -Force | Out-Null
         }
@@ -115,8 +115,7 @@ try {
             New-Item -ItemType Directory -Path $metaDir -Force | Out-Null
         }
         $luarcPath = Join-Path $repoRoot ".luarc.json"
-        $checkTarget = if ($Files.Count -eq 1) { (Resolve-Path $Files[0]).Path } else { $repoRoot }
-        & $lualsExe --check $checkTarget --check_format=pretty --configpath $luarcPath --logpath $logDir --metapath $metaDir --checklevel=Error
+        & $lualsExe --check $repoRoot --check_format=pretty --configpath $luarcPath --logpath $logDir --metapath $metaDir --checklevel=Warning
         if ($LASTEXITCODE -ne 0) {
             Write-Error "lua-language-server --check failed."
             exit $LASTEXITCODE

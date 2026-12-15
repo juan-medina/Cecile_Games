@@ -1,9 +1,9 @@
 {
-	"recommendations": [
-		"sumneko.lua",
-		"JohnnyMorganz.stylua",
-		"Ketho.wow-api",
-		"streetsidesoftware.code-spell-checker",
-		"zhuangtongfa.material-theme"
-	]
+    "recommendations": [
+        "sumneko.lua",
+        "JohnnyMorganz.stylua",
+        "Ketho.wow-api",
+        "streetsidesoftware.code-spell-checker",
+        "zhuangtongfa.material-theme"
+    ]
 }
