@@ -16,7 +16,7 @@ local MAX_POOL_SIZE = 120
 local MIN_EXTRA_DECK_SIZE = 10
 
 local CLASSIC_CREATURES = {
-    { displayID = 11121, name = L.CREATURE_11121 },
+    { displayID = 11121, name = L.CREATURE_11121, camDistance = 1.03, posZ = -5.00 },
     { displayID = 8570, name = L.CREATURE_8570 },
     { displayID = 384, name = L.CREATURE_384 },
     { displayID = 441, name = L.CREATURE_441 },
@@ -25,10 +25,10 @@ local CLASSIC_CREATURES = {
     { displayID = 4527, name = L.CREATURE_4527 },
     { displayID = 11657, name = L.CREATURE_11657 },
     { displayID = 15945, name = L.CREATURE_15945 },
-    { displayID = 11380, name = L.CREATURE_11380 },
+    { displayID = 11380, name = L.CREATURE_11380, camDistance = 1.03, facing = 1.15, posY = -2.50, posZ = 2.05 },
     { displayID = 2029, name = L.CREATURE_2029 },
     { displayID = 12818, name = L.CREATURE_12818 },
-    { displayID = 365, name = L.CREATURE_365 },
+    { displayID = 10913, name = L.CREATURE_10913 },
     { displayID = 525, name = L.CREATURE_525 },
     { displayID = 12168, name = L.CREATURE_12168 },
     { displayID = 416, name = L.CREATURE_416 },
@@ -42,11 +42,48 @@ local DISPLAY_ID_FIXES = {
     [16634] = 1132,
     [15318] = 11657,
     [5369] = 304,
+    [365] = 10913,
 }
+
+-- Mount Journal entries whose models render as missing-model placeholder cubes in-client.
+local EXCLUDED_MOUNT_DISPLAY_IDS = {
+    [146825] = true, -- Black Devilsaur Mount
+    [146826] = true, -- Blue Devilsaur Mount
+    [146827] = true, -- Green Devilsaur Mount
+    [146828] = true, -- Purple Devilsaur Mount
+    [146829] = true, -- White Devilsaur Mount
+}
+
+local MODEL_OPTS_BY_ID = {}
+for _, entry in ipairs(CLASSIC_CREATURES) do
+    if
+        entry.camDistance ~= nil
+        or entry.portraitZoom ~= nil
+        or entry.facing ~= nil
+        or entry.posX ~= nil
+        or entry.posY ~= nil
+        or entry.posZ ~= nil
+    then
+        MODEL_OPTS_BY_ID[entry.displayID] = {
+            camDistance = entry.camDistance,
+            portraitZoom = entry.portraitZoom,
+            facing = entry.facing,
+            posX = entry.posX,
+            posY = entry.posY,
+            posZ = entry.posZ,
+        }
+    end
+end
 
 ---@class MatchcraftCreature
 ---@field displayID integer
 ---@field name string
+---@field portraitZoom? number
+---@field camDistance? number
+---@field facing? number
+---@field posX? number
+---@field posY? number
+---@field posZ? number
 
 ---@class MatchcraftDeckInfo
 ---@field key string
@@ -100,7 +137,17 @@ local function LoadMounts()
     for _, mountID in ipairs(mountIDs) do
         local okInfo, name = pcall(C_MountJournal.GetMountInfoByID, mountID)
         local okExtra, displayID = pcall(C_MountJournal.GetMountInfoExtraByID, mountID)
-        if okInfo and okExtra and type(name) == "string" and name ~= "" and type(displayID) == "number" and displayID > 0 and not seen[displayID] then
+        if
+            okInfo
+            and okExtra
+            and type(name) == "string"
+            and name ~= ""
+            and type(displayID) == "number"
+            and displayID > 0
+            and not EXCLUDED_MOUNT_DISPLAY_IDS[displayID]
+            and not name:lower():find("devilsaur mount", 1, true)
+            and not seen[displayID]
+        then
             seen[displayID] = true
             list[#list + 1] = { displayID = displayID, name = name }
             if #list >= MAX_POOL_SIZE then break end
@@ -206,6 +253,14 @@ function Creatures.ClampDeck(deckKey)
 end
 
 ---@param deckKey? string
+---@return MatchcraftCreature[]
+function Creatures.GetDeckEntries(deckKey)
+    Creatures.EnsureLoaded()
+    local key = Creatures.ClampDeck(deckKey)
+    return poolsByKey[key] or {}
+end
+
+---@param deckKey? string
 ---@param numPairs integer
 ---@param rng? fun(lo: integer, hi: integer): integer
 ---@return MatchcraftCreature[]
@@ -226,6 +281,12 @@ function Creatures.BuildDeck(deckKey, numPairs, rng)
         out[i] = {
             displayID = src.displayID,
             name = src.name,
+            portraitZoom = src.portraitZoom,
+            camDistance = src.camDistance,
+            facing = src.facing,
+            posX = src.posX,
+            posY = src.posY,
+            posZ = src.posZ,
         }
     end
     return out
@@ -235,6 +296,12 @@ end
 ---@return integer
 function Creatures.NormalizeDisplayID(id)
     return DISPLAY_ID_FIXES[id] or id
+end
+
+---@param displayID integer|nil
+---@return table|nil
+function Creatures.GetModelOpts(displayID)
+    return displayID and MODEL_OPTS_BY_ID[displayID] or nil
 end
 
 ---@param displayID integer

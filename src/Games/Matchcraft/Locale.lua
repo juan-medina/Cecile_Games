@@ -104,7 +104,7 @@ local STRINGS = {
     CREATURE_11380 = { enUS = "Nefarian", esES = "Nefarian" },
     CREATURE_2029 = { enUS = "VanCleef", esES = "VanCleef" },
     CREATURE_12818 = { enUS = "Abomination", esES = "Abominación" },
-    CREATURE_365 = { enUS = "Kobold", esES = "Kóbold" },
+    CREATURE_10913 = { enUS = "Kobold", esES = "Kóbold" },
     CREATURE_525 = { enUS = "Water Elemental", esES = "Elemental de agua" },
     CREATURE_12168 = { enUS = "Core Hound", esES = "Can del Núcleo" },
     CREATURE_416 = { enUS = "Imp", esES = "Diablillo" },

@@ -146,13 +146,19 @@ function Addon:FrameSize()
     return w, h
 end
 
-function Addon:UpdateLayout()
-    if not self.frame then return end
+---@return integer, integer, integer, integer, integer
+function Addon:GetStageSize()
     local w, h = self:FrameSize()
     local sideW = max(240, min(315, floor(w * 0.28)))
     local pad = 12
     local stageAvailW = w - sideW - pad * 3
     local stageAvailH = h - HEADER_H - XP_BAR_H - pad * 2
+    return stageAvailW, stageAvailH, w, h, sideW
+end
+
+function Addon:UpdateLayout()
+    if not self.frame then return end
+    local stageAvailW, stageAvailH, w, h, sideW = self:GetStageSize()
     local stageH = self.inTutorial and (stageAvailH - TUTORIAL_BANNER_OFFSET) or stageAvailH
 
     self.frame:SetSize(w, h)

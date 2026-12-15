@@ -12,23 +12,41 @@ local min = math.min
 local STATE = ns.STATE
 local UI = ns.UI
 local COLORS = UI.COLORS
+local Util = ns.Util
 local FX = ns.FX
 local Animator = ns.Animator
 local Addon = ns.Addon
+
+local Tex = Util.MediaPath("Matchcraft")
+local TEX_CARD_BACK = Tex("card_back")
 
 local CARD_BACK_ICON = 133177 -- Interface\ICONS\INV_Helmet_74
 local MISMATCH_DELAY = 0.95
 local MAX_CARDS = 20
 local CARD_GAP = 9
 
-local IDLE_BACK_RIM = { 0.26, 0.30, 0.40, 0.95 }
+local IDLE_BACK_RIM = { 0.48, 0.40, 0.24, 0.90 }
 local HOVER_BACK_RIM = { 0.22, 0.94, 0.88, 1.00 }
 local MATCHED_RIM = { 0.24, 0.92, 0.56, 0.95 }
 local MISMATCH_RIM = { 0.96, 0.30, 0.32, 1.00 }
 local UP_RIM = { 0.22, 0.94, 0.88, 0.95 }
+local TRANSPARENT = { 0, 0, 0, 0 }
+local BACK_IDLE_TINT = { 0.88, 0.90, 0.95 }
+local BACK_HOVER_TINT = { 1.00, 1.00, 1.00 }
+local HOVER_SHEEN_ALPHA = 0.20
+
+local DEFAULT_MODEL_OPTS = {
+    portraitZoom = 0.0,
+    camDistance = 1.18,
+    facing = 0.35,
+    posX = 0.0,
+    posY = 0.0,
+    posZ = 0.0,
+}
 
 ns.Matchcraft = ns.Matchcraft or {}
 local L = ns.Matchcraft.L
+local Creatures = ns.Matchcraft.Creatures
 
 ---@class MatchcraftBoard
 ---@field owner MatchcraftModule
@@ -36,6 +54,8 @@ local L = ns.Matchcraft.L
 local Board = {}
 Board.__index = Board
 Board.CARD_BACK_ICON = CARD_BACK_ICON
+Board.CARD_GAP = CARD_GAP
+Board.DEFAULT_MODEL_OPTS = DEFAULT_MODEL_OPTS
 ns.Matchcraft.Board = Board
 
 local function ApplyModelLight(model)
@@ -55,27 +75,35 @@ local function ApplyModelLight(model)
     if not ok then pcall(model.SetLight, model, true, false, -0.6, 0.8, -0.7, 0.85, 1, 1, 1, 0.95, 1, 1, 1) end
 end
 
+local function SetCardBackHovered(back, hovered)
+    local tint = hovered and BACK_HOVER_TINT or BACK_IDLE_TINT
+    back.art:SetVertexColor(tint[1], tint[2], tint[3])
+    back.hoverSheen:SetAlpha(hovered and HOVER_SHEEN_ALPHA or 0)
+    UI.SetRimColor(back.rim, hovered and HOVER_BACK_RIM or IDLE_BACK_RIM)
+    UI.SetRimColor(back.hoverRim, hovered and HOVER_BACK_RIM or TRANSPARENT)
+end
+
 local function CreateCardBack(btn)
     local back = CreateFrame("Frame", nil, btn)
     back:SetAllPoints()
-    local backBg = back:CreateTexture(nil, "BACKGROUND")
-    backBg:SetAllPoints()
-    backBg:SetColorTexture(0.10, 0.12, 0.18, 0.98)
 
-    local innerGlow = back:CreateTexture(nil, "ARTWORK", nil, 0)
-    innerGlow:SetPoint("TOPLEFT", 4, -4)
-    innerGlow:SetPoint("BOTTOMRIGHT", -4, 4)
-    innerGlow:SetColorTexture(0.14, 0.17, 0.25, 0.65)
+    local art = back:CreateTexture(nil, "ARTWORK", nil, 0)
+    art:SetAllPoints()
+    art:SetTexture(TEX_CARD_BACK)
+    art:SetVertexColor(BACK_IDLE_TINT[1], BACK_IDLE_TINT[2], BACK_IDLE_TINT[3])
+    back.art = art
 
-    local emblem = back:CreateTexture(nil, "ARTWORK", nil, 1)
-    emblem:SetSize(34, 34)
-    emblem:SetPoint("CENTER", 0, 0)
-    emblem:SetTexture(CARD_BACK_ICON)
-    emblem:SetDesaturated(true)
-    emblem:SetAlpha(0.40)
-    back.emblem = emblem
+    local hoverSheen = back:CreateTexture(nil, "ARTWORK", nil, 1)
+    hoverSheen:SetPoint("TOPLEFT", 1, -1)
+    hoverSheen:SetPoint("BOTTOMRIGHT", -1, 1)
+    hoverSheen:SetColorTexture(0.22, 0.94, 0.88, 1.0)
+    hoverSheen:SetBlendMode("ADD")
+    hoverSheen:SetAlpha(0)
+    back.hoverSheen = hoverSheen
 
     back.rim = UI.AddRim(back, IDLE_BACK_RIM[1], IDLE_BACK_RIM[2], IDLE_BACK_RIM[3], IDLE_BACK_RIM[4], { sublevel = 2 })
+    back.hoverRim = UI.AddRim(back, HOVER_BACK_RIM[1], HOVER_BACK_RIM[2], HOVER_BACK_RIM[3], 0, { thickness = 2, sublevel = 3 })
+    UI.SetRimColor(back.hoverRim, TRANSPARENT)
     return back
 end
 
@@ -122,7 +150,11 @@ local function CreateCardFront(board, btn)
     model:EnableMouse(false)
     model:Hide()
     model:SetScript("OnModelLoaded", function()
-        board:ApplyCardAppearance(btn)
+        if btn._onModelLoaded then
+            btn._onModelLoaded()
+        else
+            board:ApplyCardAppearance(btn)
+        end
     end)
 
     return front, model
@@ -196,46 +228,119 @@ function Board:CreateCardSlot(idx, parent)
     end)
     btn:SetScript("OnEnter", function()
         if btn.activeCard and btn.activeCard.state == "DOWN" and self.game and self.game.state == STATE.PLAYING then
-            UI.SetRimColor(btn.backFrame.rim, HOVER_BACK_RIM)
-            btn.backFrame.emblem:SetAlpha(0.75)
+            SetCardBackHovered(btn.backFrame, true)
         end
     end)
     btn:SetScript("OnLeave", function()
-        UI.SetRimColor(btn.backFrame.rim, IDLE_BACK_RIM)
-        btn.backFrame.emblem:SetAlpha(0.40)
+        SetCardBackHovered(btn.backFrame, false)
     end)
 
     return btn
+end
+
+---@param availW number
+---@param availH number
+---@param rows integer
+---@param cols integer
+---@return integer, integer
+function Board.ComputeCardSize(availW, availH, rows, cols)
+    local gap = CARD_GAP
+    -- Maintain 0.78 portrait aspect ratio while fitting within available stage minus padding.
+    local maxCardW = floor((availW - 36 - (cols - 1) * gap) / cols)
+    local maxCardH = floor((availH - 36 - (rows - 1) * gap) / rows)
+    local ch = max(64, min(maxCardH, floor(maxCardW / 0.78)))
+    local cw = max(50, floor(ch * 0.78))
+    return cw, ch
+end
+
+---@param model any
+---@param opts? table
+function Board.ApplyModelAppearance(model, opts)
+    if not model then return end
+    local d = DEFAULT_MODEL_OPTS
+    local portraitZoom = (opts and opts.portraitZoom ~= nil) and opts.portraitZoom or d.portraitZoom
+    local camDistance = (opts and opts.camDistance ~= nil) and opts.camDistance or d.camDistance
+    local posX = (opts and opts.posX ~= nil) and opts.posX or d.posX
+    local posY = (opts and opts.posY ~= nil) and opts.posY or d.posY
+    local posZ = (opts and opts.posZ ~= nil) and opts.posZ or d.posZ
+    local facing = (opts and opts.facing ~= nil) and opts.facing or d.facing
+
+    if model.SetPortraitZoom then pcall(model.SetPortraitZoom, model, portraitZoom) end
+    if model.SetCamDistanceScale then pcall(model.SetCamDistanceScale, model, camDistance) end
+    if model.RefreshCamera then pcall(model.RefreshCamera, model) end
+    if model.SetPosition then pcall(model.SetPosition, model, posX, posY, posZ) end
+    if model.SetFacing then pcall(model.SetFacing, model, facing) end
+    if model.SetAnimation then pcall(model.SetAnimation, model, 0) end
+    ApplyModelLight(model)
+end
+
+local function GetCreatureModelOpts(c)
+    if not c then return nil end
+    local hasOpts = c.camDistance ~= nil or c.portraitZoom ~= nil or c.facing ~= nil or c.posX ~= nil or c.posY ~= nil or c.posZ ~= nil
+    if hasOpts then return c end
+    return Creatures and Creatures.GetModelOpts and Creatures.GetModelOpts(c.displayID) or nil
+end
+
+---@param owner table
+---@param model any
+---@param displayID integer|nil
+---@param getOpts fun(): table|nil
+---@param isActive fun(): boolean
+function Board.LoadDisplayModel(owner, model, displayID, getOpts, isActive)
+    if not owner or not model then return end
+    owner.loadToken = (owner.loadToken or 0) + 1
+    local token = owner.loadToken
+    owner.modelApplied = false
+
+    local function ApplyIfCurrent()
+        if owner.loadToken ~= token or not isActive() then return end
+        owner.modelApplied = true
+        Board.ApplyModelAppearance(model, getOpts())
+    end
+
+    model:Show()
+    if model.ClearModel then pcall(model.ClearModel, model) end
+
+    owner._onModelLoaded = function()
+        if owner.loadToken ~= token or not isActive() then return end
+        ApplyIfCurrent()
+        C_Timer.After(0, ApplyIfCurrent)
+        C_Timer.After(0.05, ApplyIfCurrent)
+    end
+
+    -- Defer SetDisplayInfo until after the frame layout pass so PlayerModel has final dimensions,
+    -- then re-apply framing across staggered ticks so large uncached models settle after streaming.
+    C_Timer.After(0, function()
+        if owner.loadToken ~= token or not isActive() then return end
+        if displayID and model.SetDisplayInfo then pcall(model.SetDisplayInfo, model, displayID) end
+        ApplyIfCurrent()
+        C_Timer.After(0, ApplyIfCurrent)
+        C_Timer.After(0.05, ApplyIfCurrent)
+        C_Timer.After(0.15, ApplyIfCurrent)
+        C_Timer.After(0.35, ApplyIfCurrent)
+    end)
 end
 
 function Board:ApplyCardAppearance(slot)
     local card = slot and slot.activeCard
     if not card or card.state == "DOWN" or not slot.frontFrame:IsShown() then return end
     slot.modelApplied = true
-    local m = slot.model
-
-    if m.SetPortraitZoom then pcall(m.SetPortraitZoom, m, 0.0) end
-    if m.SetCamDistanceScale then pcall(m.SetCamDistanceScale, m, 1.18) end
-    if m.SetFacing then pcall(m.SetFacing, m, 0.35) end
-    if m.SetAnimation then pcall(m.SetAnimation, m, 0) end
-    ApplyModelLight(m)
+    Board.ApplyModelAppearance(slot.model, GetCreatureModelOpts(card.creature))
 end
 
 function Board:ShowCardModel(slot, card)
     slot.activeCard = card
-    slot.modelApplied = false
-    slot.model:Show()
     local displayID = card.creature and card.creature.displayID
-    if displayID and slot.model.SetDisplayInfo then pcall(slot.model.SetDisplayInfo, slot.model, displayID) end
-    -- Defer one frame because OnModelLoaded doesn't always fire for already-cached displayIDs.
-    C_Timer.After(0, function()
-        if slot:IsVisible() and slot.frontFrame:IsShown() and slot.activeCard == card and not slot.modelApplied then
-            self:ApplyCardAppearance(slot)
-        end
+    Board.LoadDisplayModel(slot, slot.model, displayID, function()
+        return slot.activeCard and GetCreatureModelOpts(slot.activeCard.creature)
+    end, function()
+        return slot:IsVisible() and slot.frontFrame:IsShown() and slot.activeCard == card
     end)
 end
 
 function Board:HideCardModel(slot)
+    slot.loadToken = (slot.loadToken or 0) + 1
+    slot._onModelLoaded = nil
     slot.modelApplied = false
     slot.model:Hide()
     if slot.model.ClearModel then pcall(slot.model.ClearModel, slot.model) end
@@ -251,6 +356,7 @@ function Board:SyncSlot(idx, isMismatch)
     if card.state == "DOWN" then
         self:HideCardModel(slot)
         slot.frontFrame:Hide()
+        SetCardBackHovered(slot.backFrame, false)
         slot.backFrame:Show()
         return
     end
@@ -308,7 +414,6 @@ function Board:LayoutAll()
     self.frame:SetPoint("CENTER", self.parent, "CENTER", 0, 0)
 
     local total = rows * cols
-    local emblemSize = max(22, min(40, floor(cw * 0.40)))
     for idx = 1, MAX_CARDS do
         local slot = self.slots[idx]
         if idx <= total then
@@ -317,7 +422,6 @@ function Board:LayoutAll()
             slot:SetSize(cw, ch)
             slot:ClearAllPoints()
             slot:SetPoint("TOPLEFT", self.gridHost, "TOPLEFT", (c - 1) * (cw + gap), -((r - 1) * (ch + gap)))
-            slot.backFrame.emblem:SetSize(emblemSize, emblemSize)
             slot:Show()
         else
             self:HideCardModel(slot)
@@ -333,13 +437,8 @@ function Board:Resize(availW, availH)
     local g = self.game
     local rows = (g and g.rows) or self.rows
     local cols = (g and g.cols) or self.cols
-    local gap = self.gap
 
-    -- Maintain 0.78 portrait aspect ratio while fitting within available stage minus padding.
-    local maxCardW = floor((availW - 36 - (cols - 1) * gap) / cols)
-    local maxCardH = floor((availH - 36 - (rows - 1) * gap) / rows)
-    local ch = max(64, min(maxCardH, floor(maxCardW / 0.78)))
-    local cw = max(50, floor(ch * 0.78))
+    local cw, ch = Board.ComputeCardSize(availW, availH, rows, cols)
 
     self.rows = rows
     self.cols = cols

@@ -41,3 +41,7 @@ When generating git commit messages, strictly follow these constraints:
 - Do NOT use Conventional Commits prefixes (e.g., do not use `feat:`, `fix:`, `feat(scope):`).
 - Keep it concise, descriptive, and focused on the key change.
 - When working on a GitHub issue, reference the issue number at the end of the commit message with a single hash (e.g., `add triadcraft plus rule unit tests #12`).
+
+## Binary & Texture Asset Handling (`.tga`, `.blp`, `.ico`)
+- Never use the direct file-read or visual inspection tool on `.tga`, `.blp`, or `.ico` files (this can trigger an `image/x-icon` MIME-type error in tool responses).
+- When you need to inspect dimensions, headers, pixels, or generate/convert `.tga` or `.blp` assets, run a script or shell command instead and inspect only the text/code output.
