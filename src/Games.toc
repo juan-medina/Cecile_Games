@@ -81,3 +81,16 @@ Games\Glyphcraft\Game.lua
 Games\Glyphcraft\Tutorials.lua
 Games\Glyphcraft\Board.lua
 Games\Glyphcraft\Glyphcraft.lua
+
+Games\Peakcraft\Locale.lua
+Games\Peakcraft\Game.lua
+Games\Peakcraft\Tutorials.lua
+Games\Peakcraft\Board.lua
+Games\Peakcraft\Peakcraft.lua
+
+Games\Rollcraft\Locale.lua
+Games\Rollcraft\Relics.lua
+Games\Rollcraft\Game.lua
+Games\Rollcraft\Tutorials.lua
+Games\Rollcraft\Board.lua
+Games\Rollcraft\Rollcraft.lua

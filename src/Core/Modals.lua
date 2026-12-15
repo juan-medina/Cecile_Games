@@ -67,7 +67,7 @@ end
 
 ---@param parent any
 function Addon:CreateTutorialOfferModal(parent)
-    local page = self:CreateModalPage(parent, 440, 295)
+    local page = self:CreateModalPage(parent, 540, 345)
 
     self.tutOfferIcon = page:CreateTexture(nil, "ARTWORK")
     self.tutOfferIcon:SetSize(56, 56)
@@ -75,29 +75,36 @@ function Addon:CreateTutorialOfferModal(parent)
 
     self.tutOfferHeading = MakeText(page, 20, COLORS.teal)
     self.tutOfferHeading:SetPoint("TOP", self.tutOfferIcon, "BOTTOM", 0, -10)
+    self.tutOfferHeading:SetPoint("LEFT", 24, 0)
+    self.tutOfferHeading:SetPoint("RIGHT", -24, 0)
+    self.tutOfferHeading:SetJustifyH("CENTER")
 
     self.tutOfferBody = MakeText(page, 12, COLORS.text)
-    self.tutOfferBody:SetPoint("TOP", self.tutOfferHeading, "BOTTOM", 0, -10)
-    self.tutOfferBody:SetWidth(380)
+    self.tutOfferBody:SetPoint("TOP", self.tutOfferHeading, "BOTTOM", 0, -12)
+    self.tutOfferBody:SetWidth(472)
     self.tutOfferBody:SetJustifyH("CENTER")
+    self.tutOfferBody:SetJustifyV("TOP")
     self.tutOfferBody:SetWordWrap(true)
 
-    local playTutBtn = MakeButton(page, 160, 30, L.BTN_PLAY_TUTORIAL, function()
+    local playTutBtn = MakeButton(page, 176, 30, L.BTN_PLAY_TUTORIAL, function()
         self:StartTutorial(1)
     end, "primary")
-    playTutBtn:SetPoint("BOTTOMLEFT", 48, 44)
+    playTutBtn:SetPoint("BOTTOMLEFT", 68, 48)
     self.tutOfferPlayBtn = playTutBtn
 
-    local skipBtn = MakeButton(page, 140, 30, L.BTN_SKIP_TO_GAME, function()
+    local skipBtn = MakeButton(page, 156, 30, L.BTN_SKIP_TO_GAME, function()
         local gdb = self:GetGameDB()
         if gdb then gdb.seenTutorial = true end
         self:StartGame(true)
     end)
-    skipBtn:SetPoint("BOTTOMRIGHT", -48, 44)
+    skipBtn:SetPoint("BOTTOMRIGHT", -68, 48)
     self.tutOfferSkipBtn = skipBtn
 
     local note = MakeText(page, 10, COLORS.muted)
     note:SetPoint("BOTTOM", 0, 16)
+    note:SetPoint("LEFT", 24, 0)
+    note:SetPoint("RIGHT", -24, 0)
+    note:SetJustifyH("CENTER")
     note:SetText(L.TUTORIAL_OFFER_NOTE)
     self.tutOfferNote = note
 
@@ -118,7 +125,7 @@ end
 
 ---@param parent any
 function Addon:CreateTutorialCompleteModal(parent)
-    local page = self:CreateModalPage(parent, 440, 270)
+    local page = self:CreateModalPage(parent, 540, 330)
 
     self.tutCompleteIcon = page:CreateTexture(nil, "ARTWORK")
     self.tutCompleteIcon:SetSize(56, 56)
@@ -131,21 +138,22 @@ function Addon:CreateTutorialCompleteModal(parent)
 
     self.tutCompleteBody = MakeText(page, 13, COLORS.text)
     self.tutCompleteBody:SetPoint("TOP", heading, "BOTTOM", 0, -12)
-    self.tutCompleteBody:SetWidth(380)
+    self.tutCompleteBody:SetWidth(472)
     self.tutCompleteBody:SetJustifyH("CENTER")
+    self.tutCompleteBody:SetJustifyV("TOP")
     self.tutCompleteBody:SetWordWrap(true)
 
     local startBtn = MakeButton(page, 180, 32, L.BTN_START_PLAYING, function()
         self:HideOverlays()
         self:ReturnToGame()
     end, "primary")
-    startBtn:SetPoint("BOTTOM", 0, 64)
+    startBtn:SetPoint("BOTTOM", 0, 68)
     self.tutCompleteStartBtn = startBtn
 
     local replayBtn = MakeButton(page, 150, 26, L.BTN_REPLAY_TUTORIAL, function()
         self:StartTutorial(1)
     end)
-    replayBtn:SetPoint("BOTTOM", 0, 24)
+    replayBtn:SetPoint("BOTTOM", 0, 26)
     self.tutCompleteReplayBtn = replayBtn
 
     self.tutCompletePage = page

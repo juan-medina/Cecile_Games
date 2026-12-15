@@ -24,18 +24,18 @@ Planned additions to expand the collection from 6 to 10 flight-path friendly, hi
 - **Summary:** Clear three Azeroth card peaks by chaining cards ±1 rank with escalating streak multipliers, Hearthstone wild cards, and fast 1–2 min deals tailored to the 3/4-screen stage.
 - **Assets:** Custom `.tga` card faces/backs (or WoW suit/faction icons + stylized card frames).
 - **Tasks:**
-  - [ ] Card/peak assets (`src/Games/Peakcraft/media/`)
-  - [ ] Pure-Lua engine (`src/Games/Peakcraft/Game.lua`) + unit tests
-  - [ ] EN/ES `Locale.lua` + `Tutorials.lua`
-  - [ ] WoW `Board.lua` + `Peakcraft.lua` + `src/Games.toc` registration
-  - [ ] Verify with `scripts/verify.ps1` and test in-game
+  - [x] Card/peak assets (`src/Games/Peakcraft/media/`)
+  - [x] Pure-Lua engine (`src/Games/Peakcraft/Game.lua`) + unit tests
+  - [x] EN/ES `Locale.lua` + `Tutorials.lua`
+  - [x] WoW `Board.lua` + `Peakcraft.lua` + `src/Games.toc` registration
+  - [x] Verify with `scripts/verify.ps1` and test in-game
 
 ## 4. Rollcraft — *Tavern Dice Roguelike (Yahtzee × Balatro-lite)*
 - **Summary:** Roll 5–6 runed dice (3 rolls per turn) to score poker/Yahtzee hands across 8–10 rounds; pick 1 of 3 WoW Relic passives between rounds to stack score multipliers; saves cleanly mid-roll.
 - **Assets:** Small custom `.tga` set (6–8 runed dice faces + game icon) + WoW spell/trinket icons for Relics + WoW dice/coin sounds.
 - **Tasks:**
-  - [ ] Dice face `.tga` assets (`src/Games/Rollcraft/media/`)
-  - [ ] Pure-Lua engine + Relic catalog (`src/Games/Rollcraft/Game.lua`) + unit tests
-  - [ ] EN/ES `Locale.lua` + `Tutorials.lua`
-  - [ ] WoW `Board.lua` + `Rollcraft.lua` + `src/Games.toc` registration
-  - [ ] Verify with `scripts/verify.ps1` and test in-game
+  - [x] Dice face `.tga` assets (`src/Games/Rollcraft/media/`)
+  - [x] Pure-Lua engine + Relic catalog (`src/Games/Rollcraft/Game.lua`) + unit tests
+  - [x] EN/ES `Locale.lua` + `Tutorials.lua`
+  - [x] WoW `Board.lua` + `Rollcraft.lua` + `src/Games.toc` registration
+  - [x] Verify with `scripts/verify.ps1` and test in-game

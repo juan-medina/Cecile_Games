@@ -25,7 +25,7 @@ local DEFAULT_ICON = "Interface\\AddOns\\" .. ADDON .. "\\media\\icon.tga"
 local HEADER_H = 44
 local XP_BAR_H = 28
 local MIN_W, MIN_H = 680, 520
-local TUTORIAL_BANNER_OFFSET = 78
+local TUTORIAL_BANNER_OFFSET = 94
 
 ---@class GamesDB
 ---@field language string
@@ -347,13 +347,18 @@ function Addon:CreateTutorialSidebar(bar)
 
     self.tutSideTitle = MakeText(tutSide, 15, COLORS.white)
     self.tutSideTitle:SetPoint("TOP", self.tutSideIcon, "BOTTOM", 0, -10)
+    self.tutSideTitle:SetPoint("LEFT", 16, 0)
+    self.tutSideTitle:SetPoint("RIGHT", -16, 0)
+    self.tutSideTitle:SetJustifyH("CENTER")
+    self.tutSideTitle:SetWordWrap(true)
 
     self.tutSideStep = MakeText(tutSide, 12, 0.75, 0.86, 0.95)
     self.tutSideStep:SetPoint("TOP", self.tutSideTitle, "BOTTOM", 0, -6)
 
     self.tutSideGuide = MakeText(tutSide, 12, 0.90, 0.92, 0.96)
-    self.tutSideGuide:SetPoint("TOP", self.tutSideStep, "BOTTOM", 0, -18)
-    self.tutSideGuide:SetWidth(205)
+    self.tutSideGuide:SetPoint("TOP", self.tutSideStep, "BOTTOM", 0, -16)
+    self.tutSideGuide:SetPoint("LEFT", 16, 0)
+    self.tutSideGuide:SetPoint("RIGHT", -16, 0)
     self.tutSideGuide:SetJustifyH("CENTER")
     self.tutSideGuide:SetWordWrap(true)
     self.tutSideGuide:SetText(L.TUTORIAL_DEFAULT_GUIDE)
@@ -370,7 +375,7 @@ function Addon:CreateTutorialBanner(parent)
     local banner = CreateFrame("Frame", nil, parent)
     banner:SetPoint("TOPLEFT", parent, "TOPLEFT", 4, -2)
     banner:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -4, -2)
-    banner:SetHeight(72)
+    banner:SetHeight(88)
     banner:SetFrameLevel(parent:GetFrameLevel() + 15)
     banner:Hide()
 
@@ -385,11 +390,15 @@ function Addon:CreateTutorialBanner(parent)
 
     banner.title = MakeText(banner, 13, COLORS.headerTeal)
     banner.title:SetPoint("TOPLEFT", banner.icon, "TOPRIGHT", 12, -4)
+    banner.title:SetPoint("RIGHT", banner, "RIGHT", -164, 0)
+    banner.title:SetJustifyH("LEFT")
+    banner.title:SetWordWrap(false)
 
     banner.prompt = MakeText(banner, 12, 0.96, 0.96, 0.98)
     banner.prompt:SetPoint("TOPLEFT", banner.title, "BOTTOMLEFT", 0, -4)
-    banner.prompt:SetPoint("RIGHT", banner, "RIGHT", -164, 0)
+    banner.prompt:SetPoint("BOTTOMRIGHT", banner, "BOTTOMRIGHT", -164, 8)
     banner.prompt:SetJustifyH("LEFT")
+    banner.prompt:SetJustifyV("TOP")
     banner.prompt:SetWordWrap(true)
 
     local skip = MakeButton(banner, 144, 30, L.BTN_SKIP_TUTORIAL, function()

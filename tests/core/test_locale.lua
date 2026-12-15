@@ -11,6 +11,8 @@ describe("Core.Locale", function()
         "Games/Triadcraft/Locale.lua",
         "Games/Sapcraft/Locale.lua",
         "Games/Glyphcraft/Locale.lua",
+        "Games/Peakcraft/Locale.lua",
+        "Games/Rollcraft/Locale.lua",
     }
 
     local function ExtractFormatSpecs(str)
@@ -98,7 +100,7 @@ describe("Core.Locale", function()
         assert.equal(L_de.HELLO, "Hello")
     end)
 
-    it("has 100% key and format-specifier parity between enUS and esES across all 9 bundles", function()
+    it("has 100% key and format-specifier parity between enUS and esES across all 11 bundles", function()
         local ns = LoadAllLocales("enUS")
         local count = 0
         for domain, bundle in pairs(ns.Locale.bundles) do
@@ -124,10 +126,10 @@ describe("Core.Locale", function()
                 end
             end
         end
-        assert.equal(count, 9)
+        assert.equal(count, 11)
     end)
 
-    it("serves identical esES translations for esES and esMX across Core and all 8 games", function()
+    it("serves identical esES translations for esES and esMX across Core and all 10 games", function()
         local nsEs = LoadAllLocales("esES")
         local nsMx = LoadAllLocales("esMX")
 
@@ -140,9 +142,11 @@ describe("Core.Locale", function()
         assert.same(nsMx.Triadcraft.L, nsEs.Triadcraft.L)
         assert.same(nsMx.Sapcraft.L, nsEs.Sapcraft.L)
         assert.same(nsMx.Glyphcraft.L, nsEs.Glyphcraft.L)
+        assert.same(nsMx.Peakcraft.L, nsEs.Peakcraft.L)
+        assert.same(nsMx.Rollcraft.L, nsEs.Rollcraft.L)
     end)
 
-    it("clamps invalid language settings to auto and switches all 9 bundles in-place", function()
+    it("clamps invalid language settings to auto and switches all 11 bundles in-place", function()
         local ns = LoadAllLocales("enUS")
         local Locale = ns.Locale
         local coreRef = ns.L
@@ -172,6 +176,8 @@ describe("Core.Locale", function()
         assert.equal(ns.Triadcraft.L.BTN_NEW_MATCH, "Nueva partida")
         assert.equal(ns.Sapcraft.L.BTN_NEW_FIELD, "Nuevo campo")
         assert.equal(ns.Glyphcraft.L.BTN_RESET_PUZZLE, "Reiniciar")
+        assert.equal(ns.Peakcraft.L.BTN_NEW_DEAL, "Nueva partida")
+        assert.equal(ns.Rollcraft.L.BTN_NEW_RUN, "Nueva partida")
 
         -- Switch back to system ("auto" -> enUS)
         assert.equal(Locale.Apply("auto"), "enUS")
@@ -196,15 +202,27 @@ describe("Core.Locale", function()
         WowMock.LoadAddonFile("Games/Forgecraft/Game.lua", ns)
         WowMock.LoadAddonFile("Games/Triadcraft/Locale.lua", ns)
         WowMock.LoadAddonFile("Games/Triadcraft/Game.lua", ns)
+        WowMock.LoadAddonFile("Games/Peakcraft/Locale.lua", ns)
+        WowMock.LoadAddonFile("Games/Peakcraft/Game.lua", ns)
+        WowMock.LoadAddonFile("Games/Rollcraft/Locale.lua", ns)
+        WowMock.LoadAddonFile("Games/Rollcraft/Relics.lua", ns)
+        WowMock.LoadAddonFile("Games/Rollcraft/Game.lua", ns)
 
         local FGame = ns.Forgecraft.Game
         local TGame = ns.Triadcraft.Game
+        local PGame = ns.Peakcraft.Game
+        local RRelics = ns.Rollcraft.Relics
+        local RGame = ns.Rollcraft.Game
 
         assert.equal(FGame.GetTierInfo(1).name, "Rough Stone")
         assert.equal(FGame.GetTierInfo(1).rarity, "Poor")
         assert.equal(TGame.DIFF_LABELS.adept, "Adept")
         assert.equal(TGame.RULE_LABELS.reverse, "Reverse")
         assert.equal(ns.Triadcraft.CARDS[1].name, "Kobold")
+        assert.equal(PGame.MODE_LABELS.classic, "Classic")
+        assert.equal(RGame.DIFF_LABELS.tavern, "Tavern")
+        assert.equal(RGame.HANDS[1].name, "Five of a Kind")
+        assert.equal(RRelics.GetById("sixth_die").name, "Loaded Sixth Die")
 
         ns.Locale.Apply("esES")
         assert.equal(FGame.GetTierInfo(1).name, "Piedra basta")
@@ -212,9 +230,15 @@ describe("Core.Locale", function()
         assert.equal(TGame.DIFF_LABELS.adept, "Adepto")
         assert.equal(TGame.RULE_LABELS.reverse, "Inverso")
         assert.equal(ns.Triadcraft.CARDS[1].name, "Kóbold")
+        assert.equal(PGame.MODE_LABELS.classic, "Clásico")
+        assert.equal(RGame.DIFF_LABELS.tavern, "Taberna")
+        assert.equal(RGame.HANDS[1].name, "Repóker")
+        assert.equal(RRelics.GetById("sixth_die").name, "Sexto dado cargado")
 
         ns.Locale.Apply("auto")
         assert.equal(FGame.GetTierInfo(1).name, "Rough Stone")
         assert.equal(TGame.DIFF_LABELS.adept, "Adept")
+        assert.equal(PGame.MODE_LABELS.classic, "Classic")
+        assert.equal(RGame.DIFF_LABELS.tavern, "Tavern")
     end)
 end)
