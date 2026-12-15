@@ -21,6 +21,7 @@ local Animator = ns.Animator
 local Addon = ns.Addon
 
 ns.Tilecraft = ns.Tilecraft or {}
+local L = ns.Tilecraft.L
 local Game = ns.Tilecraft.Game
 
 local SLIDE_DURATION = 0.11
@@ -97,7 +98,8 @@ local function CreateLayers(b, parentFrame)
     peekBanner:SetColorTexture(0.05, 0.06, 0.09, 0.82)
     local peekText = UI.MakeText(peekFrame, 11, 0.22, 0.94, 0.88)
     peekText:SetPoint("CENTER", peekBanner, "CENTER", 0, 0)
-    peekText:SetText("FULL IMAGE")
+    peekText:SetText(L.FULL_IMAGE)
+    b.peekText = peekText
     b.peekFrame = peekFrame
 
     local fxLayer = CreateFrame("Frame", nil, frame)
@@ -296,6 +298,10 @@ function Board:LayoutAll()
     self:RefreshNumberBadges()
 end
 
+function Board:RefreshLocale()
+    if self.peekText then self.peekText:SetText(L.FULL_IMAGE) end
+end
+
 ---@param availW number
 ---@param availH number
 function Board:Resize(availW, availH)
@@ -473,7 +479,7 @@ function Board:StartVictoryReveal()
         end,
     })
 
-    self:SpawnCenterPopup(g.isTutorial and "NICE!" or "PUZZLE COMPLETE!", 24, COLORS.goldBright)
+    self:SpawnCenterPopup(g.isTutorial and L.POPUP_NICE or L.POPUP_PUZZLE_COMPLETE, 24, COLORS.goldBright)
     Addon:PlaySound("UI_BONUS_LOOT_ROLL_END", "QUEST_COMPLETED", "IG_QUEST_LIST_COMPLETE")
 
     self.anim:After(dur, function()

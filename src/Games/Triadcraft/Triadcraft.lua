@@ -16,7 +16,10 @@ local Util = ns.Util
 local Sidebar = ns.Sidebar
 local Registry = ns.Registry
 
+local Locale = ns.Locale
+local CoreL = ns.L
 local TC = ns.Triadcraft
+local L = TC.L
 local Game = TC.Game
 local Tutorials = TC.Tutorials
 local Board = TC.Board
@@ -33,9 +36,6 @@ local WIN_XP = {
 
 local EMPTY_STATS = { wins = 0, draws = 0, losses = 0, streak = 0, bestStreak = 0 }
 
-local TUTORIAL_OFFER_BODY = "Outscore your opponent on a 3x3 board using Azeroth hero & creature cards! "
-    .. "Features authentic FFXIV Plus, Same, Combo, Reverse, and Fallen Ace rules.\n\nWould you like a quick interactive tutorial?"
-
 ---@class TriadcraftModule : GamesGameDef
 ---@field game TriadcraftGame
 ---@field board TriadcraftBoard
@@ -44,16 +44,24 @@ local TUTORIAL_OFFER_BODY = "Outscore your opponent on a 3x3 board using Azeroth
 ---@field [string] any
 local Triadcraft = {
     id = "triadcraft",
-    name = "Triadcraft",
-    shortDesc = "FFXIV-style Triple Triad with Azeroth cards, Plus/Same combos, Reverse, and Fallen Ace.",
+    name = L.NAME,
+    shortDesc = L.SHORT_DESC,
     icon = Tex("icon"),
-    tutorialOfferBody = TUTORIAL_OFFER_BODY,
-    tutorialCompleteBody = "You've mastered FFXIV Triple Triad rules!\n\nChoose an opponent difficulty and match rule to begin.",
-    tutorialGuideText = "Select a card from your hand, then click the glowing slot on the board!",
+    tutorialOfferBody = L.TUT_OFFER_BODY,
+    tutorialCompleteBody = L.TUT_COMPLETE_BODY,
+    tutorialGuideText = L.TUT_GUIDE_TEXT,
     Game = Game,
     Board = Board,
     Tutorials = Tutorials,
 }
+
+local function BuildDiffItems()
+    local diffItems = {}
+    for _, d in ipairs(Game.DIFFICULTIES) do
+        diffItems[#diffItems + 1] = { key = d, label = Game.DIFF_LABELS[d] }
+    end
+    return diffItems
+end
 
 ---@param gameDB table
 function Triadcraft:InitDB(gameDB)
@@ -99,12 +107,8 @@ end
 
 ---@param side any
 function Triadcraft:CreateSidebar(side)
-    Sidebar.Header(side, "OPPONENT", -10)
-    local diffItems = {}
-    for _, d in ipairs(Game.DIFFICULTIES) do
-        diffItems[#diffItems + 1] = { key = d, label = Game.DIFF_LABELS[d] }
-    end
-    self.diffRow = Sidebar.OptionRow(side, diffItems, -26, {
+    self.oppHeader = Sidebar.Header(side, L.HDR_OPPONENT, -10)
+    self.diffRow = Sidebar.OptionRow(side, BuildDiffItems(), -26, {
         btnW = 68,
         btnH = 22,
         gap = 6,
@@ -113,7 +117,7 @@ function Triadcraft:CreateSidebar(side)
         end,
     })
 
-    Sidebar.Header(side, "MATCH RULE", -56)
+    self.ruleHeader = Sidebar.Header(side, L.HDR_MATCH_RULE, -56)
     self.ruleBtns = {}
     local rBtnW, rBtnGap = 104, 6
     local rStartX = -(rBtnW + rBtnGap * 0.5) + rBtnW * 0.5
@@ -127,7 +131,7 @@ function Triadcraft:CreateSidebar(side)
         self.ruleBtns[rKey] = b
     end
 
-    local faBtn = MakeButton(side, 214, 22, "Fallen Ace: OFF", function()
+    local faBtn = MakeButton(side, 214, 22, L.FALLEN_ACE_OFF, function()
         self:ChangeOption("fallenAce", not self.db.fallenAce)
     end, "default", 11)
     faBtn:SetPoint("TOP", side, "TOP", 0, -126)
@@ -166,9 +170,24 @@ function Triadcraft:CreateSidebar(side)
     self.recStreak = MakeText(recBox, 11, COLORS.gold)
     self.recStreak:SetPoint("TOPLEFT", 10, -52)
 
-    Sidebar.BottomButton(side, "New Match", function()
+    self.newMatchBtn = Sidebar.BottomButton(side, L.BTN_NEW_MATCH, function()
         self.shell:StartGame(true)
     end, { pad = 14, bottom = 10 })
+end
+
+function Triadcraft:RefreshLocale()
+    if self.oppHeader then self.oppHeader:SetText(L.HDR_OPPONENT) end
+    if self.diffRow then
+        self.diffRow:Rebuild(BuildDiffItems())
+        self.diffRow:SetActive(self:GetActiveDiff())
+    end
+    if self.ruleHeader then self.ruleHeader:SetText(L.HDR_MATCH_RULE) end
+    for rk, btn in pairs(self.ruleBtns or {}) do
+        btn:SetText(Game.RULE_LABELS[rk])
+    end
+    if self.newMatchBtn then self.newMatchBtn:SetText(L.BTN_NEW_MATCH) end
+    if self.board and self.board.SyncFromGame then self.board:SyncFromGame() end
+    self:RefreshSidebar()
 end
 
 -- Game Contract ----------------------------------------------------------------------
@@ -187,7 +206,7 @@ end
 function Triadcraft:GetHeaderStatus()
     local diffLabel = Game.DIFF_LABELS[self:GetActiveDiff()]
     local ruleLabel = Game.RULE_LABELS[self:GetActiveRule()]
-    local fa = self:GetActiveFallenAce() and " + Fallen Ace" or ""
+    local fa = self:GetActiveFallenAce() and L.FALLEN_ACE_HEADER_SUFFIX or ""
     return ("%s · %s%s"):format(diffLabel, ruleLabel, fa)
 end
 
@@ -195,7 +214,7 @@ end
 function Triadcraft:GetPickerStats()
     local diff = self:GetActiveDiff()
     local st = self:GetStats(diff)
-    return ("%s: %dW-%dD-%dL"):format(Game.DIFF_LABELS[diff], st.wins or 0, st.draws or 0, st.losses or 0)
+    return L.PICKER_STATS_FMT:format(Game.DIFF_LABELS[diff], st.wins or 0, st.draws or 0, st.losses or 0)
 end
 
 function Triadcraft:RefreshSidebar()
@@ -209,31 +228,31 @@ function Triadcraft:RefreshSidebar()
     for rk, btn in pairs(self.ruleBtns) do
         btn:SetStyle(rk == ruleKey and "active" or "default")
     end
-    self.fallenAceBtn:SetText(fallenAce and "Fallen Ace: ON" or "Fallen Ace: OFF")
+    self.fallenAceBtn:SetText(fallenAce and L.FALLEN_ACE_ON or L.FALLEN_ACE_OFF)
     self.fallenAceBtn:SetStyle(fallenAce and "toggle_on" or "toggle_off")
 
     local pScore, aScore = g:GetScores()
-    self.sidePlayerScore:SetText(("YOU  %d"):format(pScore))
-    self.sideAiScore:SetText(("%d  AI"):format(aScore))
+    self.sidePlayerScore:SetText(L.SIDE_PLAYER_SCORE_FMT:format(pScore))
+    self.sideAiScore:SetText(L.SIDE_AI_SCORE_FMT:format(aScore))
     if g.state ~= STATE.PLAYING then
-        self.sideTurnText:SetText("Match Complete")
+        self.sideTurnText:SetText(L.SIDE_MATCH_COMPLETE)
         UI.SetTextColor(self.sideTurnText, COLORS.gold)
     elseif g.turn == "PLAYER" then
-        self.sideTurnText:SetText("Your Turn — Pick a card & slot")
+        self.sideTurnText:SetText(L.SIDE_YOUR_TURN)
         UI.SetTextColor(self.sideTurnText, { 0.24, 0.94, 0.88 })
     else
-        self.sideTurnText:SetText("Opponent's Turn...")
+        self.sideTurnText:SetText(L.SIDE_AI_TURN)
         UI.SetTextColor(self.sideTurnText, { 1.0, 0.56, 0.36 })
     end
 
     local desc = Game.RULE_DESCS[ruleKey] or ""
-    if fallenAce then desc = desc .. " Fallen Ace: 1 captures A!" end
+    if fallenAce then desc = desc .. L.FALLEN_ACE_DESC_SUFFIX end
     self.ruleInfoText:SetText(desc)
 
     local st = self:GetStats(diff)
-    self.recTitle:SetText(("RECORD · %s"):format(Game.DIFF_LABELS[diff]:upper()))
-    self.recWDL:SetText(("Wins: %d   Draws: %d   Losses: %d"):format(st.wins or 0, st.draws or 0, st.losses or 0))
-    self.recStreak:SetText(("Win Streak: %d   Best: %d"):format(st.streak or 0, st.bestStreak or 0))
+    self.recTitle:SetText(L.RECORD_TITLE_FMT:format(Locale.Upper(Game.DIFF_LABELS[diff])))
+    self.recWDL:SetText(L.RECORD_WDL_FMT:format(st.wins or 0, st.draws or 0, st.losses or 0))
+    self.recStreak:SetText(L.RECORD_STREAK_FMT:format(st.streak or 0, st.bestStreak or 0))
 end
 
 function Triadcraft:ChangeOption(dbKey, value)
@@ -287,28 +306,32 @@ function Triadcraft:OnMatchFinished(res)
 
     local title, titleCol, soundKit
     if outcome == "WIN" then
-        title = (pScore >= 8) and "Dominant Victory!" or "Victory!"
+        title = (pScore >= 8) and L.RESULT_DOMINANT_WIN or L.RESULT_VICTORY
         titleCol, soundKit = COLORS.green, "QUEST_COMPLETED"
     elseif outcome == "DRAW" then
-        title, titleCol, soundKit = "Draw!", COLORS.gold, "IG_QUEST_LIST_COMPLETE"
+        title, titleCol, soundKit = L.RESULT_DRAW, COLORS.gold, "IG_QUEST_LIST_COMPLETE"
     else
-        title, titleCol, soundKit = "Defeat", COLORS.red, "IG_MAINMENU_CLOSE"
+        title, titleCol, soundKit = L.RESULT_DEFEAT, COLORS.red, "IG_MAINMENU_CLOSE"
     end
     self.shell:PlaySound(soundKit)
 
     self.shell:ShowResult({
         title = title,
         titleColor = titleCol,
-        playAgainLabel = "Play Again",
-        detail = ("Mode: %s\nFinal Score: YOU %d — %d AI\nStreak: %d (Best: %d)"):format(
-            self:GetHeaderStatus(),
-            pScore,
-            aScore,
-            st and st.streak or 0,
-            st and st.bestStreak or 0
-        ),
+        playAgainLabel = CoreL.BTN_PLAY_AGAIN,
+        detail = L.RESULT_DETAIL_FMT:format(self:GetHeaderStatus(), pScore, aScore, st and st.streak or 0, st and st.bestStreak or 0),
         showXP = true,
     })
+end
+
+if ns.Locale and ns.Locale.OnChange then
+    ns.Locale.OnChange(function()
+        Triadcraft.name = L.NAME
+        Triadcraft.shortDesc = L.SHORT_DESC
+        Triadcraft.tutorialOfferBody = L.TUT_OFFER_BODY
+        Triadcraft.tutorialCompleteBody = L.TUT_COMPLETE_BODY
+        Triadcraft.tutorialGuideText = L.TUT_GUIDE_TEXT
+    end)
 end
 
 ns.GameBase.Apply(Triadcraft)

@@ -5,12 +5,15 @@
 
 local _, ns = ...
 
+ns.Forgecraft = ns.Forgecraft or {}
+local L = ns.Forgecraft.L
+
 -- tiles: row-major tier grid (0 = empty, 1+ = TIERS index)
 local STEPS = {
     {
-        title = "Forge an Upgrade",
+        title = L.TUT_STEP_1_TITLE,
         icon = 136241, -- Trade_BlackSmithing
-        prompt = "Drag right across the forge to merge two Rough Stones (2) into Copper Ore (4)!",
+        prompt = L.TUT_STEP_1_PROMPT,
         size = 3,
         tiles = {
             0,
@@ -29,9 +32,9 @@ local STEPS = {
         spawnAfterMove = false,
     },
     {
-        title = "Chain Forging",
+        title = L.TUT_STEP_2_TITLE,
         icon = 133217, -- Copper Bar
-        prompt = "Every relic slides at once! Drag left across the forge to forge a Copper Bar (8) and an Iron Bar (16) together!",
+        prompt = L.TUT_STEP_2_PROMPT,
         size = 3,
         tiles = {
             2,
@@ -50,10 +53,9 @@ local STEPS = {
         spawnAfterMove = false,
     },
     {
-        title = "Forge an Uncommon",
+        title = L.TUT_STEP_3_TITLE,
         icon = 133221, -- Mithril Bar
-        prompt = "Plan two moves ahead: merge Copper Bars (8) into an Iron Bar (16), "
-            .. "then merge both Iron Bars into an Uncommon Mithril Bar (32)!",
+        prompt = L.TUT_STEP_3_PROMPT,
         size = 3,
         tiles = {
             4,
@@ -72,11 +74,18 @@ local STEPS = {
     },
 }
 
-ns.Forgecraft = ns.Forgecraft or {}
-
 ---@class ForgecraftTutorials
 local Tutorials = {}
 ns.Forgecraft.Tutorials = Tutorials
+
+local function RefreshLocale()
+    for i, step in ipairs(STEPS) do
+        step.title = L["TUT_STEP_" .. i .. "_TITLE"]
+        step.prompt = L["TUT_STEP_" .. i .. "_PROMPT"]
+    end
+end
+
+if ns.Locale and ns.Locale.OnChange then ns.Locale.OnChange(RefreshLocale) end
 
 ---@return integer
 function Tutorials.Count()

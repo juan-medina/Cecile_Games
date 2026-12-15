@@ -9,6 +9,7 @@ local floor = math.floor
 local max = math.max
 local min = math.min
 
+local L = ns.L
 local UI = ns.UI
 local COLORS = UI.COLORS
 ---@type GamesAddon
@@ -17,13 +18,15 @@ local MakeText = UI.MakeText
 local AddRim = UI.AddRim
 
 local PLAYER_RANKS = {
-    { level = 1, title = "Novice Player" },
-    { level = 5, title = "Tavern Regular" },
-    { level = 10, title = "Arcade Challenger" },
-    { level = 15, title = "Seasoned Tactician" },
-    { level = 25, title = "Grand Contender" },
-    { level = 35, title = "Master Strategist" },
-    { level = 50, title = "Champion of Azeroth" },
+    { level = 1, titleKey = "RANK_1" },
+    { level = 5, titleKey = "RANK_5" },
+    { level = 10, titleKey = "RANK_10" },
+    { level = 15, titleKey = "RANK_15" },
+    { level = 25, titleKey = "RANK_25" },
+    { level = 35, titleKey = "RANK_35" },
+    { level = 45, titleKey = "RANK_45" },
+    { level = 55, titleKey = "RANK_55" },
+    { level = 60, titleKey = "RANK_60" },
 }
 
 ---@return integer
@@ -51,15 +54,15 @@ end
 ---@return string
 function Addon:GetPlayerRank(level)
     local lvl = max(1, level or 1)
-    local rank = PLAYER_RANKS[1].title
+    local rankKey = PLAYER_RANKS[1].titleKey
     for _, r in ipairs(PLAYER_RANKS) do
         if lvl >= r.level then
-            rank = r.title
+            rankKey = r.titleKey
         else
             break
         end
     end
-    return rank
+    return L[rankKey]
 end
 
 ---@param amount? integer
@@ -86,7 +89,7 @@ function Addon:AddPlayerXP(amount)
         local newLevel = self.db.playerLevel
         self:PlaySound("LEVELUP", "QUEST_COMPLETED")
         self.runLeveledUp = newLevel
-        self:Print(("Level Up! You reached Games Level %d (%s)!"):format(newLevel, self:GetPlayerRank(newLevel)))
+        self:Print(L.MSG_LEVEL_UP_FMT:format(newLevel, self:GetPlayerRank(newLevel)))
 
         -- Defer board popup by one frame so end-of-run ShowResult modals aren't popped behind.
         C_Timer.After(0, function()
@@ -162,10 +165,10 @@ function Addon:CreatePlayerBar(parent)
         local rank = self:GetPlayerRank(lvl)
         GameTooltip:SetOwner(bar, "ANCHOR_TOP")
         GameTooltip:ClearLines()
-        GameTooltip:AddLine(("Games Level %d — %s"):format(lvl, rank), 0.94, 0.76, 0.28)
-        GameTooltip:AddDoubleLine("Progress:", ("%d / %d XP (%d%%)"):format(xp, need, pct), 0.75, 0.86, 0.96, 1, 1, 1)
-        GameTooltip:AddDoubleLine("Lifetime XP:", tostring(self.db.totalXP or 0), 0.75, 0.86, 0.96, 0.30, 0.96, 0.65)
-        GameTooltip:AddLine("Earned by playing mini-games.", 0.65, 0.72, 0.82, true)
+        GameTooltip:AddLine(L.XP_TOOLTIP_TITLE_FMT:format(lvl, rank), 0.94, 0.76, 0.28)
+        GameTooltip:AddDoubleLine(L.XP_TOOLTIP_PROGRESS, L.XP_BAR_FMT:format(xp, need, pct), 0.75, 0.86, 0.96, 1, 1, 1)
+        GameTooltip:AddDoubleLine(L.XP_TOOLTIP_LIFETIME, tostring(self.db.totalXP or 0), 0.75, 0.86, 0.96, 0.30, 0.96, 0.65)
+        GameTooltip:AddLine(L.XP_TOOLTIP_NOTE, 0.65, 0.72, 0.82, true)
         GameTooltip:Show()
     end)
     bar:SetScript("OnLeave", UI.HideTooltip)
@@ -183,8 +186,8 @@ function Addon:RefreshPlayerBar()
     local ratio = min(1, xp / max(1, need))
     local pct = floor(ratio * 100)
 
-    self.playerLevelText:SetText(("LVL %d · %s"):format(lvl, rank))
-    self.playerXpText:SetText(("%d / %d XP (%d%%)"):format(xp, need, pct))
+    self.playerLevelText:SetText(L.XP_LEVEL_BAR_FMT:format(lvl, rank))
+    self.playerXpText:SetText(L.XP_BAR_FMT:format(xp, need, pct))
 
     local trackW = self.playerXpTrack and self.playerXpTrack:GetWidth()
     if trackW and trackW > 2 then

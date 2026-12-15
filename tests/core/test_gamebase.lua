@@ -97,7 +97,8 @@ describe("Core.GameBase", function()
     end
 
     before_each(function()
-        ns = WowMock.LoadAddonFile("Core/Util.lua")
+        ns = WowMock.LoadAddonFile("Core/Locale.lua")
+        WowMock.LoadAddonFile("Core/Util.lua", ns)
         ns.UI = { COLORS = { goldBright = { 1, 0.84, 0.25 } } }
         WowMock.LoadAddonFile("Core/GameBase.lua", ns)
         GameBase = ns.GameBase

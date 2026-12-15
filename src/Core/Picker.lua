@@ -10,6 +10,7 @@ local floor = math.floor
 local max = math.max
 local min = math.min
 
+local L = ns.L
 local UI = ns.UI
 local COLORS = UI.COLORS
 local Registry = ns.Registry
@@ -37,11 +38,13 @@ function Addon:CreateGamePickerModal(parent)
 
     local heading = MakeText(page, 20, COLORS.teal)
     heading:SetPoint("TOP", 0, -18)
-    heading:SetText("Choose a Game")
+    heading:SetText(L.PICKER_TITLE)
+    self.pickerHeading = heading
 
     local sub = MakeText(page, 11, 0.72, 0.78, 0.88)
     sub:SetPoint("TOP", heading, "BOTTOM", 0, -4)
-    sub:SetText("Select a mini-game to play or replay its interactive tutorial.")
+    sub:SetText(L.PICKER_SUBTITLE)
+    self.pickerSub = sub
 
     local scroll = CreateFrame("ScrollFrame", nil, page)
     scroll:SetPoint("TOPLEFT", 16, -60)
@@ -145,9 +148,10 @@ function Addon:CreateGamePickerModal(parent)
 
     local hint = MakeText(page, 10, COLORS.muted)
     hint:SetPoint("BOTTOMLEFT", 20, 18)
-    hint:SetText("Tip: /games <name> opens a game directly.")
+    hint:SetText(L.PICKER_TIP)
+    self.pickerTip = hint
 
-    local closeBtn = MakeButton(page, 120, 28, "Close", function()
+    local closeBtn = MakeButton(page, 120, 28, L.BTN_CLOSE, function()
         if self.pickerReturnToOffer and self.activeGame then
             local gdb = self:GetGameDB(self.activeGame)
             if gdb and not gdb.seenTutorial and self:HasTutorial(self.activeGame) then
@@ -158,6 +162,7 @@ function Addon:CreateGamePickerModal(parent)
         self:HideOverlays()
     end)
     closeBtn:SetPoint("BOTTOMRIGHT", -20, 12)
+    self.pickerCloseBtn = closeBtn
 
     self.gamePickerScroll = scroll
     self.gamePickerContent = content
@@ -237,7 +242,7 @@ function Addon:RefreshGamePicker()
 
             card.badge = MakeText(card, 9, 0.22, 0.94, 0.88)
             card.badge:SetPoint("TOPRIGHT", -10, -11)
-            card.badge:SetText("ACTIVE")
+            card.badge:SetText(L.PICKER_ACTIVE)
 
             card.title = MakeText(card, 13, 0.96, 0.98, 1.0)
             card.title:SetPoint("TOPLEFT", card.icon, "TOPRIGHT", 8, -1)
@@ -259,12 +264,12 @@ function Addon:RefreshGamePicker()
             if card.desc.SetMaxLines then card.desc:SetMaxLines(3) end
 
             local boundCard = card
-            card.playBtn = MakeButton(card, 78, 24, "Play", function()
+            card.playBtn = MakeButton(card, 78, 24, L.BTN_PLAY, function()
                 if boundCard._gameId then self:SelectGame(boundCard._gameId) end
             end, "primary", 11)
             card.playBtn:SetPoint("BOTTOMRIGHT", -10, 10)
 
-            card.tutBtn = MakeButton(card, 68, 24, "Tutorial", function()
+            card.tutBtn = MakeButton(card, 68, 24, L.BTN_TUTORIAL, function()
                 if boundCard._gameId then self:SelectGame(boundCard._gameId, { startTutorial = true }) end
             end, "default", 11)
             card.tutBtn:SetPoint("RIGHT", card.playBtn, "LEFT", -6, 0)
@@ -292,11 +297,13 @@ function Addon:RefreshGamePicker()
 
         card.icon:SetTexture(g.icon or self.DEFAULT_ICON)
         card.title:SetText(g.name)
+        card.badge:SetText(L.PICKER_ACTIVE)
         card.badge:SetShown(isActive)
         card.desc:SetText(g.shortDesc or "")
         card.stats:SetText((g.GetPickerStats and g:GetPickerStats()) or "")
 
-        card.playBtn:SetText(hasSaved and "Resume" or "Play")
+        card.playBtn:SetText(hasSaved and L.BTN_RESUME or L.BTN_PLAY)
+        card.tutBtn:SetText(L.BTN_TUTORIAL)
         card.tutBtn:SetShown(hasTut)
 
         card:Show()
@@ -306,6 +313,15 @@ function Addon:RefreshGamePicker()
     local totalH = (#games > 0) and (4 + totalRows * cardH + (totalRows - 1) * gapY) or 1
     self.gamePickerContent:SetHeight(totalH)
     self:SetGamePickerScroll(0)
+end
+
+function Addon:RefreshPickerLocale()
+    if not self.gamePickerPage then return end
+    if self.pickerHeading then self.pickerHeading:SetText(L.PICKER_TITLE) end
+    if self.pickerSub then self.pickerSub:SetText(L.PICKER_SUBTITLE) end
+    if self.pickerTip then self.pickerTip:SetText(L.PICKER_TIP) end
+    if self.pickerCloseBtn then self.pickerCloseBtn:SetText(L.BTN_CLOSE) end
+    if self.gamePickerPage:IsShown() then self:RefreshGamePicker() end
 end
 
 function Addon:ShowGamePicker()

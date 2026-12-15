@@ -16,6 +16,7 @@ local Sidebar = ns.Sidebar
 local Registry = ns.Registry
 
 local BC = ns.Bubblecraft
+local L = BC.L
 local Game = BC.Game
 local Tutorials = BC.Tutorials
 local Board = BC.Board
@@ -25,15 +26,12 @@ local MakeButton = UI.MakeButton
 local Tex = Util.MediaPath("Bubblecraft")
 
 local COLOR_LABELS = {
-    [4] = "Easy",
-    [5] = "Normal",
-    [6] = "Hard",
+    [4] = L.DIFF_EASY,
+    [5] = L.DIFF_NORMAL,
+    [6] = L.DIFF_HARD,
 }
 
 local GAME_OVER_ORANGE = { 1.0, 0.45, 0.28 }
-
-local TUTORIAL_OFFER_BODY = "Aim and launch elemental orbs to match 3+ of the same color, bank shots off the side walls, "
-    .. "and drop hanging clusters!\n\nWould you like a quick interactive tutorial?"
 
 ---@class BubblecraftModule : GamesGameDef
 ---@field game BubblecraftGame
@@ -43,16 +41,30 @@ local TUTORIAL_OFFER_BODY = "Aim and launch elemental orbs to match 3+ of the sa
 ---@field [string] any
 local Bubblecraft = {
     id = "bubblecraft",
-    name = "Bubblecraft",
-    shortDesc = "Aim and launch elemental orbs to pop clusters of 3+ and trigger huge avalanches.",
+    name = L.NAME,
+    shortDesc = L.SHORT_DESC,
     icon = Tex("icon"),
-    tutorialOfferBody = TUTORIAL_OFFER_BODY,
-    tutorialCompleteBody = "You've mastered all Bubblecraft mechanics!\n\nReady to play?",
-    tutorialGuideText = "Aim with your mouse and left-click to fire at the glowing ring!",
+    tutorialOfferBody = L.TUT_OFFER_BODY,
+    tutorialCompleteBody = L.TUT_COMPLETE_BODY,
+    tutorialGuideText = L.TUT_GUIDE_TEXT,
     Game = Game,
     Board = Board,
     Tutorials = Tutorials,
 }
+
+local function RefreshLocaleTables()
+    COLOR_LABELS[4] = L.DIFF_EASY
+    COLOR_LABELS[5] = L.DIFF_NORMAL
+    COLOR_LABELS[6] = L.DIFF_HARD
+end
+
+local function BuildColorOptions()
+    local colorItems = {}
+    for cCount = Game.MIN_COLORS, Game.MAX_COLORS do
+        colorItems[#colorItems + 1] = { key = cCount, label = L.COLOR_OPT_FMT:format(cCount, COLOR_LABELS[cCount]) }
+    end
+    return colorItems
+end
 
 local function ScoreDescCmp(a, b)
     return (a.score or 0) > (b.score or 0)
@@ -90,12 +102,9 @@ end
 
 ---@param side any
 function Bubblecraft:CreateSidebar(side)
-    Sidebar.Header(side, "ORB COLORS", -12)
+    self.colorHeader = Sidebar.Header(side, L.HDR_ORB_COLORS, -12)
 
-    local colorItems = {}
-    for cCount = Game.MIN_COLORS, Game.MAX_COLORS do
-        colorItems[#colorItems + 1] = { key = cCount, label = ("%d %s"):format(cCount, COLOR_LABELS[cCount]) }
-    end
+    local colorItems = BuildColorOptions()
     self.colorRow = Sidebar.OptionRow(side, colorItems, -30, {
         btnW = 68,
         btnH = 24,
@@ -105,7 +114,7 @@ function Bubblecraft:CreateSidebar(side)
         end,
     })
 
-    local scoreStat = Sidebar.StatPair(side, "SCORE", {
+    local scoreStat = Sidebar.StatPair(side, L.STAT_SCORE, {
         point = "TOPLEFT",
         x = 16,
         y = -66,
@@ -114,14 +123,15 @@ function Bubblecraft:CreateSidebar(side)
         valueSize = 26,
         labelColor = COLORS.labelTeal,
     })
+    self.scoreStat = scoreStat
     self.scoreValue = scoreStat.value
 
     self.newRecordBadge = MakeText(side, 10, COLORS.green)
     self.newRecordBadge:SetPoint("LEFT", self.scoreValue, "RIGHT", 8, 0)
-    self.newRecordBadge:SetText("NEW RECORD!")
+    self.newRecordBadge:SetText(L.NEW_RECORD)
     self.newRecordBadge:Hide()
 
-    self.bestStat = Sidebar.StatPair(side, "BEST", {
+    self.bestStat = Sidebar.StatPair(side, L.STAT_BEST, {
         point = "TOPLEFT",
         x = 16,
         y = -120,
@@ -131,7 +141,7 @@ function Bubblecraft:CreateSidebar(side)
         labelColor = COLORS.gold,
         valueColor = COLORS.gold,
     })
-    self.waveStat = Sidebar.StatPair(side, "WAVE", {
+    self.waveStat = Sidebar.StatPair(side, L.STAT_WAVE, {
         point = "TOPRIGHT",
         x = -16,
         y = -120,
@@ -155,15 +165,34 @@ function Bubblecraft:CreateSidebar(side)
 
     self.topList = Sidebar.TopList(side, { top = -216, bottom = 48, sidePad = 14 })
 
-    local swapBtn = MakeButton(side, 96, 26, "Swap Orb", function()
+    local swapBtn = MakeButton(side, 96, 26, L.BTN_SWAP_ORB, function()
         self:SwapOrb()
     end)
     swapBtn:SetPoint("BOTTOMLEFT", side, "BOTTOMLEFT", 14, 14)
+    self.swapBtn = swapBtn
 
-    local newRunBtn = MakeButton(side, 106, 26, "New Run", function()
+    local newRunBtn = MakeButton(side, 106, 26, L.BTN_NEW_RUN, function()
         self.shell:StartGame(true)
     end, "primary")
     newRunBtn:SetPoint("BOTTOMRIGHT", side, "BOTTOMRIGHT", -14, 14)
+    self.newRunBtn = newRunBtn
+end
+
+function Bubblecraft:RefreshLocale()
+    RefreshLocaleTables()
+    if self.colorHeader then self.colorHeader:SetText(L.HDR_ORB_COLORS) end
+    if self.colorRow then
+        self.colorRow:Rebuild(BuildColorOptions())
+        self.colorRow:SetActive(self:GetActiveColors())
+    end
+    if self.scoreStat then self.scoreStat:SetLabel(L.STAT_SCORE) end
+    if self.newRecordBadge then self.newRecordBadge:SetText(L.NEW_RECORD) end
+    if self.waveStat then self.waveStat:SetLabel(L.STAT_WAVE) end
+    if self.topList then self.topList:SetEmptyText(ns.L.TOP_LIST_EMPTY) end
+    if self.swapBtn then self.swapBtn:SetText(L.BTN_SWAP_ORB) end
+    if self.newRunBtn then self.newRunBtn:SetText(L.BTN_NEW_RUN) end
+    if self.board and self.board.RefreshLocale then self.board:RefreshLocale() end
+    self:RefreshSidebar()
 end
 
 -- Game Contract ----------------------------------------------------------------------
@@ -205,13 +234,13 @@ end
 function Bubblecraft:GetHeaderStatus()
     local colors = self:GetActiveColors()
     local wave = (self.game and not self.game.isTutorial and self.game.wave) or 1
-    return ("Wave %d · %d Colors (%s)"):format(wave, colors, COLOR_LABELS[colors])
+    return L.STATUS_FMT:format(wave, colors, COLOR_LABELS[colors])
 end
 
 ---@return string
 function Bubblecraft:GetPickerStats()
     local colors = self:GetActiveColors()
-    return ("Best (%d Colors): %d"):format(colors, self:GetBestScore(colors))
+    return L.PICKER_BEST_FMT:format(colors, self:GetBestScore(colors))
 end
 
 function Bubblecraft:RefreshSidebar()
@@ -223,14 +252,14 @@ function Bubblecraft:RefreshSidebar()
 
     local score = g.score or 0
     if score > (self.db.bestByColors[colors] or 0) then self.db.bestByColors[colors] = score end
-    self.bestStat:SetLabel(("BEST (%d COLORS)"):format(colors))
+    self.bestStat:SetLabel(L.BEST_COLORS_FMT:format(colors))
     self.bestStat:SetValue(self:GetBestScore(colors))
     self.scoreValue:SetText(tostring(score))
     self.waveStat:SetValue(g.wave or 1)
     self.newRecordBadge:SetShown(score > 0 and score > (self.runStartBest or 0))
 
     local dropIn = g.shotsUntilDrop or 1
-    self.ceilingDropText:SetText(("Ceiling drops in %d %s"):format(dropIn, dropIn == 1 and "shot" or "shots"))
+    self.ceilingDropText:SetText((dropIn == 1 and L.CEILING_DROP_ONE_FMT or L.CEILING_DROP_MANY_FMT):format(dropIn))
     if dropIn <= 1 then
         self.ceilingDropText:SetTextColor(1.0, 0.36, 0.30)
     elseif dropIn == 2 then
@@ -238,11 +267,11 @@ function Bubblecraft:RefreshSidebar()
     else
         self.ceilingDropText:SetTextColor(0.88, 0.92, 0.98)
     end
-    self.comboText:SetText(("Combo: x%d   Best: x%d   Pops: %d"):format(g.combo or 0, g.bestCombo or 0, g.popsTotal or 0))
+    self.comboText:SetText(L.COMBO_LINE_FMT:format(g.combo or 0, g.bestCombo or 0, g.popsTotal or 0))
 
-    self.topList:SetTitle(("TOP SCORES · %d COLORS"):format(colors))
+    self.topList:SetTitle(L.TOP_SCORES_FMT:format(colors))
     self.topList:Refresh(self:GetTopScores(colors), function(i, entry)
-        return ("#%d  %d"):format(i, entry.score or 0), ("Wave %d"):format(entry.wave or 1)
+        return L.TOP_ENTRY_LEFT_FMT:format(i, entry.score or 0), L.TOP_ENTRY_RIGHT_FMT:format(entry.wave or 1)
     end)
 end
 
@@ -252,7 +281,7 @@ function Bubblecraft:ChangeColorCount(numColors)
 
     if not self.game or self.game.numColors ~= numColors or self.game.state ~= STATE.PLAYING then
         self.shell:StartGame(true)
-        self.board:SpawnPopup(Game.BOARD_W * 0.5, 5.0, ("%d Colors (%s)"):format(numColors, COLOR_LABELS[numColors]), 22, COLORS.tealBright)
+        self.board:SpawnPopup(Game.BOARD_W * 0.5, 5.0, L.COLORS_POPUP_FMT:format(numColors, COLOR_LABELS[numColors]), 22, COLORS.tealBright)
     end
     self:RefreshSidebar()
 end
@@ -310,9 +339,9 @@ function Bubblecraft:OnGameOver()
     self:RecordResult(colors, finalScore, wave)
 
     self.shell:ShowResult({
-        title = isRecord and "New High Score!" or "Ceiling Reached!",
+        title = isRecord and L.RESULT_RECORD_TITLE or L.RESULT_OVER_TITLE,
         titleColor = isRecord and COLORS.gold or GAME_OVER_ORANGE,
-        detail = ("Colors: %d (%s)\nFinal Score: %d\nWave Reached: %d\nOrbs Popped: %d (Dropped: %d)\nBest Score: %d"):format(
+        detail = L.RESULT_DETAIL_FMT:format(
             colors,
             COLOR_LABELS[colors],
             finalScore,
@@ -323,6 +352,17 @@ function Bubblecraft:OnGameOver()
         ),
         showXP = true,
     })
+end
+
+if ns.Locale and ns.Locale.OnChange then
+    ns.Locale.OnChange(function()
+        RefreshLocaleTables()
+        Bubblecraft.name = L.NAME
+        Bubblecraft.shortDesc = L.SHORT_DESC
+        Bubblecraft.tutorialOfferBody = L.TUT_OFFER_BODY
+        Bubblecraft.tutorialCompleteBody = L.TUT_COMPLETE_BODY
+        Bubblecraft.tutorialGuideText = L.TUT_GUIDE_TEXT
+    end)
 end
 
 ns.GameBase.Apply(Bubblecraft)

@@ -8,6 +8,7 @@ describe("Games.Triadcraft", function()
 
     before_each(function()
         local ns = WowMock.LoadCorePure()
+        WowMock.LoadAddonFile("Games/Triadcraft/Locale.lua", ns)
         WowMock.LoadAddonFile("Games/Triadcraft/Game.lua", ns)
         Game = ns.Triadcraft.Game
         CARDS = ns.Triadcraft.CARDS

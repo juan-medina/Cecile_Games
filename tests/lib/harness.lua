@@ -164,6 +164,7 @@ end
 
 function WowMock.LoadCorePure(ns)
     ns = ns or {}
+    WowMock.LoadAddonFile("Core/Locale.lua", ns)
     WowMock.LoadAddonFile("Core/Util.lua", ns)
     WowMock.LoadAddonFile("Core/Pool.lua", ns)
     WowMock.LoadAddonFile("Core/Registry.lua", ns)

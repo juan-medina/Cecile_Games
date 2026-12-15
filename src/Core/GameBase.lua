@@ -6,6 +6,7 @@
 local _, ns = ...
 
 local STATE = ns.STATE
+local L = ns.L or (ns.Locale and ns.Locale.IDENTITY)
 local COLORS = ns.UI.COLORS
 
 ---@class GamesTutorialStep
@@ -69,6 +70,7 @@ local COLORS = ns.UI.COLORS
 ---@field OnDeactivate? fun(self: GamesGameDef)
 ---@field ResetProgress? fun(self: GamesGameDef)
 ---@field ShowLevelUpEffect? fun(self: GamesGameDef, newLevel: integer)
+---@field RefreshLocale? fun(self: GamesGameDef)
 ---@field OnTutorialStepDone? fun(self: GamesGameDef)
 ---@field [string] any
 
@@ -207,7 +209,8 @@ end
 
 ---@param newLevel integer
 function GameBase:ShowLevelUpEffect(newLevel)
-    if self.board and self.board.SpawnCenterPopup then self.board:SpawnCenterPopup(("LEVEL UP! Lv. %d"):format(newLevel), 24, COLORS.goldBright) end
+    local fmt = (L and L.LEVEL_UP_POPUP) or "LEVEL UP! Lv. %d"
+    if self.board and self.board.SpawnCenterPopup then self.board:SpawnCenterPopup(fmt:format(newLevel), 24, COLORS.goldBright) end
 end
 
 function GameBase:OnTutorialStepDone()

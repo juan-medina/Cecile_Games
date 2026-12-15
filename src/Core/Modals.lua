@@ -5,6 +5,8 @@
 
 local _, ns = ...
 
+local L = ns.L
+local Locale = ns.Locale
 local UI = ns.UI
 local COLORS = UI.COLORS
 ---@type GamesAddon
@@ -79,21 +81,24 @@ function Addon:CreateTutorialOfferModal(parent)
     self.tutOfferBody:SetJustifyH("CENTER")
     self.tutOfferBody:SetWordWrap(true)
 
-    local playTutBtn = MakeButton(page, 160, 30, "Play Tutorial", function()
+    local playTutBtn = MakeButton(page, 160, 30, L.BTN_PLAY_TUTORIAL, function()
         self:StartTutorial(1)
     end, "primary")
     playTutBtn:SetPoint("BOTTOMLEFT", 48, 44)
+    self.tutOfferPlayBtn = playTutBtn
 
-    local skipBtn = MakeButton(page, 140, 30, "Skip to Game", function()
+    local skipBtn = MakeButton(page, 140, 30, L.BTN_SKIP_TO_GAME, function()
         local gdb = self:GetGameDB()
         if gdb then gdb.seenTutorial = true end
         self:StartGame(true)
     end)
     skipBtn:SetPoint("BOTTOMRIGHT", -48, 44)
+    self.tutOfferSkipBtn = skipBtn
 
     local note = MakeText(page, 10, COLORS.muted)
     note:SetPoint("BOTTOM", 0, 16)
-    note:SetText("You can replay the tutorial anytime from the top bar.")
+    note:SetText(L.TUTORIAL_OFFER_NOTE)
+    self.tutOfferNote = note
 
     self.tutOfferPage = page
 end
@@ -104,8 +109,8 @@ function Addon:ShowTutorialOffer()
     self:HideOverlays()
     self.tutorialBanner:Hide()
     self.tutOfferIcon:SetTexture(g.icon or self.DEFAULT_ICON)
-    self.tutOfferHeading:SetText(("Welcome to %s!"):format(g.name))
-    self.tutOfferBody:SetText(g.tutorialOfferBody or ((g.shortDesc or "") .. "\n\nWould you like a quick interactive tutorial?"))
+    self.tutOfferHeading:SetText(L.TUTORIAL_WELCOME_FMT:format(g.name))
+    self.tutOfferBody:SetText(g.tutorialOfferBody or L.TUTORIAL_OFFER_DEFAULT_FMT:format(g.shortDesc or ""))
     self.overlayFrame:Show()
     self.tutOfferPage:Show()
 end
@@ -120,7 +125,8 @@ function Addon:CreateTutorialCompleteModal(parent)
 
     local heading = MakeText(page, 22, COLORS.green)
     heading:SetPoint("TOP", self.tutCompleteIcon, "BOTTOM", 0, -10)
-    heading:SetText("Tutorial Complete!")
+    heading:SetText(L.TUTORIAL_COMPLETE_TITLE)
+    self.tutCompleteHeading = heading
 
     self.tutCompleteBody = MakeText(page, 13, COLORS.text)
     self.tutCompleteBody:SetPoint("TOP", heading, "BOTTOM", 0, -12)
@@ -128,16 +134,18 @@ function Addon:CreateTutorialCompleteModal(parent)
     self.tutCompleteBody:SetJustifyH("CENTER")
     self.tutCompleteBody:SetWordWrap(true)
 
-    local startBtn = MakeButton(page, 180, 32, "Start Playing >>", function()
+    local startBtn = MakeButton(page, 180, 32, L.BTN_START_PLAYING, function()
         self:HideOverlays()
         self:ReturnToGame()
     end, "primary")
     startBtn:SetPoint("BOTTOM", 0, 64)
+    self.tutCompleteStartBtn = startBtn
 
-    local replayBtn = MakeButton(page, 150, 26, "Replay Tutorial", function()
+    local replayBtn = MakeButton(page, 150, 26, L.BTN_REPLAY_TUTORIAL, function()
         self:StartTutorial(1)
     end)
     replayBtn:SetPoint("BOTTOM", 0, 24)
+    self.tutCompleteReplayBtn = replayBtn
 
     self.tutCompletePage = page
 end
@@ -148,66 +156,107 @@ function Addon:ShowTutorialCompleteModal()
     self:HideOverlays()
     self.tutorialBanner:Hide()
     self.tutCompleteIcon:SetTexture(g.tutorialCompleteIcon or g.icon or self.DEFAULT_ICON)
-    self.tutCompleteBody:SetText(g.tutorialCompleteBody or ("You've mastered " .. g.name .. "!\n\nReady to play?"))
+    self.tutCompleteBody:SetText(g.tutorialCompleteBody or L.TUTORIAL_COMPLETE_DEFAULT_FMT:format(g.name))
     self.overlayFrame:Show()
     self.tutCompletePage:Show()
 end
 
 ---@param parent any
 function Addon:CreateSettingsModal(parent)
-    local page = self:CreateModalPage(parent, 450, 310)
+    local page = self:CreateModalPage(parent, 480, 366)
 
     local heading = MakeText(page, 22, COLORS.teal)
     heading:SetPoint("TOP", 0, -20)
-    heading:SetText("Settings")
+    heading:SetText(L.SETTINGS_TITLE)
+    self.settingsHeading = heading
 
-    local function MakeToggleRow(y, label, subtext, onToggle)
+    local function MakeRowText(y, label, subtext)
         local rowLabel = MakeText(page, 13, 0.94, 0.95, 0.98)
         rowLabel:SetPoint("TOPLEFT", 26, y)
         rowLabel:SetText(label)
+        local sub = nil
         if subtext then
-            local sub = MakeText(page, 10, COLORS.muted)
+            sub = MakeText(page, 10, COLORS.muted)
             sub:SetPoint("TOPLEFT", rowLabel, "BOTTOMLEFT", 0, -3)
             sub:SetText(subtext)
         end
-        local btn = MakeButton(page, 96, 26, "", onToggle)
-        btn:SetPoint("TOPRIGHT", -26, y + 4)
-        return btn
+        return rowLabel, sub
     end
 
-    self.setFlightBtn = MakeToggleRow(-68, "Open on Flight Paths", "Auto-open when boarding, save & close on landing", function()
+    local function MakeToggleRow(y, label, subtext, onToggle)
+        local rowLabel, sub = MakeRowText(y, label, subtext)
+        local btn = MakeButton(page, 96, 26, "", onToggle)
+        btn:SetPoint("TOPRIGHT", -26, y + 4)
+        return btn, rowLabel, sub
+    end
+
+    local flightLbl, flightSub
+    self.setFlightBtn, flightLbl, flightSub = MakeToggleRow(-68, L.SETTING_FLIGHT_LABEL, L.SETTING_FLIGHT_SUB, function()
         self.db.flightAutoOpen = not self.db.flightAutoOpen
         self:RefreshSettings()
     end)
 
-    self.setSoundBtn = MakeToggleRow(-124, "Sound Effects", "Play chimes and fanfare in mini-games", function()
+    local soundLbl, soundSub
+    self.setSoundBtn, soundLbl, soundSub = MakeToggleRow(-124, L.SETTING_SOUND_LABEL, L.SETTING_SOUND_SUB, function()
         self.db.sound = not self.db.sound
         self:RefreshSettings()
     end)
 
-    self.setMinimapBtn = MakeToggleRow(-180, "Minimap Button", "Show Games button on the minimap", function()
+    local minimapLbl, minimapSub
+    self.setMinimapBtn, minimapLbl, minimapSub = MakeToggleRow(-180, L.SETTING_MINIMAP_LABEL, L.SETTING_MINIMAP_SUB, function()
         ns.Minimap:SetVisible(not self.db.minimap)
         self:RefreshSettings()
     end)
 
+    local langLbl, langSub = MakeRowText(-236, L.SETTING_LANG_LABEL, L.SETTING_LANG_SUB)
+    local langs = Locale.LANGUAGES
+    local langBtns = {}
+    local btnW, btnGap = 68, 4
+    for i = #langs, 1, -1 do
+        local lang = langs[i]
+        local text = lang.labelKey and L[lang.labelKey] or lang.label
+        local offsetFromRight = -26 - (#langs - i) * (btnW + btnGap)
+        local btn = MakeButton(page, btnW, 26, text, function()
+            self:SetLanguage(lang.key)
+        end, "default", 11)
+        btn:SetPoint("TOPRIGHT", offsetFromRight, -232)
+        langBtns[#langBtns + 1] = { key = lang.key, labelKey = lang.labelKey, label = lang.label, btn = btn }
+    end
+    self.settingsLangBtns = langBtns
+
     self.settingsToggleRows = {
-        { btn = self.setFlightBtn, key = "flightAutoOpen" },
-        { btn = self.setSoundBtn, key = "sound" },
-        { btn = self.setMinimapBtn, key = "minimap" },
+        {
+            btn = self.setFlightBtn,
+            key = "flightAutoOpen",
+            label = flightLbl,
+            sub = flightSub,
+            labelKey = "SETTING_FLIGHT_LABEL",
+            subKey = "SETTING_FLIGHT_SUB",
+        },
+        { btn = self.setSoundBtn, key = "sound", label = soundLbl, sub = soundSub, labelKey = "SETTING_SOUND_LABEL", subKey = "SETTING_SOUND_SUB" },
+        {
+            btn = self.setMinimapBtn,
+            key = "minimap",
+            label = minimapLbl,
+            sub = minimapSub,
+            labelKey = "SETTING_MINIMAP_LABEL",
+            subKey = "SETTING_MINIMAP_SUB",
+        },
     }
+    self.settingsLangRow = { label = langLbl, sub = langSub, labelKey = "SETTING_LANG_LABEL", subKey = "SETTING_LANG_SUB" }
 
     self.resetConfirm = false
-    self.setResetBtn = MakeButton(page, 180, 26, "Reset Progress", function()
+    self.setResetBtn = MakeButton(page, 180, 26, L.BTN_RESET_PROGRESS, function()
         if not self.resetConfirm then
             self.resetConfirm = true
-            self.setResetBtn:SetText("Click Again to Reset")
+            self.setResetBtn:SetText(L.BTN_RESET_CONFIRM)
         else
             self:ResetAllProgress()
         end
     end, "danger")
     self.setResetBtn:SetPoint("BOTTOMLEFT", 26, 22)
 
-    local closeBtn = MakeButton(page, 140, 28, "Done", function()
+    local closeBtn = MakeButton(page, 140, 28, L.BTN_DONE, function()
         self.resetConfirm = false
         if self.settingsReturnTo == "offer" and self.activeGame then
             local gdb = self:GetGameDB(self.activeGame)
@@ -222,6 +271,7 @@ function Addon:CreateSettingsModal(parent)
         self:HideOverlays()
     end, "primary")
     closeBtn:SetPoint("BOTTOMRIGHT", -26, 21)
+    self.settingsCloseBtn = closeBtn
 
     self.settingsPage = page
 end
@@ -230,11 +280,16 @@ function Addon:RefreshSettings()
     if not self.settingsPage then return end
     for _, row in ipairs(self.settingsToggleRows or {}) do
         local on = self.db[row.key] and true or false
-        row.btn:SetText(on and "ON" or "OFF")
+        row.btn:SetText(on and L.TOGGLE_ON or L.TOGGLE_OFF)
         row.btn:SetStyle(on and "toggle_on" or "toggle_off")
     end
+    local activeLang = Locale.ClampLanguage(self.db and self.db.language)
+    for _, item in ipairs(self.settingsLangBtns or {}) do
+        if item.labelKey then item.btn:SetText(L[item.labelKey]) end
+        item.btn:SetStyle(item.key == activeLang and "active" or "default")
+    end
     self.resetConfirm = false
-    self.setResetBtn:SetText("Reset Progress")
+    self.setResetBtn:SetText(L.BTN_RESET_PROGRESS)
 end
 
 function Addon:ShowSettings()
@@ -264,23 +319,59 @@ function Addon:CreateResultModal(parent)
     self.resultDetail:SetWidth(360)
     self.resultDetail:SetJustifyH("CENTER")
 
-    local playAgainBtn = MakeButton(page, 180, 30, "Play Again", function()
+    local playAgainBtn = MakeButton(page, 180, 30, L.BTN_PLAY_AGAIN, function()
         self:StartGame(true)
     end, "primary")
     playAgainBtn:SetPoint("BOTTOM", 0, 74)
     self.resultPlayAgainBtn = playAgainBtn
 
-    local switchBtn = MakeButton(page, 120, 26, "Switch Game", function()
+    local switchBtn = MakeButton(page, 120, 26, L.BTN_SWITCH_GAME, function()
         self:ShowGamePicker()
     end)
     switchBtn:SetPoint("BOTTOMLEFT", 76, 28)
+    self.resultSwitchBtn = switchBtn
 
-    local settingsBtn = MakeButton(page, 120, 26, "Settings", function()
+    local settingsBtn = MakeButton(page, 120, 26, L.BTN_SETTINGS, function()
         self:ShowSettings()
     end)
     settingsBtn:SetPoint("BOTTOMRIGHT", -76, 28)
+    self.resultSettingsBtn = settingsBtn
 
     self.resultPage = page
+end
+
+function Addon:RefreshModalsLocale()
+    if self.tutOfferPlayBtn then self.tutOfferPlayBtn:SetText(L.BTN_PLAY_TUTORIAL) end
+    if self.tutOfferSkipBtn then self.tutOfferSkipBtn:SetText(L.BTN_SKIP_TO_GAME) end
+    if self.tutOfferNote then self.tutOfferNote:SetText(L.TUTORIAL_OFFER_NOTE) end
+    local g = self.activeGame
+    if self.tutOfferPage and self.tutOfferPage:IsShown() and g then
+        self.tutOfferHeading:SetText(L.TUTORIAL_WELCOME_FMT:format(g.name))
+        self.tutOfferBody:SetText(g.tutorialOfferBody or L.TUTORIAL_OFFER_DEFAULT_FMT:format(g.shortDesc or ""))
+    end
+
+    if self.tutCompleteHeading then self.tutCompleteHeading:SetText(L.TUTORIAL_COMPLETE_TITLE) end
+    if self.tutCompleteStartBtn then self.tutCompleteStartBtn:SetText(L.BTN_START_PLAYING) end
+    if self.tutCompleteReplayBtn then self.tutCompleteReplayBtn:SetText(L.BTN_REPLAY_TUTORIAL) end
+    if self.tutCompletePage and self.tutCompletePage:IsShown() and g then
+        self.tutCompleteBody:SetText(g.tutorialCompleteBody or L.TUTORIAL_COMPLETE_DEFAULT_FMT:format(g.name))
+    end
+
+    if self.settingsHeading then self.settingsHeading:SetText(L.SETTINGS_TITLE) end
+    for _, row in ipairs(self.settingsToggleRows or {}) do
+        if row.label then row.label:SetText(L[row.labelKey]) end
+        if row.sub then row.sub:SetText(L[row.subKey]) end
+    end
+    if self.settingsLangRow then
+        if self.settingsLangRow.label then self.settingsLangRow.label:SetText(L[self.settingsLangRow.labelKey]) end
+        if self.settingsLangRow.sub then self.settingsLangRow.sub:SetText(L[self.settingsLangRow.subKey]) end
+    end
+    if self.settingsCloseBtn then self.settingsCloseBtn:SetText(L.BTN_DONE) end
+    self:RefreshSettings()
+
+    if self.resultPlayAgainBtn then self.resultPlayAgainBtn:SetText(L.BTN_PLAY_AGAIN) end
+    if self.resultSwitchBtn then self.resultSwitchBtn:SetText(L.BTN_SWITCH_GAME) end
+    if self.resultSettingsBtn then self.resultSettingsBtn:SetText(L.BTN_SETTINGS) end
 end
 
 ---@param opts? GamesResultOpts
@@ -288,21 +379,21 @@ function Addon:ShowResult(opts)
     opts = opts or {}
     self:RefreshChrome()
     self:HideOverlays()
-    self.resultTitle:SetText(opts.title or "Game Over")
+    self.resultTitle:SetText(opts.title or L.RESULT_DEFAULT_TITLE)
     UI.SetTextColor(self.resultTitle, opts.titleColor or COLORS.gold)
 
     local detail = opts.detail or ""
-    if opts.showXP ~= false and not detail:find("XP Earned:", 1, true) then
-        local xpLine = ("XP Earned: +%d (Lv. %d)"):format(self:GetRunXP(), self:GetPlayerLevel())
+    if opts.showXP ~= false and not detail:find(L.RESULT_XP_LABEL, 1, true) then
+        local xpLine = L.RESULT_XP_LINE_FMT:format(self:GetRunXP(), self:GetPlayerLevel())
         detail = (detail ~= "" and (detail .. "\n") or "") .. xpLine
     end
     if self.runLeveledUp then
-        detail = detail .. ("\n|cffffd100LEVEL UP! Reached Level %d (%s)!|r"):format(self.runLeveledUp, self:GetPlayerRank(self.runLeveledUp))
+        detail = detail .. L.RESULT_LEVEL_UP_FMT:format(self.runLeveledUp, self:GetPlayerRank(self.runLeveledUp))
         self.runLeveledUp = nil
     end
 
     self.resultDetail:SetText(detail)
-    if self.resultPlayAgainBtn then self.resultPlayAgainBtn:SetText(opts.playAgainLabel or "Play Again") end
+    if self.resultPlayAgainBtn then self.resultPlayAgainBtn:SetText(opts.playAgainLabel or L.BTN_PLAY_AGAIN) end
     self.overlayFrame:Show()
     self.resultPage:Show()
 end

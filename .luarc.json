@@ -32,6 +32,7 @@
         "InCombatLockdown",
         "UnitOnTaxi",
         "GetBuildInfo",
+        "GetLocale",
         "GetCursorPosition",
         "GetMinimapShape",
         "GetItemIcon",

@@ -26,6 +26,7 @@ local Animator = ns.Animator
 local Addon = ns.Addon
 
 ns.Bubblecraft = ns.Bubblecraft or {}
+local L = ns.Bubblecraft.L
 local Game = ns.Bubblecraft.Game
 
 local Tex = Util.MediaPath("Bubblecraft")
@@ -129,7 +130,7 @@ local function CreateStageAndCeiling(b, parentFrame)
     b.dangerLine = dangerLine
 
     local dangerLabel = UI.MakeText(bgLayer, 9, 0.55, 0.65, 0.75)
-    dangerLabel:SetText("DANGER LINE")
+    dangerLabel:SetText(L.DANGER_LINE)
     b.dangerLabel = dangerLabel
 
     return baseLevel
@@ -167,8 +168,8 @@ local function CreateLauncherAndFX(b, baseLevel)
     end)
     nextBtn:SetScript("OnEnter", function(btn)
         if b.game and b.game.isTutorial then return end
-        UI.ShowTooltip(btn, "ANCHOR_TOP", "Next Orb", {
-            { "Click or Right-click board to swap with loaded orb.", 0.85, 0.88, 0.95, true },
+        UI.ShowTooltip(btn, "ANCHOR_TOP", L.NEXT_ORB_TITLE, {
+            { L.NEXT_ORB_TOOLTIP, 0.85, 0.88, 0.95, true },
         })
     end)
     nextBtn:SetScript("OnLeave", UI.HideTooltip)
@@ -185,11 +186,12 @@ local function CreateLauncherAndFX(b, baseLevel)
 
     local nextLabel = UI.MakeText(nextBtn, 10, 0.70, 0.78, 0.88)
     nextLabel:SetPoint("BOTTOM", nextBtn, "TOP", 0, 2)
-    nextLabel:SetText("NEXT")
+    nextLabel:SetText(L.NEXT_LABEL)
+    b.nextLabel = nextLabel
 
     local swapHint = UI.MakeText(pieceLayer, 10, 0.55, 0.64, 0.76)
     swapHint:SetAlpha(0.80)
-    swapHint:SetText("RMB: Swap Orb")
+    swapHint:SetText(L.SWAP_HINT)
     b.swapHint = swapHint
 
     local fxLayer = CreateFrame("Frame", nil, frame)
@@ -392,6 +394,12 @@ function Board:LayoutCeilingAndDanger()
     self.dangerLabel:ClearAllPoints()
     self.dangerLabel:SetPoint("BOTTOMRIGHT", self.dangerLine, "TOPRIGHT", -6, 2)
     self:UpdateDangerPulse()
+end
+
+function Board:RefreshLocale()
+    if self.dangerLabel then self.dangerLabel:SetText(L.DANGER_LINE) end
+    if self.nextLabel then self.nextLabel:SetText(L.NEXT_LABEL) end
+    if self.swapHint then self.swapHint:SetText(L.SWAP_HINT) end
 end
 
 function Board:UpdateDangerPulse()
@@ -736,16 +744,18 @@ function Board:CommitShotArrival(res)
             local popupText = ("+%d"):format(res.scoreDelta)
             local color = POP_SCORE_RGB
             if res.bounced then
-                popupText = ("BANK SHOT! +%d"):format(res.scoreDelta)
+                popupText = L.POPUP_BANK_SHOT_FMT:format(res.scoreDelta)
                 color = BANK_SCORE_RGB
             elseif (res.combo or 0) >= 2 then
-                popupText = ("COMBO x%d! +%d"):format(res.combo, res.scoreDelta)
+                popupText = L.POPUP_COMBO_FMT:format(res.combo, res.scoreDelta)
                 color = COMBO_SCORE_RGB
             end
             self:SpawnPopup(res.snapX, res.snapY, popupText, 18, color)
         end
 
-        if #res.dropped > 0 then self:SpawnPopup(Game.BOARD_W * 0.5, res.snapY + 0.9, ("AVALANCHE x%d!"):format(#res.dropped), 20, AVALANCHE_RGB) end
+        if #res.dropped > 0 then
+            self:SpawnPopup(Game.BOARD_W * 0.5, res.snapY + 0.9, L.POPUP_AVALANCHE_FMT:format(#res.dropped), 20, AVALANCHE_RGB)
+        end
     else
         Addon:PlaySound("U_CHAT_SCROLL_BUTTON")
     end
@@ -757,28 +767,28 @@ function Board:CommitShotArrival(res)
     end
 
     if res.waveCleared then
-        self:SpawnCenterPopup(("WAVE %d CLEARED! +%d"):format(res.clearedWave or 1, res.waveBonus or 0), 22, COLORS.goldBright)
+        self:SpawnCenterPopup(L.POPUP_WAVE_CLEARED_FMT:format(res.clearedWave or 1, res.waveBonus or 0), 22, COLORS.goldBright)
         Addon:PlaySound("QUEST_COMPLETED")
         self.anim:After(0.90, function()
             self:SyncFromGame()
             if self.parent then self:Resize(self.parent:GetWidth(), self.parent:GetHeight()) end
-            self:SpawnPopup(Game.BOARD_W * 0.5, 4.6, ("WAVE %d"):format(self.game and self.game.wave or 2), 26, COLORS.tealBright)
+            self:SpawnPopup(Game.BOARD_W * 0.5, 4.6, L.POPUP_WAVE_FMT:format(self.game and self.game.wave or 2), 26, COLORS.tealBright)
             self.owner:RefreshSidebar()
         end, "flow")
     elseif res.gameOver then
-        self:SpawnPopup(Game.BOARD_W * 0.5, 5.2, "DANGER LINE CROSSED!", 22, COLORS.red)
+        self:SpawnPopup(Game.BOARD_W * 0.5, 5.2, L.POPUP_DANGER_CROSSED, 22, COLORS.red)
         Addon:PlaySound("IG_MAINMENU_CLOSE")
         self.anim:After(0.65, function()
             self.owner:OnGameOver()
         end, "flow")
     elseif res.tutorialComplete then
-        self:SpawnPopup(res.snapX, res.snapY - 0.4, "NICE SHOT!", 20, COLORS.green)
+        self:SpawnPopup(res.snapX, res.snapY - 0.4, L.POPUP_NICE_SHOT, 20, COLORS.green)
         Addon:PlaySound("QUEST_COMPLETED")
         self.anim:After(0.75, function()
             self.owner:OnTutorialStepDone()
         end, "flow")
     elseif res.tutorialRetry then
-        self:SpawnPopup(Game.BOARD_W * 0.5, 5.4, "Aim at the glowing ring!", 18, TUT_RETRY_RGB)
+        self:SpawnPopup(Game.BOARD_W * 0.5, 5.4, L.POPUP_AIM_GLOWING, 18, TUT_RETRY_RGB)
         self.anim:After(0.85, function()
             self.owner:OnTutorialRetry()
         end, "flow")

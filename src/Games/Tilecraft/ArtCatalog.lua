@@ -5,7 +5,9 @@
 
 local _, ns = ...
 
+local gsub = string.gsub
 local random = math.random
+local upper = string.upper
 
 local LOADING_SCREENS = {
     -- Classic (4:3)
@@ -124,12 +126,15 @@ local LOADING_SCREENS = {
 }
 
 ns.Tilecraft = ns.Tilecraft or {}
+local L = ns.Tilecraft.L or (ns.Locale and ns.Locale.IDENTITY)
 
 ---@class TilecraftArtEntry
 ---@field key string
 ---@field title string
 ---@field category string
+---@field categoryLabel string
 ---@field kind string
+---@field kindLabel string
 ---@field file integer
 ---@field u0 number
 ---@field u1 number
@@ -145,6 +150,17 @@ local byKey = {}
 local categories = { "All" }
 local categorySet = { ["All"] = true }
 local loaded = false
+
+local function CategoryKeySuffix(cat)
+    return gsub(upper(cat), "[^%w]+", "_")
+end
+
+---@param cat? string
+---@return string
+function ArtCatalog.GetCategoryLabel(cat)
+    if not cat or cat == "" or cat == "All" then return L.CAT_ALL end
+    return L["CAT_" .. CategoryKeySuffix(cat)] or cat
+end
 
 local function AddCategory(cat)
     if cat and cat ~= "" and not categorySet[cat] then
@@ -169,9 +185,11 @@ function ArtCatalog.EnsureLoaded()
                 local u1 = item.wide and 0.78125 or 0.875
                 local entry = {
                     key = key,
-                    title = item.title,
+                    title = L["ART_" .. tostring(item.file)] or item.title,
                     category = item.category,
+                    categoryLabel = ArtCatalog.GetCategoryLabel(item.category),
                     kind = item.kind,
+                    kindLabel = L["KIND_" .. upper(item.kind)] or item.kind,
                     file = item.file,
                     u0 = u0,
                     u1 = u1,
@@ -256,3 +274,13 @@ function ArtCatalog.GetTutorialArt()
     ArtCatalog.EnsureLoaded()
     return byKey["ls:4669853"] or byKey["ls:131839"] or catalog[1]
 end
+
+function ArtCatalog.RefreshLocale()
+    for _, entry in ipairs(catalog) do
+        entry.title = L["ART_" .. tostring(entry.file)] or entry.title
+        entry.categoryLabel = ArtCatalog.GetCategoryLabel(entry.category)
+        entry.kindLabel = L["KIND_" .. upper(entry.kind)] or entry.kind
+    end
+end
+
+if ns.Locale and ns.Locale.OnChange then ns.Locale.OnChange(ArtCatalog.RefreshLocale) end

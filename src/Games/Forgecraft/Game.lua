@@ -11,11 +11,16 @@ local random = math.random
 local STATE = ns.STATE
 local Util = ns.Util
 
+ns.Forgecraft = ns.Forgecraft or {}
+local L = ns.Forgecraft.L or (ns.Locale and ns.Locale.IDENTITY) or {}
+
 local TIERS = {
     [1] = {
         value = 2,
-        name = "Rough Stone",
-        rarity = "Poor",
+        nameKey = "TIER_1_NAME",
+        rarityKey = "RARITY_POOR",
+        name = L.TIER_1_NAME or "Rough Stone",
+        rarity = L.RARITY_POOR or "Poor",
         itemID = 2835,
         fallback = 135233,
         border = { 0.62, 0.62, 0.62 },
@@ -23,8 +28,10 @@ local TIERS = {
     },
     [2] = {
         value = 4,
-        name = "Copper Ore",
-        rarity = "Poor",
+        nameKey = "TIER_2_NAME",
+        rarityKey = "RARITY_POOR",
+        name = L.TIER_2_NAME or "Copper Ore",
+        rarity = L.RARITY_POOR or "Poor",
         itemID = 2770,
         fallback = 134567,
         border = { 0.74, 0.60, 0.48 },
@@ -32,8 +39,10 @@ local TIERS = {
     },
     [3] = {
         value = 8,
-        name = "Copper Bar",
-        rarity = "Common",
+        nameKey = "TIER_3_NAME",
+        rarityKey = "RARITY_COMMON",
+        name = L.TIER_3_NAME or "Copper Bar",
+        rarity = L.RARITY_COMMON or "Common",
         itemID = 2840,
         fallback = 133217,
         border = { 0.92, 0.92, 0.94 },
@@ -41,8 +50,10 @@ local TIERS = {
     },
     [4] = {
         value = 16,
-        name = "Iron Bar",
-        rarity = "Common",
+        nameKey = "TIER_4_NAME",
+        rarityKey = "RARITY_COMMON",
+        name = L.TIER_4_NAME or "Iron Bar",
+        rarity = L.RARITY_COMMON or "Common",
         itemID = 3575,
         fallback = 133233,
         border = { 0.80, 0.88, 0.98 },
@@ -50,8 +61,10 @@ local TIERS = {
     },
     [5] = {
         value = 32,
-        name = "Mithril Bar",
-        rarity = "Uncommon",
+        nameKey = "TIER_5_NAME",
+        rarityKey = "RARITY_UNCOMMON",
+        name = L.TIER_5_NAME or "Mithril Bar",
+        rarity = L.RARITY_UNCOMMON or "Uncommon",
         itemID = 3860,
         fallback = 133221,
         border = { 0.12, 0.95, 0.12 },
@@ -59,8 +72,10 @@ local TIERS = {
     },
     [6] = {
         value = 64,
-        name = "Copper Shortsword",
-        rarity = "Uncommon",
+        nameKey = "TIER_6_NAME",
+        rarityKey = "RARITY_UNCOMMON",
+        name = L.TIER_6_NAME or "Copper Shortsword",
+        rarity = L.RARITY_UNCOMMON or "Uncommon",
         itemID = 2847,
         fallback = 135275,
         border = { 0.18, 0.92, 0.52 },
@@ -68,8 +83,10 @@ local TIERS = {
     },
     [7] = {
         value = 128,
-        name = "Phantom Blade",
-        rarity = "Rare",
+        nameKey = "TIER_7_NAME",
+        rarityKey = "RARITY_RARE",
+        name = L.TIER_7_NAME or "Phantom Blade",
+        rarity = L.RARITY_RARE or "Rare",
         itemID = 7961,
         fallback = 135329,
         border = { 0.08, 0.52, 0.98 },
@@ -77,8 +94,10 @@ local TIERS = {
     },
     [8] = {
         value = 256,
-        name = "Elementium Bulwark",
-        rarity = "Rare",
+        nameKey = "TIER_8_NAME",
+        rarityKey = "RARITY_RARE",
+        name = L.TIER_8_NAME or "Elementium Bulwark",
+        rarity = L.RARITY_RARE or "Rare",
         itemID = 19349,
         fallback = 134953,
         border = { 0.24, 0.72, 1.00 },
@@ -86,8 +105,10 @@ local TIERS = {
     },
     [9] = {
         value = 512,
-        name = "Arcanite Reaper",
-        rarity = "Epic",
+        nameKey = "TIER_9_NAME",
+        rarityKey = "RARITY_EPIC",
+        name = L.TIER_9_NAME or "Arcanite Reaper",
+        rarity = L.RARITY_EPIC or "Epic",
         itemID = 12784,
         fallback = 132401,
         border = { 0.68, 0.24, 0.96 },
@@ -95,8 +116,10 @@ local TIERS = {
     },
     [10] = {
         value = 1024,
-        name = "Crown of Destruction",
-        rarity = "Epic",
+        nameKey = "TIER_10_NAME",
+        rarityKey = "RARITY_EPIC",
+        name = L.TIER_10_NAME or "Crown of Destruction",
+        rarity = L.RARITY_EPIC or "Epic",
         itemID = 18817,
         fallback = 132769,
         border = { 0.84, 0.36, 1.00 },
@@ -104,8 +127,10 @@ local TIERS = {
     },
     [11] = {
         value = 2048,
-        name = "Sulfuras",
-        rarity = "Legendary",
+        nameKey = "TIER_11_NAME",
+        rarityKey = "RARITY_LEGENDARY",
+        name = L.TIER_11_NAME or "Sulfuras",
+        rarity = L.RARITY_LEGENDARY or "Legendary",
         itemID = 17182,
         fallback = 133067,
         border = { 1.00, 0.52, 0.04 },
@@ -113,8 +138,10 @@ local TIERS = {
     },
     [12] = {
         value = 4096,
-        name = "Thunderfury",
-        rarity = "Artifact",
+        nameKey = "TIER_12_NAME",
+        rarityKey = "RARITY_ARTIFACT",
+        name = L.TIER_12_NAME or "Thunderfury",
+        rarity = L.RARITY_ARTIFACT or "Artifact",
         itemID = 19019,
         fallback = 135350,
         border = { 0.92, 0.80, 0.48 },
@@ -122,8 +149,10 @@ local TIERS = {
     },
     [13] = {
         value = 8192,
-        name = "Corrupted Ashbringer",
-        rarity = "Mythic",
+        nameKey = "TIER_13_NAME",
+        rarityKey = "RARITY_MYTHIC",
+        name = L.TIER_13_NAME or "Corrupted Ashbringer",
+        rarity = L.RARITY_MYTHIC or "Mythic",
         itemID = 22691,
         fallback = 135359,
         border = { 0.16, 0.92, 0.98 },
@@ -131,11 +160,18 @@ local TIERS = {
     },
 }
 
+local function RefreshLocale()
+    for _, t in ipairs(TIERS) do
+        if L[t.nameKey] and L[t.nameKey] ~= t.nameKey then t.name = L[t.nameKey] end
+        if L[t.rarityKey] and L[t.rarityKey] ~= t.rarityKey then t.rarity = L[t.rarityKey] end
+    end
+end
+
+if ns.Locale and ns.Locale.OnChange then ns.Locale.OnChange(RefreshLocale) end
+
 local SULFURAS_TIER = 11
 local TIER2_SPAWN_CHANCE = 10 -- 1-in-10 (10%) chance to spawn Copper Ore (4) instead of Rough Stone (2)
 local MAX_RESTORE_TIER = 20
-
-ns.Forgecraft = ns.Forgecraft or {}
 
 ---@class ForgecraftTierInfo
 ---@field value integer

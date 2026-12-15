@@ -1,8 +1,12 @@
 ## Interface: 120000, 120001, 120005, 120007, 120100, 120105, 120107, 11505, 11506, 11507, 16001
 ## Title: Games
 ## Author: Cecile
-## Notes: Multi-game mini-game collection with interactive tutorials, shared XP progression, and flight-path auto-open. Type /game or /games to play.
+## Notes: Mini-game collection with tutorials, shared XP progression, and flight-path auto-open. Type /game or /games to play.
+## Notes-esES: Colección de minijuegos con tutoriales, progreso de EXP compartido y apertura automática en vuelos. Escribe /game o /games para jugar.
+## Notes-esMX: Colección de minijuegos con tutoriales, progreso de EXP compartido y apertura automática en vuelos. Escribe /game o /games para jugar.
 ## Category: Mini Games
+## Category-esES: Minijuegos
+## Category-esMX: Minijuegos
 ## Version: 1.0.0
 ## SavedVariables: GamesDB
 ## IconTexture: Interface\AddOns\Games\media\icon
@@ -10,6 +14,7 @@
 ## AddonCompartmentFuncOnEnter: Games_OnAddonCompartmentEnter
 ## AddonCompartmentFuncOnLeave: Games_OnAddonCompartmentLeave
 
+Core\Locale.lua
 Core\Util.lua
 Core\Pool.lua
 Core\UI.lua
@@ -26,33 +31,39 @@ Core\Modals.lua
 Core\Lifecycle.lua
 Core\Events.lua
 
+Games\Runecraft\Locale.lua
 Games\Runecraft\Game.lua
 Games\Runecraft\Tutorials.lua
 Games\Runecraft\Board.lua
 Games\Runecraft\Runecraft.lua
 
+Games\Tilecraft\Locale.lua
 Games\Tilecraft\ArtCatalog.lua
 Games\Tilecraft\Game.lua
 Games\Tilecraft\Tutorials.lua
 Games\Tilecraft\Board.lua
 Games\Tilecraft\Tilecraft.lua
 
+Games\Matchcraft\Locale.lua
 Games\Matchcraft\Creatures.lua
 Games\Matchcraft\Game.lua
 Games\Matchcraft\Tutorials.lua
 Games\Matchcraft\Board.lua
 Games\Matchcraft\Matchcraft.lua
 
+Games\Bubblecraft\Locale.lua
 Games\Bubblecraft\Game.lua
 Games\Bubblecraft\Tutorials.lua
 Games\Bubblecraft\Board.lua
 Games\Bubblecraft\Bubblecraft.lua
 
+Games\Forgecraft\Locale.lua
 Games\Forgecraft\Game.lua
 Games\Forgecraft\Tutorials.lua
 Games\Forgecraft\Board.lua
 Games\Forgecraft\Forgecraft.lua
 
+Games\Triadcraft\Locale.lua
 Games\Triadcraft\Game.lua
 Games\Triadcraft\Tutorials.lua
 Games\Triadcraft\Board.lua

@@ -7,6 +7,7 @@ describe("Games.Forgecraft", function()
 
     before_each(function()
         local ns = WowMock.LoadCorePure()
+        WowMock.LoadAddonFile("Games/Forgecraft/Locale.lua", ns)
         WowMock.LoadAddonFile("Games/Forgecraft/Game.lua", ns)
         Game = ns.Forgecraft.Game
         STATE = ns.STATE

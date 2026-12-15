@@ -10,6 +10,7 @@ local max = math.max
 local min = math.min
 local remove = table.remove
 
+local L = ns.L
 local UI = ns.UI
 local COLORS = UI.COLORS
 local MakeText = UI.MakeText
@@ -41,6 +42,7 @@ ns.Sidebar = Sidebar
 ---@field rows any[]
 ---@field SetTitle fun(self: GamesSidebarTopList, txt?: string)
 ---@field SetRightHeader fun(self: GamesSidebarTopList, txt?: string)
+---@field SetEmptyText fun(self: GamesSidebarTopList, txt?: string)
 ---@field Refresh fun(self: GamesSidebarTopList, entries: any[]|nil, formatFn: fun(rank: integer, entry: any): string, string)
 
 ---@param parent any
@@ -160,7 +162,7 @@ function Sidebar.TopList(parent, opts)
     local rowH = opts.rowHeight or 18
     local rowPitch = opts.rowPitch or 19
     local headerH = opts.headerHeight or 28
-    local emptyText = opts.emptyText or "No finished runs yet"
+    local emptyText = opts.emptyText or L.TOP_LIST_EMPTY
 
     local box = UI.MakePanel(parent)
     box:SetPoint("TOPLEFT", sidePad, opts.top or -216)
@@ -203,6 +205,10 @@ function Sidebar.TopList(parent, opts)
 
     function widget:SetRightHeader(txt)
         rightHeader:SetText(txt or "")
+    end
+
+    function widget:SetEmptyText(txt)
+        emptyText = txt or L.TOP_LIST_EMPTY
     end
 
     function widget:Refresh(entries, formatFn)

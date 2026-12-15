@@ -5,10 +5,13 @@
 
 local _, ns = ...
 
+ns.Tilecraft = ns.Tilecraft or {}
+local L = ns.Tilecraft.L
+
 local STEPS = {
     {
-        title = "Slide a Tile",
-        prompt = "Click or drag the highlighted tile to slide it into the empty space.",
+        title = L.TUT_STEP_1_TITLE,
+        prompt = L.TUT_STEP_1_PROMPT,
         size = 3,
         tiles = { 1, 2, 3, 4, 5, 6, 7, 0, 8 },
         requireIdx = 9,
@@ -17,8 +20,8 @@ local STEPS = {
         showNumbers = false,
     },
     {
-        title = "Slide a Full Row",
-        prompt = "Click any tile in the same row or column as the gap to slide the whole line at once!",
+        title = L.TUT_STEP_2_TITLE,
+        prompt = L.TUT_STEP_2_PROMPT,
         size = 3,
         tiles = { 1, 2, 3, 4, 5, 6, 0, 7, 8 },
         requireIdx = 9,
@@ -27,19 +30,26 @@ local STEPS = {
         showNumbers = false,
     },
     {
-        title = "Complete the Picture",
-        prompt = "Slide the last 3 tiles into place to restore the image. Numbers show each piece's target spot.",
+        title = L.TUT_STEP_3_TITLE,
+        prompt = L.TUT_STEP_3_PROMPT,
         size = 3,
         tiles = { 1, 2, 3, 4, 8, 5, 7, 0, 6 },
         showNumbers = true,
     },
 }
 
-ns.Tilecraft = ns.Tilecraft or {}
-
 ---@class TilecraftTutorials
 local Tutorials = {}
 ns.Tilecraft.Tutorials = Tutorials
+
+local function RefreshLocale()
+    for i, step in ipairs(STEPS) do
+        step.title = L["TUT_STEP_" .. i .. "_TITLE"]
+        step.prompt = L["TUT_STEP_" .. i .. "_PROMPT"]
+    end
+end
+
+if ns.Locale and ns.Locale.OnChange then ns.Locale.OnChange(RefreshLocale) end
 
 ---@return integer
 function Tutorials.Count()

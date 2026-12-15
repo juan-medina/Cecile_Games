@@ -5,11 +5,14 @@
 
 local _, ns = ...
 
+ns.Bubblecraft = ns.Bubblecraft or {}
+local L = ns.Bubblecraft.L
+
 local STEPS = {
     {
-        title = "Aim & Match 3",
+        title = L.TUT_STEP_1_TITLE,
         icon = "bubble_1",
-        prompt = "Move your mouse to aim and left-click to fire. Match 3+ Ruby Orbs in the glowing spot!",
+        prompt = L.TUT_STEP_1_PROMPT,
         colors = 4,
         currentColor = 1,
         nextColor = 2,
@@ -21,9 +24,9 @@ local STEPS = {
         },
     },
     {
-        title = "Wall Bank Shot",
+        title = L.TUT_STEP_2_TITLE,
         icon = "bubble_4",
-        prompt = "Shots bounce off the side walls! Aim at the right wall to bank your Sapphire Orb into the glowing spot.",
+        prompt = L.TUT_STEP_2_PROMPT,
         colors = 4,
         currentColor = 4,
         nextColor = 1,
@@ -38,9 +41,9 @@ local STEPS = {
         },
     },
     {
-        title = "Drop an Avalanche",
+        title = L.TUT_STEP_3_TITLE,
         icon = "bubble_3",
-        prompt = "Orbs cut off from the ceiling drop for huge bonus points! Pop the Emerald Orbs to drop the hanging cluster.",
+        prompt = L.TUT_STEP_3_PROMPT,
         colors = 4,
         currentColor = 3,
         nextColor = 2,
@@ -57,11 +60,18 @@ local STEPS = {
     },
 }
 
-ns.Bubblecraft = ns.Bubblecraft or {}
-
 ---@class BubblecraftTutorials
 local Tutorials = {}
 ns.Bubblecraft.Tutorials = Tutorials
+
+local function RefreshLocale()
+    for i, step in ipairs(STEPS) do
+        step.title = L["TUT_STEP_" .. i .. "_TITLE"]
+        step.prompt = L["TUT_STEP_" .. i .. "_PROMPT"]
+    end
+end
+
+if ns.Locale and ns.Locale.OnChange then ns.Locale.OnChange(RefreshLocale) end
 
 ---@return integer
 function Tutorials.Count()

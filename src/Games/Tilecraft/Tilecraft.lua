@@ -16,6 +16,7 @@ local Sidebar = ns.Sidebar
 local Registry = ns.Registry
 
 local TC = ns.Tilecraft
+local L = TC.L
 local ArtCatalog = TC.ArtCatalog
 local Game = TC.Game
 local Tutorials = TC.Tutorials
@@ -33,9 +34,6 @@ local BASE_SOLVE_XP = {
     [6] = 480,
 }
 
-local TUTORIAL_OFFER_BODY = "Slide tiles into the open gap to rebuild iconic Azeroth artwork!\n\n"
-    .. "Choose 3x3 (8 tiles) up to 6x6 (35 tiles). Would you like a quick interactive tutorial?"
-
 ---@class TilecraftModule : GamesGameDef
 ---@field game TilecraftGame
 ---@field board TilecraftBoard
@@ -44,12 +42,12 @@ local TUTORIAL_OFFER_BODY = "Slide tiles into the open gap to rebuild iconic Aze
 ---@field [string] any
 local Tilecraft = {
     id = "tilecraft",
-    name = "Tilecraft",
-    shortDesc = "Slide tiles to restore iconic Azeroth artwork. Choose 3x3 to 6x6 grids.",
+    name = L.NAME,
+    shortDesc = L.SHORT_DESC,
     icon = ICON_TEXTURE,
-    tutorialOfferBody = TUTORIAL_OFFER_BODY,
-    tutorialCompleteBody = "You've mastered Tilecraft!\n\nChoose any grid size and artwork to begin.",
-    tutorialGuideText = "Slide the highlighted tile into the open gap!",
+    tutorialOfferBody = L.TUT_OFFER_BODY,
+    tutorialCompleteBody = L.TUT_COMPLETE_BODY,
+    tutorialGuideText = L.TUT_GUIDE_TEXT,
     Game = Game,
     Board = Board,
     Tutorials = Tutorials,
@@ -121,9 +119,9 @@ function Tilecraft:CreateArtCard(side)
         self.board:SetPeek(true)
         local art = self.game and self.game.art
         if art then
-            UI.ShowTooltip(previewFrame, "ANCHOR_LEFT", art.title or "Artwork", {
-                ("%s · %s"):format(art.category or "Azeroth", art.kind or "Art"),
-                { "Hover to peek full image", 0.65, 0.72, 0.82 },
+            UI.ShowTooltip(previewFrame, "ANCHOR_LEFT", art.title or L.ART_FALLBACK_TITLE, {
+                L.ART_SUB_FMT:format(art.categoryLabel or art.category or L.ART_FALLBACK_CAT, art.kindLabel or art.kind or L.ART_FALLBACK_KIND),
+                { L.PREVIEW_HOVER_HINT, 0.65, 0.72, 0.82 },
             })
         end
     end)
@@ -161,29 +159,32 @@ function Tilecraft:CreateArtCard(side)
     end)
     nextBtn:SetPoint("RIGHT", 0, 0)
 
-    local randBtn = MakeButton(navRow, 90, 22, "Random", function()
+    local randBtn = MakeButton(navRow, 90, 22, L.BTN_RANDOM, function()
         self:PickRandomArtwork()
     end, "default", 11)
     randBtn:SetPoint("LEFT", prevBtn, "RIGHT", 6, 0)
     randBtn:SetPoint("RIGHT", nextBtn, "LEFT", -6, 0)
+    self.randBtn = randBtn
 end
 
 ---@param side any
 function Tilecraft:CreateBottomBar(side)
-    local numBtn = MakeButton(side, 70, 26, "Numbers", function()
+    local numBtn = MakeButton(side, 70, 26, L.BTN_NUMBERS, function()
         self:ToggleNumbers()
     end, "default", 11)
     numBtn:SetPoint("BOTTOMLEFT", side, "BOTTOMLEFT", 12, 12)
     self.numBtn = numBtn
 
-    local shufBtn = MakeButton(side, 74, 26, "Shuffle", function()
+    local shufBtn = MakeButton(side, 74, 26, L.BTN_SHUFFLE, function()
         self.shell:StartGame(true)
     end, "primary", 11)
     shufBtn:SetPoint("BOTTOMRIGHT", side, "BOTTOMRIGHT", -12, 12)
+    self.shufBtn = shufBtn
 
-    local peekBtn = MakeButton(side, 56, 26, "Peek", nil, "default", 11)
+    local peekBtn = MakeButton(side, 56, 26, L.BTN_PEEK, nil, "default", 11)
     peekBtn:SetPoint("LEFT", numBtn, "RIGHT", 6, 0)
     peekBtn:SetPoint("RIGHT", shufBtn, "LEFT", -6, 0)
+    self.peekBtn = peekBtn
     peekBtn:HookScript("OnMouseDown", function()
         self.board:SetPeek(true)
     end)
@@ -195,8 +196,8 @@ function Tilecraft:CreateBottomBar(side)
         UI.HideTooltip()
     end)
     peekBtn:HookScript("OnEnter", function(btn)
-        UI.ShowTooltip(btn, "ANCHOR_TOP", "Hold to Peek", {
-            { "Hold mouse button to preview the completed image.", 0.85, 0.88, 0.95, true },
+        UI.ShowTooltip(btn, "ANCHOR_TOP", L.PEEK_TOOLTIP_TITLE, {
+            { L.PEEK_TOOLTIP_BODY, 0.85, 0.88, 0.95, true },
         })
     end)
 end
@@ -204,7 +205,7 @@ end
 ---@param side any
 function Tilecraft:CreateSidebar(side)
     self.lastShownSecond = -1
-    Sidebar.Header(side, "GRID SIZE", -12)
+    self.gridHeader = Sidebar.Header(side, L.HDR_GRID_SIZE, -12)
 
     local sizeItems = {}
     for _, s in ipairs(Game.SIZES) do
@@ -221,7 +222,7 @@ function Tilecraft:CreateSidebar(side)
 
     self:CreateArtCard(side)
 
-    local catBtn = MakeButton(side, 100, 24, "Art: All", nil, "default", 11)
+    local catBtn = MakeButton(side, 100, 24, "", nil, "default", 11)
     catBtn:SetPoint("TOPLEFT", 12, -182)
     catBtn:SetPoint("TOPRIGHT", -12, -182)
     catBtn:RegisterForClicks("LeftButtonUp", "RightButtonUp")
@@ -229,17 +230,17 @@ function Tilecraft:CreateSidebar(side)
         self:CycleCategory(1, button == "RightButton")
     end)
     catBtn:HookScript("OnEnter", function(btn)
-        UI.ShowTooltip(btn, "ANCHOR_LEFT", "Artwork Category", {
-            { "Left-click: Next expansion/category", 0.88, 0.90, 0.96 },
-            { "Right-click: Reset to All", 0.65, 0.72, 0.82 },
+        UI.ShowTooltip(btn, "ANCHOR_LEFT", L.CAT_TOOLTIP_TITLE, {
+            { L.CAT_TOOLTIP_LEFT, 0.88, 0.90, 0.96 },
+            { L.CAT_TOOLTIP_RIGHT, 0.65, 0.72, 0.82 },
         })
     end)
     catBtn:HookScript("OnLeave", UI.HideTooltip)
     self.catBtn = catBtn
 
-    self.movesStat = Sidebar.StatPair(side, "MOVES", { point = "TOPLEFT", x = 14, y = -214, valOffsetY = -14, valueSize = 18 })
-    self.timeStat = Sidebar.StatPair(side, "TIME", { point = "TOP", x = 0, y = -214, valOffsetY = -14, valueSize = 18 })
-    self.placedStat = Sidebar.StatPair(side, "PLACED", {
+    self.movesStat = Sidebar.StatPair(side, L.STAT_MOVES, { point = "TOPLEFT", x = 14, y = -214, valOffsetY = -14, valueSize = 18 })
+    self.timeStat = Sidebar.StatPair(side, L.STAT_TIME, { point = "TOP", x = 0, y = -214, valOffsetY = -14, valueSize = 18 })
+    self.placedStat = Sidebar.StatPair(side, L.STAT_PLACED, {
         point = "TOPRIGHT",
         x = -14,
         y = -214,
@@ -256,10 +257,24 @@ function Tilecraft:CreateSidebar(side)
         rowHeight = 18,
         rowPitch = 19,
         headerHeight = 28,
-        emptyText = "No solves yet",
+        emptyText = L.EMPTY_SOLVES,
     })
 
     self:CreateBottomBar(side)
+end
+
+function Tilecraft:RefreshLocale()
+    if self.gridHeader then self.gridHeader:SetText(L.HDR_GRID_SIZE) end
+    if self.randBtn then self.randBtn:SetText(L.BTN_RANDOM) end
+    if self.numBtn then self.numBtn:SetText(L.BTN_NUMBERS) end
+    if self.shufBtn then self.shufBtn:SetText(L.BTN_SHUFFLE) end
+    if self.peekBtn then self.peekBtn:SetText(L.BTN_PEEK) end
+    if self.movesStat then self.movesStat:SetLabel(L.STAT_MOVES) end
+    if self.timeStat then self.timeStat:SetLabel(L.STAT_TIME) end
+    if self.placedStat then self.placedStat:SetLabel(L.STAT_PLACED) end
+    if self.topList then self.topList:SetEmptyText(L.EMPTY_SOLVES) end
+    if self.board and self.board.RefreshLocale then self.board:RefreshLocale() end
+    self:RefreshSidebar()
 end
 
 -- Artwork & Settings Helpers ---------------------------------------------------------
@@ -416,16 +431,16 @@ end
 ---@return string
 function Tilecraft:GetHeaderStatus()
     local s = self:GetActiveSize()
-    local title = (self.game and self.game.art and self.game.art.title) or "Azeroth"
-    return ("%dx%d · %s"):format(s, s, title)
+    local title = (self.game and self.game.art and self.game.art.title) or L.ART_FALLBACK_TITLE_SHORT
+    return L.STATUS_FMT:format(s, s, title)
 end
 
 ---@return string
 function Tilecraft:GetPickerStats()
     local s = self:GetActiveSize()
     local best = self:GetBestRecord(s)
-    if best then return ("Best (%dx%d): %d moves (%s)"):format(s, s, best.moves or 0, Util.FormatTime(best.time or 0)) end
-    return ("Solved: %d"):format(self.db.solvedCount or 0)
+    if best then return L.PICKER_BEST_FMT:format(s, s, best.moves or 0, Util.FormatTime(best.time or 0)) end
+    return L.SOLVED_FMT:format(self.db.solvedCount or 0)
 end
 
 function Tilecraft:RefreshSidebar()
@@ -439,13 +454,19 @@ function Tilecraft:RefreshSidebar()
     if art then
         self.previewTex:SetTexture(art.file)
         self.previewTex:SetTexCoord(art.u0, art.u1, art.v0, art.v1)
-        self.artTitle:SetText(art.title or "Azeroth Artwork")
-        self.artSub:SetText(("%s · %s"):format(art.category or "Azeroth", art.kind or "Art"))
+        self.artTitle:SetText(art.title or L.ART_FALLBACK_TITLE)
+        self.artSub:SetText(
+            L.ART_SUB_FMT:format(art.categoryLabel or art.category or L.ART_FALLBACK_CAT, art.kindLabel or art.kind or L.ART_FALLBACK_KIND)
+        )
     end
 
     local cat = self.db.category or "All"
     local catCount = #ArtCatalog.GetFiltered(cat)
-    self.catBtn:SetText((cat == "All" and "Art: All (%d)" or "%s (%d)"):format(cat == "All" and catCount or cat, catCount))
+    if cat == "All" then
+        self.catBtn:SetText(L.CAT_ALL_BTN_FMT:format(catCount))
+    else
+        self.catBtn:SetText(L.CAT_FILTER_BTN_FMT:format(ArtCatalog.GetCategoryLabel(cat), catCount))
+    end
 
     local totalTiles = size * size - 1
     self.movesStat:SetValue(g.moves or 0)
@@ -456,10 +477,10 @@ function Tilecraft:RefreshSidebar()
 
     self.numBtn:SetStyle(self.db.showNumbers and "toggle_on" or "toggle_off")
 
-    self.topList:SetTitle(("BEST · %dx%d"):format(size, size))
-    self.topList:SetRightHeader(("Solved: %d"):format(self.db.solvedCount or 0))
+    self.topList:SetTitle(L.BEST_SIZE_FMT:format(size, size))
+    self.topList:SetRightHeader(L.SOLVED_FMT:format(self.db.solvedCount or 0))
     self.topList:Refresh(self:GetTopRecords(size), function(i, entry)
-        return ("#%d  %d moves"):format(i, entry.moves or 0), Util.FormatTime(entry.time or 0)
+        return L.TOP_ENTRY_LEFT_FMT:format(i, entry.moves or 0), Util.FormatTime(entry.time or 0)
     end)
 end
 
@@ -521,31 +542,31 @@ function Tilecraft:OnPuzzleSolved()
     local size = Game.ClampSize(g.size)
     local moves = g.moves or 0
     local elapsed = floor(g.elapsed or 0)
-    local artTitle = (g.art and g.art.title) or "Azeroth Artwork"
+    local artTitle = (g.art and g.art.title) or L.ART_FALLBACK_TITLE
 
     local isBest = self:RecordSolve(size, moves, elapsed)
     local xp = (BASE_SOLVE_XP[size] or 45) + (isBest and 25 or 0)
     self.shell:AddPlayerXP(xp)
 
     local best = self:GetBestRecord(size)
-    local bestLine = best and ("%d moves (%s)"):format(best.moves or 0, Util.FormatTime(best.time or 0)) or "-"
+    local bestLine = best and L.RESULT_BEST_LINE_FMT:format(best.moves or 0, Util.FormatTime(best.time or 0)) or "-"
 
     self.shell:ShowResult({
-        title = isBest and "New Best Solve!" or "Puzzle Complete!",
+        title = isBest and L.RESULT_BEST_TITLE or L.RESULT_COMPLETE_TITLE,
         titleColor = isBest and COLORS.gold or COLORS.green,
-        detail = ("Artwork: %s\nGrid: %dx%d (%d tiles)\nMoves: %d\nTime: %s\nBest (%dx%d): %s"):format(
-            artTitle,
-            size,
-            size,
-            size * size - 1,
-            moves,
-            Util.FormatTime(elapsed),
-            size,
-            size,
-            bestLine
-        ),
+        detail = L.RESULT_DETAIL_FMT:format(artTitle, size, size, size * size - 1, moves, Util.FormatTime(elapsed), size, size, bestLine),
         showXP = true,
     })
+end
+
+if ns.Locale and ns.Locale.OnChange then
+    ns.Locale.OnChange(function()
+        Tilecraft.name = L.NAME
+        Tilecraft.shortDesc = L.SHORT_DESC
+        Tilecraft.tutorialOfferBody = L.TUT_OFFER_BODY
+        Tilecraft.tutorialCompleteBody = L.TUT_COMPLETE_BODY
+        Tilecraft.tutorialGuideText = L.TUT_GUIDE_TEXT
+    end)
 end
 
 ns.GameBase.Apply(Tilecraft)

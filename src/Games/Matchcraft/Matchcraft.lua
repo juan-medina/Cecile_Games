@@ -15,7 +15,9 @@ local Util = ns.Util
 local Sidebar = ns.Sidebar
 local Registry = ns.Registry
 
+local Locale = ns.Locale
 local MC = ns.Matchcraft
+local L = MC.L
 local Creatures = MC.Creatures
 local Game = MC.Game
 local Tutorials = MC.Tutorials
@@ -29,9 +31,6 @@ local CLEAR_BONUS_XP = {
     ["4x5"] = 120,
 }
 
-local TUTORIAL_OFFER_BODY = "Flip cards to reveal 3D Azeroth creatures and match every pair!\n\n"
-    .. "Choose 3x4, 4x4, or 4x5 boards. Would you like a quick interactive tutorial?"
-
 ---@class MatchcraftModule : GamesGameDef
 ---@field game MatchcraftGame
 ---@field board MatchcraftBoard
@@ -40,12 +39,12 @@ local TUTORIAL_OFFER_BODY = "Flip cards to reveal 3D Azeroth creatures and match
 ---@field [string] any
 local Matchcraft = {
     id = "matchcraft",
-    name = "Matchcraft",
-    shortDesc = "Flip cards to match 3D Azeroth NPCs, creatures, mounts, and bosses.",
+    name = L.NAME,
+    shortDesc = L.SHORT_DESC,
     icon = Board.CARD_BACK_ICON,
-    tutorialOfferBody = TUTORIAL_OFFER_BODY,
-    tutorialCompleteBody = "You've mastered Matchcraft!\n\nPick a board size and creature deck to begin.",
-    tutorialGuideText = "Click two cards to reveal 3D Azeroth creatures and match every pair!",
+    tutorialOfferBody = L.TUT_OFFER_BODY,
+    tutorialCompleteBody = L.TUT_COMPLETE_BODY,
+    tutorialGuideText = L.TUT_GUIDE_TEXT,
     Game = Game,
     Board = Board,
     Tutorials = Tutorials,
@@ -124,7 +123,7 @@ function Matchcraft:CreateSidebar(side)
     self.lastShownSecond = -1
     self.knownDeckCount = 0
 
-    Sidebar.Header(side, "BOARD SIZE", -12)
+    self.boardSizeHeader = Sidebar.Header(side, L.HDR_BOARD_SIZE, -12)
     local presetItems = {}
     for _, p in ipairs(Game.PRESETS) do
         presetItems[#presetItems + 1] = { key = p.key, label = p.label }
@@ -138,7 +137,7 @@ function Matchcraft:CreateSidebar(side)
         end,
     })
 
-    Sidebar.Header(side, "CREATURE DECK", -66)
+    self.deckHeader = Sidebar.Header(side, L.HDR_CREATURE_DECK, -66)
     local deckItems = BuildDeckItems()
     self.knownDeckCount = #deckItems
     self.deckRow = Sidebar.OptionRow(side, deckItems, -84, {
@@ -156,7 +155,7 @@ function Matchcraft:CreateSidebar(side)
     self.deckDesc:SetJustifyH("CENTER")
     self.deckDesc:SetWordWrap(true)
 
-    self.pairsStat = Sidebar.StatPair(side, "PAIRS", {
+    self.pairsStat = Sidebar.StatPair(side, L.STAT_PAIRS, {
         point = "TOPLEFT",
         x = 14,
         y = -142,
@@ -165,8 +164,8 @@ function Matchcraft:CreateSidebar(side)
         labelColor = COLORS.labelTeal,
         valueColor = COLORS.green,
     })
-    self.turnsStat = Sidebar.StatPair(side, "TURNS", { point = "TOP", x = 0, y = -142, valOffsetY = -14, valueSize = 18 })
-    self.timeStat = Sidebar.StatPair(side, "TIME", { point = "TOPRIGHT", x = -14, y = -142, valOffsetY = -14, valueSize = 18 })
+    self.turnsStat = Sidebar.StatPair(side, L.STAT_TURNS, { point = "TOP", x = 0, y = -142, valOffsetY = -14, valueSize = 18 })
+    self.timeStat = Sidebar.StatPair(side, L.STAT_TIME, { point = "TOPRIGHT", x = -14, y = -142, valOffsetY = -14, valueSize = 18 })
 
     self.streakText = MakeText(side, 11, COLORS.gold)
     self.streakText:SetPoint("TOP", 0, -184)
@@ -178,12 +177,40 @@ function Matchcraft:CreateSidebar(side)
         rowHeight = 18,
         rowPitch = 19,
         headerHeight = 28,
-        emptyText = "No clears yet",
+        emptyText = L.EMPTY_CLEARS,
     })
 
-    Sidebar.BottomButton(side, "New Deal", function()
+    self.newDealBtn = Sidebar.BottomButton(side, L.BTN_NEW_DEAL, function()
         self.shell:StartGame(true)
     end, { pad = 12, bottom = 12 })
+end
+
+function Matchcraft:RefreshLocale()
+    if self.boardSizeHeader then self.boardSizeHeader:SetText(L.HDR_BOARD_SIZE) end
+    if self.deckHeader then self.deckHeader:SetText(L.HDR_CREATURE_DECK) end
+    if self.deckRow then
+        local deckItems = BuildDeckItems()
+        self.knownDeckCount = #deckItems
+        self.deckRow:Rebuild(deckItems)
+        self.deckRow:SetActive(self:GetActiveDeckKey())
+    end
+    if self.pairsStat then self.pairsStat:SetLabel(L.STAT_PAIRS) end
+    if self.turnsStat then self.turnsStat:SetLabel(L.STAT_TURNS) end
+    if self.timeStat then self.timeStat:SetLabel(L.STAT_TIME) end
+    if self.topList then self.topList:SetEmptyText(L.EMPTY_CLEARS) end
+    if self.newDealBtn then self.newDealBtn:SetText(L.BTN_NEW_DEAL) end
+    if self.game and self.game.cards then
+        for idx, card in ipairs(self.game.cards) do
+            if card.creature and card.creature.displayID then
+                local locName = Creatures.GetLocalizedName(card.creature.displayID)
+                if locName then
+                    card.creature.name = locName
+                    if card.state ~= "DOWN" and self.board and self.board.SyncSlot then self.board:SyncSlot(idx, false) end
+                end
+            end
+        end
+    end
+    self:RefreshSidebar()
 end
 
 function Matchcraft:ChangeOption(dbField, value)
@@ -221,7 +248,7 @@ end
 function Matchcraft:GetHeaderStatus()
     local p = self:GetActivePresetKey()
     local info = Creatures.GetDeckInfo(self:GetActiveDeckKey())
-    return ("%s · %s"):format(p, (info and info.label) or "Classic Cast")
+    return L.STATUS_FMT:format(p, (info and info.label) or L.DECK_CLASSIC_LABEL)
 end
 
 ---@return string
@@ -231,9 +258,9 @@ function Matchcraft:GetPickerStats()
     local info = Creatures.GetDeckInfo(d)
     local best = self:GetBestRecord(p, d)
     if best then
-        return ("Best (%s %s): %d turns (%s)"):format(p, (info and info.shortLabel) or "Classic", best.turns or 0, Util.FormatTime(best.time or 0))
+        return L.PICKER_BEST_FMT:format(p, (info and info.shortLabel) or L.DECK_CLASSIC_SHORT, best.turns or 0, Util.FormatTime(best.time or 0))
     end
-    return ("Cleared: %d"):format(self.db.clearedCount or 0)
+    return L.CLEARED_FMT:format(self.db.clearedCount or 0)
 end
 
 function Matchcraft:RefreshSidebar()
@@ -260,13 +287,13 @@ function Matchcraft:RefreshSidebar()
     local sec = floor(g.elapsed or 0)
     self.lastShownSecond = sec
     self.timeStat:SetValue(Util.FormatTime(sec))
-    self.streakText:SetText(("Streak: %d   Best Streak: %d"):format(g.streak or 0, g.bestStreak or 0))
+    self.streakText:SetText(L.STREAK_FMT:format(g.streak or 0, g.bestStreak or 0))
 
-    local short = (deckInfo and deckInfo.shortLabel) or "Classic"
-    self.topList:SetTitle(("BEST · %s · %s"):format(presetKey, short:upper()))
-    self.topList:SetRightHeader(("Cleared: %d"):format(self.db.clearedCount or 0))
+    local short = (deckInfo and deckInfo.shortLabel) or L.DECK_CLASSIC_SHORT
+    self.topList:SetTitle(L.BEST_MODE_FMT:format(presetKey, Locale.Upper(short)))
+    self.topList:SetRightHeader(L.CLEARED_FMT:format(self.db.clearedCount or 0))
     self.topList:Refresh(self:GetTopRecords(presetKey, deckKey), function(i, entry)
-        return ("#%d  %d turns"):format(i, entry.turns or 0), Util.FormatTime(entry.time or 0)
+        return L.TOP_ENTRY_LEFT_FMT:format(i, entry.turns or 0), Util.FormatTime(entry.time or 0)
     end)
 end
 
@@ -332,14 +359,14 @@ function Matchcraft:OnBoardCleared()
     local clearBonus = (CLEAR_BONUS_XP[presetKey] or 40) + (isBest and 25 or 0)
     self.shell:AddPlayerXP(clearBonus)
 
-    local bestLine = best and ("%d turns (%s)"):format(best.turns or 0, Util.FormatTime(best.time or 0)) or "-"
+    local bestLine = best and L.RESULT_BEST_LINE_FMT:format(best.turns or 0, Util.FormatTime(best.time or 0)) or "-"
 
     self.shell:ShowResult({
-        title = isBest and "New Best Clear!" or "Board Cleared!",
+        title = isBest and L.RESULT_BEST_TITLE or L.RESULT_CLEAR_TITLE,
         titleColor = isBest and COLORS.gold or COLORS.green,
-        detail = ("Board: %s (%s)\nTurns: %d\nTime: %s\nBest Streak: %d\nBest Record: %s"):format(
+        detail = L.RESULT_DETAIL_FMT:format(
             presetKey,
-            (deckInfo and deckInfo.label) or "Classic Cast",
+            (deckInfo and deckInfo.label) or L.DECK_CLASSIC_LABEL,
             turns,
             Util.FormatTime(elapsed),
             bestStreak,
@@ -347,6 +374,16 @@ function Matchcraft:OnBoardCleared()
         ),
         showXP = true,
     })
+end
+
+if ns.Locale and ns.Locale.OnChange then
+    ns.Locale.OnChange(function()
+        Matchcraft.name = L.NAME
+        Matchcraft.shortDesc = L.SHORT_DESC
+        Matchcraft.tutorialOfferBody = L.TUT_OFFER_BODY
+        Matchcraft.tutorialCompleteBody = L.TUT_COMPLETE_BODY
+        Matchcraft.tutorialGuideText = L.TUT_GUIDE_TEXT
+    end)
 end
 
 ns.GameBase.Apply(Matchcraft)

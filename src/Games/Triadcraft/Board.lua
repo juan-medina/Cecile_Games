@@ -24,6 +24,7 @@ local Animator = ns.Animator
 local Addon = ns.Addon
 
 ns.Triadcraft = ns.Triadcraft or {}
+local L = ns.Triadcraft.L
 local Game = ns.Triadcraft.Game
 
 local Tex = Util.MediaPath("Triadcraft")
@@ -303,14 +304,14 @@ function Board:ConfigureCardWidget(w, card, owner, cardSize)
         UI.SetRimColor(w.rankRim, 0.28, 0.76, 1.0, 0.95)
         w.header.bg:SetColorTexture(0.08, 0.34, 0.80, 0.96)
         w.ownerWash:SetColorTexture(0.18, 0.55, 1.0, 0.12)
-        w.ownerTag:SetText("YOU")
+        w.ownerTag:SetText(L.OWNER_YOU)
         w.ownerTag:SetTextColor(0.84, 0.96, 1.0)
     else
         UI.SetRimColor(w.ownerRim, 1.0, 0.28, 0.28, 1.0)
         UI.SetRimColor(w.rankRim, 1.0, 0.34, 0.34, 0.95)
         w.header.bg:SetColorTexture(0.70, 0.10, 0.14, 0.96)
         w.ownerWash:SetColorTexture(1.0, 0.20, 0.22, 0.12)
-        w.ownerTag:SetText("AI")
+        w.ownerTag:SetText(L.OWNER_AI)
         w.ownerTag:SetTextColor(1.0, 0.88, 0.68)
     end
 
@@ -354,7 +355,7 @@ function Board:ShowCardTooltip(ownerFrame, card, ownerSide)
     local r = card.ranks or DEFAULT_RANKS
     UI.ShowTooltip(ownerFrame, "ANCHOR_TOP", ("%s (%d*)"):format(card.name, card.stars or 1), {
         {
-            ("N:%s   E:%s   S:%s   W:%s"):format(Game.FormatRank(r[1]), Game.FormatRank(r[2]), Game.FormatRank(r[3]), Game.FormatRank(r[4])),
+            L.CARD_RANKS_FMT:format(Game.FormatRank(r[1]), Game.FormatRank(r[2]), Game.FormatRank(r[3]), Game.FormatRank(r[4])),
             0.95,
             0.95,
             0.98,
@@ -447,15 +448,15 @@ function Board:SyncHandsAndHUD()
     self:LayoutHand(self.aiHandBtns, self.game.aiHand, "AI", self.aiHandFrame, nil)
 
     local pScore, aScore = self.game:GetScores()
-    self.playerScoreText:SetText(("YOU (BLUE): %d"):format(pScore))
-    self.aiScoreText:SetText(("AI (RED): %d"):format(aScore))
+    self.playerScoreText:SetText(L.HUD_PLAYER_SCORE_FMT:format(pScore))
+    self.aiScoreText:SetText(L.HUD_AI_SCORE_FMT:format(aScore))
     if self.game.state ~= STATE.PLAYING then
         self.turnText:SetText("")
     elseif self.game.turn == "PLAYER" then
-        self.turnText:SetText("YOUR TURN")
+        self.turnText:SetText(L.TURN_YOURS)
         UI.SetTextColor(self.turnText, TURN_PLAYER_RGB)
     else
-        self.turnText:SetText("AI THINKING...")
+        self.turnText:SetText(L.TURN_AI)
         UI.SetTextColor(self.turnText, TURN_AI_RGB)
     end
 end
@@ -712,14 +713,14 @@ function Board:EnqueueResAnimations(res)
     slot.cardWidget:Show()
     Addon:PlaySound("U_CHAT_SCROLL_BUTTON")
 
-    local playedLabel = (res.owner == "PLAYER") and "PLAYED" or "AI PLAYED"
+    local playedLabel = (res.owner == "PLAYER") and L.POPUP_PLAYED or L.POPUP_AI_PLAYED
     local playedCol = (res.owner == "PLAYER") and COLORS.blue or COLORS.red
     self:SpawnPopup(res.r, res.c, playedLabel, 14, playedCol)
 
     local delay = 0.26
     if #res.sameFlips > 0 or #res.plusFlips > 0 then
         local spList = (#res.sameFlips > 0) and res.sameFlips or res.plusFlips
-        local label = (#res.sameFlips > 0) and "SAME!" or "PLUS!"
+        local label = (#res.sameFlips > 0) and L.POPUP_SAME or L.POPUP_PLUS
         local col = (#res.sameFlips > 0) and COLORS.tealBright or COLORS.goldBright
         self:QueueWave(delay, "ACHIEVEMENT_MENU_OPEN", res.r, res.c, label, col, spList, "IG_QUEST_LIST_COMPLETE")
         delay = delay + 0.36
@@ -730,7 +731,7 @@ function Board:EnqueueResAnimations(res)
     end
     for _, wave in ipairs(res.comboWaves or {}) do
         local r1, c1 = wave[1] and wave[1].r, wave[1] and wave[1].c
-        self:QueueWave(delay, "IG_QUEST_LIST_COMPLETE", r1, c1, r1 and "COMBO!" or nil, COLORS.goldBright, wave)
+        self:QueueWave(delay, "IG_QUEST_LIST_COMPLETE", r1, c1, r1 and L.POPUP_COMBO or nil, COLORS.goldBright, wave)
         delay = delay + 0.34
     end
 
@@ -741,12 +742,12 @@ function Board:EnqueueResAnimations(res)
             end, "outcome")
         elseif res.tutorialComplete then
             Addon:PlaySound("QUEST_COMPLETED")
-            self:SpawnPopup(res.r, res.c, "CAPTURED!", 20, COLORS.green)
+            self:SpawnPopup(res.r, res.c, L.POPUP_CAPTURED, 20, COLORS.green)
             self.anim:After(0.75, function()
                 self.owner:OnTutorialStepDone()
             end, "outcome")
         elseif res.tutorialRetry then
-            self:SpawnPopup(res.r, res.c, "Try the glowing slot!", 16, COLORS.goldBright)
+            self:SpawnPopup(res.r, res.c, L.POPUP_TRY_GLOWING, 16, COLORS.goldBright)
             self.anim:After(0.80, function()
                 self.owner:OnTutorialRetry()
             end, "outcome")

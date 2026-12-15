@@ -5,6 +5,8 @@
 
 local _, ns = ...
 
+local L = ns.L
+local Locale = ns.Locale
 local Registry = ns.Registry
 ---@type GamesAddon
 local Addon = ns.Addon
@@ -24,7 +26,7 @@ end
 ---@return boolean
 function Addon:GuardCombat()
     if InCombatLockdown() then
-        self:Print("Cannot open while in combat.")
+        self:Print(L.MSG_IN_COMBAT)
         return true
     end
     return false
@@ -170,14 +172,14 @@ function Addon:StartTutorial(stepIdx)
     local stepTitle = stepInfo.title or g.name
 
     self.tutorialBanner.icon:SetTexture(iconTex)
-    self.tutorialBanner.title:SetText(("TUTORIAL · STEP %d OF %d · %s"):format(stepIdx, total, stepTitle:upper()))
+    self.tutorialBanner.title:SetText(L.TUTORIAL_BANNER_TITLE_FMT:format(stepIdx, total, Locale.Upper(stepTitle)))
     self.tutorialBanner.prompt:SetText(stepInfo.prompt or "")
     self.tutorialBanner:Show()
 
     self.tutSideIcon:SetTexture(iconTex)
     self.tutSideTitle:SetText(stepTitle)
-    self.tutSideStep:SetText(("Step %d of %d"):format(stepIdx, total))
-    self.tutSideGuide:SetText(stepInfo.guideText or g.tutorialGuideText or "Follow the on-screen instructions to complete this step!")
+    self.tutSideStep:SetText(L.TUTORIAL_STEP_FMT:format(stepIdx, total))
+    self.tutSideGuide:SetText(stepInfo.guideText or g.tutorialGuideText or L.TUTORIAL_DEFAULT_GUIDE)
     self.tutSidebar:Show()
 
     self:UpdateLayout()
@@ -227,7 +229,8 @@ function Addon:ResetAllProgress()
 
     local defaultId = Registry:GetDefaultGameId()
     if defaultId then self:SelectGame(defaultId) end
-    self:Print("Progress reset.")
+    self:RefreshAllLocale()
+    self:Print(L.MSG_PROGRESS_RESET)
 end
 
 function Addon:Toggle()

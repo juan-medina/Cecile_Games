@@ -16,6 +16,7 @@ local Sidebar = ns.Sidebar
 local Registry = ns.Registry
 
 local FC = ns.Forgecraft
+local L = FC.L
 local Game = FC.Game
 local Tutorials = FC.Tutorials
 local Board = FC.Board
@@ -39,9 +40,6 @@ local DPAD_BTNS = {
 
 local GAME_OVER_ORANGE = { 1.0, 0.45, 0.28 }
 
-local TUTORIAL_OFFER_BODY = "Slide relics across the forge to merge matching pairs up the WoW rarity ladder — "
-    .. "all the way to Legendary Sulfuras (2048)!\n\nChoose 3x3, 4x4, or 5x5 grids. Would you like a quick interactive tutorial?"
-
 ---@class ForgecraftModule : GamesGameDef
 ---@field game ForgecraftGame
 ---@field board ForgecraftBoard
@@ -50,12 +48,12 @@ local TUTORIAL_OFFER_BODY = "Slide relics across the forge to merge matching pai
 ---@field [string] any
 local Forgecraft = {
     id = "forgecraft",
-    name = "Forgecraft",
-    shortDesc = "Slide and merge Azeroth relics from Rough Stone up to Legendary Sulfuras (2048).",
+    name = L.NAME,
+    shortDesc = L.SHORT_DESC,
     icon = Game.ICON_TEXTURE,
-    tutorialOfferBody = TUTORIAL_OFFER_BODY,
-    tutorialCompleteBody = "You've mastered Forgecraft!\n\nDrag across the forge (or use the sidebar arrows) to start forging.",
-    tutorialGuideText = "Click and drag across the forge in the direction you want relics to slide!",
+    tutorialOfferBody = L.TUT_OFFER_BODY,
+    tutorialCompleteBody = L.TUT_COMPLETE_BODY,
+    tutorialGuideText = L.TUT_GUIDE_TEXT,
     Game = Game,
     Board = Board,
     Tutorials = Tutorials,
@@ -97,7 +95,7 @@ end
 
 ---@param side any
 function Forgecraft:CreateSidebar(side)
-    Sidebar.Header(side, "FORGE SIZE", -10)
+    self.sizeHeader = Sidebar.Header(side, L.HDR_FORGE_SIZE, -10)
 
     local sizeItems = {}
     for _, s in ipairs(Game.SIZES) do
@@ -112,7 +110,7 @@ function Forgecraft:CreateSidebar(side)
         end,
     })
 
-    local scoreStat = Sidebar.StatPair(side, "SCORE", {
+    local scoreStat = Sidebar.StatPair(side, L.STAT_SCORE, {
         point = "TOPLEFT",
         x = 14,
         y = -56,
@@ -121,14 +119,15 @@ function Forgecraft:CreateSidebar(side)
         valueSize = 24,
         labelColor = COLORS.labelTeal,
     })
+    self.scoreStat = scoreStat
     self.scoreValue = scoreStat.value
 
     self.newRecordBadge = MakeText(side, 10, COLORS.green)
     self.newRecordBadge:SetPoint("LEFT", self.scoreValue, "RIGHT", 8, 0)
-    self.newRecordBadge:SetText("NEW RECORD!")
+    self.newRecordBadge:SetText(L.NEW_RECORD)
     self.newRecordBadge:Hide()
 
-    self.bestStat = Sidebar.StatPair(side, "BEST", {
+    self.bestStat = Sidebar.StatPair(side, L.STAT_BEST, {
         point = "TOPLEFT",
         x = 14,
         y = -100,
@@ -138,7 +137,7 @@ function Forgecraft:CreateSidebar(side)
         labelColor = COLORS.gold,
         valueColor = COLORS.gold,
     })
-    self.movesStat = Sidebar.StatPair(side, "MOVES", {
+    self.movesStat = Sidebar.StatPair(side, L.STAT_MOVES, {
         point = "TOPRIGHT",
         x = -14,
         y = -100,
@@ -165,7 +164,8 @@ function Forgecraft:CreateSidebar(side)
 
     local relicCaption = MakeText(relicCard, 9, COLORS.muted)
     relicCaption:SetPoint("TOPLEFT", iconFrame, "TOPRIGHT", 10, -2)
-    relicCaption:SetText("HIGHEST FORGED")
+    relicCaption:SetText(L.HDR_HIGHEST_FORGED)
+    self.relicCaption = relicCaption
 
     self.relicName = MakeText(relicCard, 12, 0.96, 0.98, 1.0)
     self.relicName:SetPoint("TOPLEFT", relicCaption, "BOTTOMLEFT", 0, -2)
@@ -186,12 +186,25 @@ function Forgecraft:CreateSidebar(side)
 
     local dragHint = MakeText(side, 9, COLORS.dim)
     dragHint:SetPoint("TOP", dpad, "BOTTOM", 0, -2)
-    dragHint:SetText("Drag board or click arrows")
+    dragHint:SetText(L.DRAG_HINT)
+    self.dragHint = dragHint
 
     self.topList = Sidebar.TopList(side, { top = -262, bottom = 44, sidePad = 14, rowHeight = 17, rowPitch = 18, headerHeight = 26 })
-    Sidebar.BottomButton(side, "New Forge", function()
+    self.newForgeBtn = Sidebar.BottomButton(side, L.BTN_NEW_FORGE, function()
         self.shell:StartGame(true)
     end, { pad = 14, bottom = 10 })
+end
+
+function Forgecraft:RefreshLocale()
+    if self.sizeHeader then self.sizeHeader:SetText(L.HDR_FORGE_SIZE) end
+    if self.scoreStat then self.scoreStat:SetLabel(L.STAT_SCORE) end
+    if self.newRecordBadge then self.newRecordBadge:SetText(L.NEW_RECORD) end
+    if self.movesStat then self.movesStat:SetLabel(L.STAT_MOVES) end
+    if self.relicCaption then self.relicCaption:SetText(L.HDR_HIGHEST_FORGED) end
+    if self.dragHint then self.dragHint:SetText(L.DRAG_HINT) end
+    if self.topList then self.topList:SetEmptyText(ns.L.TOP_LIST_EMPTY) end
+    if self.newForgeBtn then self.newForgeBtn:SetText(L.BTN_NEW_FORGE) end
+    self:RefreshSidebar()
 end
 
 -- Game Contract ----------------------------------------------------------------------
@@ -225,7 +238,7 @@ end
 ---@return string
 function Forgecraft:GetPickerStats()
     local s = self:GetActiveSize()
-    return ("Best (%dx%d): %d"):format(s, s, self:GetBestScore(s))
+    return L.PICKER_BEST_FMT:format(s, s, self:GetBestScore(s))
 end
 
 function Forgecraft:RefreshSidebar()
@@ -239,7 +252,7 @@ function Forgecraft:RefreshSidebar()
 
     local score = g.score or 0
     if score > (self.db.bestBySize[size] or 0) then self.db.bestBySize[size] = score end
-    self.bestStat:SetLabel(("BEST (%dx%d)"):format(size, size))
+    self.bestStat:SetLabel(L.BEST_SIZE_FMT:format(size, size))
     self.bestStat:SetValue(self:GetBestScore(size))
     self.scoreValue:SetText(tostring(score))
     self.movesStat:SetValue(g.moves or 0)
@@ -250,7 +263,7 @@ function Forgecraft:RefreshSidebar()
     self.relicName:SetText(("%s (%d)"):format(info.name, info.value))
     UI.SetTextColor(self.relicName, info.border)
 
-    self.topList:SetTitle(("TOP SCORES · %dx%d"):format(size, size))
+    self.topList:SetTitle(L.TOP_SCORES_FMT:format(size, size))
     self.topList:Refresh(self:GetTopScores(size), function(i, entry)
         return ("#%d  %d"):format(i, entry.score or 0), ("%d"):format(entry.bestVal or 2)
     end)
@@ -262,7 +275,7 @@ function Forgecraft:ChangeSize(size)
 
     if not self.game or self.game.size ~= size or self.game.state ~= STATE.PLAYING then
         self.shell:StartGame(true)
-        self.board:SpawnCenterPopup(("%dx%d Forge"):format(size, size), 22, COLORS.tealBright)
+        self.board:SpawnCenterPopup(L.SIZE_POPUP_FMT:format(size, size), 22, COLORS.tealBright)
     end
     self:RefreshSidebar()
 end
@@ -312,19 +325,21 @@ function Forgecraft:OnGameOver()
     self:RecordResult(size, finalScore, bestInfo.value)
 
     self.shell:ShowResult({
-        title = isRecord and "New High Score!" or "Forge Full!",
+        title = isRecord and L.RESULT_RECORD_TITLE or L.RESULT_OVER_TITLE,
         titleColor = isRecord and COLORS.gold or GAME_OVER_ORANGE,
-        detail = ("Grid: %dx%d\nFinal Score: %d\nMoves: %d\nHighest Relic: %s (%d)\nBest Score: %d"):format(
-            size,
-            size,
-            finalScore,
-            moves,
-            bestInfo.name,
-            bestInfo.value,
-            self:GetBestScore(size)
-        ),
+        detail = L.RESULT_DETAIL_FMT:format(size, size, finalScore, moves, bestInfo.name, bestInfo.value, self:GetBestScore(size)),
         showXP = true,
     })
+end
+
+if ns.Locale and ns.Locale.OnChange then
+    ns.Locale.OnChange(function()
+        Forgecraft.name = L.NAME
+        Forgecraft.shortDesc = L.SHORT_DESC
+        Forgecraft.tutorialOfferBody = L.TUT_OFFER_BODY
+        Forgecraft.tutorialCompleteBody = L.TUT_COMPLETE_BODY
+        Forgecraft.tutorialGuideText = L.TUT_GUIDE_TEXT
+    end)
 end
 
 ns.GameBase.Apply(Forgecraft)

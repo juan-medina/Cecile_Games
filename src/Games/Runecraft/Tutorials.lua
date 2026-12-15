@@ -8,19 +8,20 @@ local _, ns = ...
 local M_ALL = { striped = true, wrapped = true, rainbow = true }
 
 ns.Runecraft = ns.Runecraft or {}
+local L = ns.Runecraft.L
 
 ---@class RunecraftTutorials
 local Tutorials = {}
 ns.Runecraft.Tutorials = Tutorials
 
 Tutorials.TUTORIAL = {
-    title = "Runecraft Mechanics",
+    title = L.TUT_TITLE,
     icon = "rune_1",
     steps = {
         {
-            title = "Rune Alignment",
+            title = L.TUT_STEP_1_TITLE,
             icon = "rune_1",
-            prompt = "Swap the two highlighted runes to align 3 Fire Runes!",
+            prompt = L.TUT_STEP_1_PROMPT,
             rows = 5,
             cols = 5,
             colors = 4,
@@ -36,9 +37,9 @@ Tutorials.TUTORIAL = {
             to = { 3, 3 },
         },
         {
-            title = "Surge Runes",
+            title = L.TUT_STEP_2_TITLE,
             icon = "stripe_h",
-            prompt = "Align 4 Fire Runes in a line to forge a Surge Rune!",
+            prompt = L.TUT_STEP_2_PROMPT,
             rows = 5,
             cols = 5,
             colors = 4,
@@ -54,9 +55,9 @@ Tutorials.TUTORIAL = {
             to = { 3, 3 },
         },
         {
-            title = "Surge Runes",
+            title = L.TUT_STEP_3_TITLE,
             icon = "stripe_h",
-            prompt = "Match a Surge Rune with 2 same-element runes to blast the entire row or column!",
+            prompt = L.TUT_STEP_3_PROMPT,
             rows = 5,
             cols = 5,
             colors = 4,
@@ -72,9 +73,9 @@ Tutorials.TUTORIAL = {
             to = { 3, 3 },
         },
         {
-            title = "Nova Runes",
+            title = L.TUT_STEP_4_TITLE,
             icon = "wrapped",
-            prompt = "Match an L or T shape of 5 runes to forge a Nova Rune (blasts 3x3 twice)!",
+            prompt = L.TUT_STEP_4_PROMPT,
             rows = 5,
             cols = 5,
             colors = 4,
@@ -90,9 +91,9 @@ Tutorials.TUTORIAL = {
             to = { 3, 3 },
         },
         {
-            title = "Special Combos",
+            title = L.TUT_STEP_5_TITLE,
             icon = "wrapped",
-            prompt = "Swap any two special runes directly — try Nova + Surge for a huge Leyline Cross blast!",
+            prompt = L.TUT_STEP_5_PROMPT,
             rows = 5,
             cols = 5,
             colors = 4,
@@ -108,9 +109,9 @@ Tutorials.TUTORIAL = {
             to = { 3, 3 },
         },
         {
-            title = "Prismatic Core",
+            title = L.TUT_STEP_6_TITLE,
             icon = "prismatic",
-            prompt = "Align 5 runes in a straight line to forge a Prismatic Core!",
+            prompt = L.TUT_STEP_6_PROMPT,
             rows = 5,
             cols = 5,
             colors = 4,
@@ -126,9 +127,9 @@ Tutorials.TUTORIAL = {
             to = { 3, 3 },
         },
         {
-            title = "Prismatic Core",
+            title = L.TUT_STEP_7_TITLE,
             icon = "prismatic",
-            prompt = "Swap a Prismatic Core with any rune to clear every rune of that element on the board!",
+            prompt = L.TUT_STEP_7_PROMPT,
             rows = 5,
             cols = 5,
             colors = 4,
@@ -145,6 +146,17 @@ Tutorials.TUTORIAL = {
         },
     },
 }
+
+local function RefreshLocale()
+    local tut = Tutorials.TUTORIAL
+    tut.title = L.TUT_TITLE
+    for i, step in ipairs(tut.steps) do
+        step.title = L["TUT_STEP_" .. i .. "_TITLE"]
+        step.prompt = L["TUT_STEP_" .. i .. "_PROMPT"]
+    end
+end
+
+if ns.Locale and ns.Locale.OnChange then ns.Locale.OnChange(RefreshLocale) end
 
 ---@return table
 function Tutorials.Get()

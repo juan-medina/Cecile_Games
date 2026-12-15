@@ -16,25 +16,23 @@ local Sidebar = ns.Sidebar
 local Registry = ns.Registry
 
 local RC = ns.Runecraft
+local L = RC.L
 local Game = RC.Game
 local Tutorials = RC.Tutorials
 local Board = RC.Board
 local Tex = Util.MediaPath("Runecraft")
 
 local COLOR_LABELS = {
-    [4] = "Easy",
-    [5] = "Normal",
-    [6] = "Hard",
+    [4] = L.DIFF_EASY,
+    [5] = L.DIFF_NORMAL,
+    [6] = L.DIFF_HARD,
 }
 
 local COLOR_OPTIONS = {
-    { key = 4, label = "4 Easy" },
-    { key = 5, label = "5 Normal" },
-    { key = 6, label = "6 Hard" },
+    { key = 4, label = L.OPT_4_EASY },
+    { key = 5, label = L.OPT_5_NORMAL },
+    { key = 6, label = L.OPT_6_HARD },
 }
-
-local TUTORIAL_OFFER_BODY = "Match 3+ elemental runes to earn XP and high scores. Forge Surge Runes, Nova Runes, and Prismatic Cores "
-    .. "for huge combos!\n\nWould you like a quick interactive tutorial?"
 
 ---@class RunecraftModule : GamesGameDef
 ---@field game RunecraftGame
@@ -44,17 +42,26 @@ local TUTORIAL_OFFER_BODY = "Match 3+ elemental runes to earn XP and high scores
 ---@field [string] any
 local Runecraft = {
     id = "runecraft",
-    name = "Runecraft",
+    name = L.NAME,
     Game = Game,
     Board = Board,
     Tutorials = Tutorials,
-    shortDesc = "Match 3+ elemental runes to forge Surge Runes, Nova Runes, and Prismatic Cores.",
+    shortDesc = L.SHORT_DESC,
     icon = Tex("icon"),
     tutorialCompleteIcon = Tex("prismatic"),
-    tutorialOfferBody = TUTORIAL_OFFER_BODY,
-    tutorialCompleteBody = "You've mastered all Runecraft mechanics!\n\nReady to play?",
-    tutorialGuideText = "Follow the pointing hand and slide the highlighted runes!",
+    tutorialOfferBody = L.TUT_OFFER_BODY,
+    tutorialCompleteBody = L.TUT_COMPLETE_BODY,
+    tutorialGuideText = L.TUT_GUIDE_TEXT,
 }
+
+local function RefreshLocaleTables()
+    COLOR_LABELS[4] = L.DIFF_EASY
+    COLOR_LABELS[5] = L.DIFF_NORMAL
+    COLOR_LABELS[6] = L.DIFF_HARD
+    COLOR_OPTIONS[1].label = L.OPT_4_EASY
+    COLOR_OPTIONS[2].label = L.OPT_5_NORMAL
+    COLOR_OPTIONS[3].label = L.OPT_6_HARD
+end
 
 local function CompareScoreDesc(a, b)
     return (a.score or 0) > (b.score or 0)
@@ -100,7 +107,7 @@ end
 
 ---@param gameSide any
 function Runecraft:CreateSidebar(gameSide)
-    Sidebar.Header(gameSide, "RUNE COLORS", -14)
+    self.colorHeader = Sidebar.Header(gameSide, L.HDR_RUNE_COLORS, -14)
     self.colorRow = Sidebar.OptionRow(gameSide, COLOR_OPTIONS, -34, {
         btnW = 68,
         btnH = 24,
@@ -110,7 +117,7 @@ function Runecraft:CreateSidebar(gameSide)
         end,
     })
 
-    self.scoreStat = Sidebar.StatPair(gameSide, "SCORE", {
+    self.scoreStat = Sidebar.StatPair(gameSide, L.STAT_SCORE, {
         point = "TOPLEFT",
         x = 16,
         y = -72,
@@ -122,10 +129,10 @@ function Runecraft:CreateSidebar(gameSide)
 
     self.newRecordBadge = UI.MakeText(gameSide, 10, COLORS.green)
     self.newRecordBadge:SetPoint("LEFT", self.scoreStat.value, "RIGHT", 8, 0)
-    self.newRecordBadge:SetText("NEW RECORD!")
+    self.newRecordBadge:SetText(L.NEW_RECORD)
     self.newRecordBadge:Hide()
 
-    self.bestStat = Sidebar.StatPair(gameSide, "BEST", {
+    self.bestStat = Sidebar.StatPair(gameSide, L.STAT_BEST, {
         point = "TOPLEFT",
         x = 16,
         y = -128,
@@ -136,7 +143,7 @@ function Runecraft:CreateSidebar(gameSide)
         valueColor = COLORS.gold,
     })
 
-    self.movesStat = Sidebar.StatPair(gameSide, "MOVES", {
+    self.movesStat = Sidebar.StatPair(gameSide, L.STAT_MOVES, {
         point = "TOPRIGHT",
         x = -16,
         y = -128,
@@ -155,13 +162,29 @@ function Runecraft:CreateSidebar(gameSide)
         headerHeight = 26,
     })
 
-    Sidebar.BottomButton(gameSide, "Hint", function()
+    self.hintBtn = Sidebar.BottomButton(gameSide, L.BTN_HINT, function()
         if self.board then self.board:ShowHintNow() end
     end, { align = "LEFT", width = 92 })
 
-    Sidebar.BottomButton(gameSide, "New Run", function()
+    self.newRunBtn = Sidebar.BottomButton(gameSide, L.BTN_NEW_RUN, function()
         if self.shell then self.shell:StartGame(true) end
     end, { align = "RIGHT", width = 110, variant = "primary" })
+end
+
+function Runecraft:RefreshLocale()
+    RefreshLocaleTables()
+    if self.colorHeader then self.colorHeader:SetText(L.HDR_RUNE_COLORS) end
+    if self.colorRow then
+        self.colorRow:Rebuild(COLOR_OPTIONS)
+        self.colorRow:SetActive(self:GetActiveColors())
+    end
+    if self.scoreStat then self.scoreStat:SetLabel(L.STAT_SCORE) end
+    if self.newRecordBadge then self.newRecordBadge:SetText(L.NEW_RECORD) end
+    if self.movesStat then self.movesStat:SetLabel(L.STAT_MOVES) end
+    if self.topList then self.topList:SetEmptyText(ns.L.TOP_LIST_EMPTY) end
+    if self.hintBtn then self.hintBtn:SetText(L.BTN_HINT) end
+    if self.newRunBtn then self.newRunBtn:SetText(L.BTN_NEW_RUN) end
+    self:RefreshSidebar()
 end
 
 -- Game Contract ----------------------------------------------------------------------
@@ -196,14 +219,14 @@ end
 ---@return string
 function Runecraft:GetHeaderStatus()
     local colors = self:GetActiveColors()
-    local diff = COLOR_LABELS[colors] or "Normal"
-    return ("%d Colors (%s)"):format(colors, diff)
+    local diff = COLOR_LABELS[colors] or L.DIFF_NORMAL
+    return L.STATUS_FMT:format(colors, diff)
 end
 
 ---@return string
 function Runecraft:GetPickerStats()
     local colors = self:GetActiveColors()
-    return ("Best (%d Colors): %d"):format(colors, self:GetBestScore(colors))
+    return L.PICKER_BEST_FMT:format(colors, self:GetBestScore(colors))
 end
 
 function Runecraft:RefreshSidebar()
@@ -216,15 +239,15 @@ function Runecraft:RefreshSidebar()
 
     local score = g.score or 0
     if self.db and score > (self.db.bestByColors[colors] or 0) then self.db.bestByColors[colors] = score end
-    self.bestStat:SetLabel(("BEST (%d COLORS)"):format(colors))
-    self.topList:SetTitle(("TOP SCORES · %d COLORS"):format(colors))
+    self.bestStat:SetLabel(L.BEST_COLORS_FMT:format(colors))
+    self.topList:SetTitle(L.TOP_SCORES_FMT:format(colors))
     self.scoreStat:SetValue(score)
     self.bestStat:SetValue(self:GetBestScore(colors))
     self.movesStat:SetValue(g.movesMade or 0)
     self.newRecordBadge:SetShown(score > 0 and score > (g.runStartBest or 0))
 
     self.topList:Refresh(self:GetTopScores(colors), function(i, entry)
-        return ("#%d  %d"):format(i, entry.score or 0), ("%d moves"):format(entry.moves or 0)
+        return L.TOP_ENTRY_LEFT_FMT:format(i, entry.score or 0), L.TOP_ENTRY_RIGHT_FMT:format(entry.moves or 0)
     end)
 end
 
@@ -246,8 +269,8 @@ function Runecraft:ChangeColorCount(numColors)
             self:StartGame(true)
         end
         if self.board then
-            local diff = COLOR_LABELS[numColors] or "Normal"
-            self.board:SpawnCenterPopup(("%d Colors (%s)"):format(numColors, diff), 24, COLORS.tealBright)
+            local diff = COLOR_LABELS[numColors] or L.DIFF_NORMAL
+            self.board:SpawnCenterPopup(L.STATUS_FMT:format(numColors, diff), 24, COLORS.tealBright)
         end
     end
 
@@ -275,7 +298,7 @@ end
 function Runecraft:OnGameOver(step)
     self:ClearSession()
     local colors = Game.ClampColors((step and step.numColors) or self:GetActiveColors())
-    local diff = COLOR_LABELS[colors] or "Normal"
+    local diff = COLOR_LABELS[colors] or L.DIFF_NORMAL
     local finalScore = (step and step.score) or (self.game and self.game.score) or 0
     local movesMade = (step and step.movesMade) or (self.game and self.game.movesMade) or 0
     local runStartBest = (self.game and self.game.runStartBest) or 0
@@ -286,18 +309,23 @@ function Runecraft:OnGameOver(step)
 
     if self.shell then
         self.shell:ShowResult({
-            title = isRecord and "New High Score!" or "No Moves Left!",
+            title = isRecord and L.RESULT_RECORD_TITLE or L.RESULT_OVER_TITLE,
             titleColor = isRecord and COLORS.gold or COLORS.orange,
-            detail = ("Colors: %d (%s)\nFinal Score: %d\nMoves Made: %d\nBest Score: %d"):format(
-                colors,
-                diff,
-                finalScore,
-                movesMade,
-                self:GetBestScore(colors)
-            ),
+            detail = L.RESULT_DETAIL_FMT:format(colors, diff, finalScore, movesMade, self:GetBestScore(colors)),
             showXP = true,
         })
     end
+end
+
+if ns.Locale and ns.Locale.OnChange then
+    ns.Locale.OnChange(function()
+        RefreshLocaleTables()
+        Runecraft.name = L.NAME
+        Runecraft.shortDesc = L.SHORT_DESC
+        Runecraft.tutorialOfferBody = L.TUT_OFFER_BODY
+        Runecraft.tutorialCompleteBody = L.TUT_COMPLETE_BODY
+        Runecraft.tutorialGuideText = L.TUT_GUIDE_TEXT
+    end)
 end
 
 ns.GameBase.Apply(Runecraft)

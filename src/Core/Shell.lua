@@ -9,6 +9,8 @@ local floor = math.floor
 local max = math.max
 local min = math.min
 
+local L = ns.L
+local Locale = ns.Locale
 local UI = ns.UI
 local COLORS = UI.COLORS
 local Util = ns.Util
@@ -26,6 +28,7 @@ local MIN_W, MIN_H = 680, 520
 local TUTORIAL_BANNER_OFFSET = 78
 
 ---@class GamesDB
+---@field language string
 ---@field sound boolean
 ---@field minimap boolean
 ---@field minimapAngle number
@@ -63,7 +66,7 @@ Addon.XP_BAR_H = XP_BAR_H
 
 ---@param msg any
 function Addon:Print(msg)
-    print("|cff22d3ee[Games]|r " .. tostring(msg))
+    print(L.CHAT_PREFIX .. tostring(msg))
 end
 
 ---@return boolean
@@ -96,6 +99,8 @@ end
 function Addon:InitDB()
     local db = type(GamesDB) == "table" and GamesDB or {}
     GamesDB = db
+    db.language = Locale.ClampLanguage(db.language)
+    Locale.Apply(db.language)
     db.sound = db.sound ~= false
     db.minimap = db.minimap ~= false
     local angle = tonumber(db.minimapAngle)
@@ -222,7 +227,7 @@ function Addon:CreateUI()
 
     local title = MakeText(header, 16, COLORS.teal)
     title:SetPoint("LEFT", icon, "RIGHT", 10, 0)
-    title:SetText("Games")
+    title:SetText(L.ADDON_NAME)
     self.headerTitle = title
 
     self.headerStatus = MakeText(header, 13, 0.88, 0.90, 0.95)
@@ -233,25 +238,25 @@ function Addon:CreateUI()
     end, "danger")
     close:SetPoint("RIGHT", -10, 0)
 
-    local settingsBtn = MakeButton(header, 72, 26, "Settings", function()
+    local settingsBtn = MakeButton(header, 72, 26, L.BTN_SETTINGS, function()
         self:ShowSettings()
     end)
     settingsBtn:SetPoint("RIGHT", close, "LEFT", -6, 0)
     self.settingsBtn = settingsBtn
 
-    local newRunBtn = MakeButton(header, 72, 26, "New Run", function()
+    local newRunBtn = MakeButton(header, 78, 26, L.BTN_NEW_RUN, function()
         self:StartGame(true)
     end)
     newRunBtn:SetPoint("RIGHT", settingsBtn, "LEFT", -6, 0)
     self.newRunBtn = newRunBtn
 
-    local tutorialBtn = MakeButton(header, 72, 26, "Tutorial", function()
+    local tutorialBtn = MakeButton(header, 72, 26, L.BTN_TUTORIAL, function()
         self:StartTutorial(1)
     end)
     tutorialBtn:SetPoint("RIGHT", newRunBtn, "LEFT", -6, 0)
     self.tutorialBtn = tutorialBtn
 
-    local gamesBtn = MakeButton(header, 68, 26, "Games", function()
+    local gamesBtn = MakeButton(header, 68, 26, L.BTN_GAMES, function()
         if self.gamePickerPage and self.gamePickerPage:IsShown() and self:IsOverlayShown() then
             self:HideOverlays()
         else
@@ -322,11 +327,13 @@ function Addon:CreateTutorialSidebar(bar)
 
     local tBadge = MakeText(tutSide, 16, COLORS.headerTeal)
     tBadge:SetPoint("TOP", 0, -24)
-    tBadge:SetText("TUTORIAL")
+    tBadge:SetText(L.TUTORIAL_BADGE)
+    self.tutSideBadge = tBadge
 
     local tSub = MakeText(tutSide, 11, COLORS.gold)
     tSub:SetPoint("TOP", tBadge, "BOTTOM", 0, -6)
-    tSub:SetText("Learn the Mechanics")
+    tSub:SetText(L.TUTORIAL_SUBTITLE)
+    self.tutSideSub = tSub
 
     self.tutSideIcon = tutSide:CreateTexture(nil, "ARTWORK")
     self.tutSideIcon:SetSize(56, 56)
@@ -343,12 +350,13 @@ function Addon:CreateTutorialSidebar(bar)
     self.tutSideGuide:SetWidth(205)
     self.tutSideGuide:SetJustifyH("CENTER")
     self.tutSideGuide:SetWordWrap(true)
-    self.tutSideGuide:SetText("Follow the on-screen instructions to complete this step!")
+    self.tutSideGuide:SetText(L.TUTORIAL_DEFAULT_GUIDE)
 
-    local skipSideBtn = MakeButton(tutSide, 176, 30, "Skip Tutorial >>", function()
+    local skipSideBtn = MakeButton(tutSide, 176, 30, L.BTN_SKIP_TUTORIAL, function()
         self:SkipTutorial()
     end, "primary")
     skipSideBtn:SetPoint("BOTTOM", tutSide, "BOTTOM", 0, 24)
+    self.tutSideSkipBtn = skipSideBtn
 end
 
 ---@param parent any
@@ -374,16 +382,74 @@ function Addon:CreateTutorialBanner(parent)
 
     banner.prompt = MakeText(banner, 12, 0.96, 0.96, 0.98)
     banner.prompt:SetPoint("TOPLEFT", banner.title, "BOTTOMLEFT", 0, -4)
-    banner.prompt:SetPoint("RIGHT", banner, "RIGHT", -148, 0)
+    banner.prompt:SetPoint("RIGHT", banner, "RIGHT", -164, 0)
     banner.prompt:SetJustifyH("LEFT")
     banner.prompt:SetWordWrap(true)
 
-    local skip = MakeButton(banner, 128, 30, "Skip Tutorial >>", function()
+    local skip = MakeButton(banner, 144, 30, L.BTN_SKIP_TUTORIAL, function()
         self:SkipTutorial()
     end, "primary")
     skip:SetPoint("RIGHT", -12, 0)
+    self.tutBannerSkipBtn = skip
 
     self.tutorialBanner = banner
+end
+
+function Addon:RefreshShellLocale()
+    if not self.frame then return end
+    if self.headerTitle then self.headerTitle:SetText((self.activeGame and self.activeGame.name) or L.ADDON_NAME) end
+    if self.settingsBtn then self.settingsBtn:SetText(L.BTN_SETTINGS) end
+    if self.newRunBtn then self.newRunBtn:SetText(L.BTN_NEW_RUN) end
+    if self.tutorialBtn then self.tutorialBtn:SetText(L.BTN_TUTORIAL) end
+    if self.gamesBtn then self.gamesBtn:SetText(L.BTN_GAMES) end
+    if self.tutSideBadge then self.tutSideBadge:SetText(L.TUTORIAL_BADGE) end
+    if self.tutSideSub then self.tutSideSub:SetText(L.TUTORIAL_SUBTITLE) end
+    if self.tutSideSkipBtn then self.tutSideSkipBtn:SetText(L.BTN_SKIP_TUTORIAL) end
+    if self.tutBannerSkipBtn then self.tutBannerSkipBtn:SetText(L.BTN_SKIP_TUTORIAL) end
+
+    local activeGame = self.activeGame
+    if self.inTutorial and activeGame and self.activeTutorialStep then
+        local total = (activeGame.GetTutorialStepCount and activeGame:GetTutorialStepCount()) or 0
+        local raw = activeGame.Tutorials and activeGame.Tutorials.Get and activeGame.Tutorials.Get(self.activeTutorialStep)
+        local step = (raw and raw.steps and raw.steps[self.activeTutorialStep]) or raw
+        local stepTitle = (step and step.title) or activeGame.name
+        local stepPrompt = (step and step.prompt) or ""
+        local stepGuide = (step and step.guideText) or activeGame.tutorialGuideText or L.TUTORIAL_DEFAULT_GUIDE
+        self.activeTutorialStepInfo = {
+            title = stepTitle,
+            icon = self.activeTutorialStepInfo and self.activeTutorialStepInfo.icon,
+            prompt = stepPrompt,
+            guideText = stepGuide,
+        }
+        self.tutorialBanner.title:SetText(L.TUTORIAL_BANNER_TITLE_FMT:format(self.activeTutorialStep, total, Locale.Upper(stepTitle)))
+        self.tutorialBanner.prompt:SetText(stepPrompt)
+        self.tutSideTitle:SetText(stepTitle)
+        self.tutSideStep:SetText(L.TUTORIAL_STEP_FMT:format(self.activeTutorialStep, total))
+        self.tutSideGuide:SetText(stepGuide)
+    elseif self.tutSideGuide then
+        self.tutSideGuide:SetText(L.TUTORIAL_DEFAULT_GUIDE)
+    end
+end
+
+function Addon:RefreshAllLocale()
+    self:RefreshShellLocale()
+    if self.RefreshPickerLocale then self:RefreshPickerLocale() end
+    if self.RefreshModalsLocale then self:RefreshModalsLocale() end
+    if self.RefreshBlizzardOptionsLocale then self:RefreshBlizzardOptionsLocale() end
+    for id, _ in pairs(self.mounted or {}) do
+        local g = Registry:GetGame(id)
+        if g and g.RefreshLocale then g:RefreshLocale() end
+    end
+    self:RefreshPlayerBar()
+    self:RefreshChrome()
+end
+
+---@param lang string
+function Addon:SetLanguage(lang)
+    local clamped = Locale.ClampLanguage(lang)
+    if self.db then self.db.language = clamped end
+    Locale.Apply(clamped)
+    self:RefreshAllLocale()
 end
 
 function Addon:RefreshChrome()
@@ -399,7 +465,7 @@ function Addon:RefreshChrome()
         if self.tutorialBtn then self.tutorialBtn:SetStyle("active") end
         local stepInfo = self.activeTutorialStepInfo
         local stepTitle = (stepInfo and stepInfo.title) or g.name
-        self.headerStatus:SetText(("TUTORIAL · %s"):format(stepTitle))
+        self.headerStatus:SetText(L.HEADER_TUTORIAL_FMT:format(stepTitle))
         return
     end
 

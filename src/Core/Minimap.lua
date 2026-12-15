@@ -14,6 +14,7 @@ local min = math.min
 local deg = math.deg
 local atan2 = math.atan2
 
+local L = ns.L
 local UI = ns.UI
 
 local ICON_TEX = "Interface\\AddOns\\" .. ADDON .. "\\media\\icon"
@@ -63,10 +64,10 @@ end
 
 local function ShowTooltip(owner, canDrag)
     GameTooltip:SetOwner(owner, "ANCHOR_LEFT")
-    GameTooltip:SetText("Games", 0.14, 0.85, 0.80)
-    GameTooltip:AddLine("Left-click: Open / Close", 1, 1, 1)
-    GameTooltip:AddLine("Right-click: Settings", 1, 1, 1)
-    if canDrag then GameTooltip:AddLine("Drag to move icon", 0.65, 0.65, 0.65) end
+    GameTooltip:SetText(L.ADDON_NAME, 0.14, 0.85, 0.80)
+    GameTooltip:AddLine(L.MINIMAP_LEFT_CLICK, 1, 1, 1)
+    GameTooltip:AddLine(L.MINIMAP_RIGHT_CLICK, 1, 1, 1)
+    if canDrag then GameTooltip:AddLine(L.MINIMAP_DRAG, 0.65, 0.65, 0.65) end
     GameTooltip:Show()
 end
 

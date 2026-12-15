@@ -14,31 +14,34 @@ local sort = table.sort
 local STATE = ns.STATE
 local Util = ns.Util
 
+ns.Triadcraft = ns.Triadcraft or {}
+local L = ns.Triadcraft.L or (ns.Locale and ns.Locale.IDENTITY) or {}
+
 local BOARD_SIZE = 3
 local HAND_CARD_LIMIT = 5
 
 -- ranks order: { North, East, South, West } matching DIRS indices 1..4
 local CARDS = {
-    { id = 1, name = "Kobold", stars = 1, ranks = { 1, 6, 5, 4 }, icon = 134169 },
-    { id = 2, name = "Murloc", stars = 1, ranks = { 5, 1, 6, 5 }, icon = 134170 },
-    { id = 3, name = "Timber Wolf", stars = 1, ranks = { 6, 5, 1, 5 }, icon = 132203 },
-    { id = 4, name = "Webwood Spider", stars = 1, ranks = { 4, 6, 6, 1 }, icon = 132196 },
-    { id = 5, name = "Grizzled Bear", stars = 2, ranks = { 6, 5, 5, 4 }, icon = 132183 },
-    { id = 6, name = "Imp", stars = 2, ranks = { 7, 3, 4, 6 }, icon = 136219 },
-    { id = 7, name = "Raptor", stars = 2, ranks = { 5, 7, 4, 5 }, icon = 132194 },
-    { id = 8, name = "Hogger", stars = 2, ranks = { 6, 6, 6, 3 }, icon = 134164 },
-    { id = 9, name = "Voidwalker", stars = 3, ranks = { 7, 6, 7, 4 }, icon = 136222 },
-    { id = 10, name = "Water Elemental", stars = 3, ranks = { 5, 8, 6, 5 }, icon = 135862 },
-    { id = 11, name = "Troll Shadow Hunter", stars = 3, ranks = { 8, 5, 4, 7 }, icon = 134178 },
-    { id = 12, name = "Stormwind Champion", stars = 3, ranks = { 6, 7, 5, 7 }, icon = 134167 },
-    { id = 13, name = "Infernal", stars = 4, ranks = { 8, 8, 5, 6 }, icon = 135819 },
-    { id = 14, name = "Thrall", stars = 4, ranks = { 9, 6, 7, 5 }, icon = 134171 },
-    { id = 15, name = "Sylvanas", stars = 4, ranks = { 5, 9, 6, 8 }, icon = 134180 },
-    { id = 16, name = "Azure Drake", stars = 4, ranks = { 7, 5, 9, 7 }, icon = 134156 },
-    { id = 17, name = "Ragnaros", stars = 5, ranks = { 10, 8, 4, 8 }, icon = 135819, itemID = 17182 },
-    { id = 18, name = "Onyxia", stars = 5, ranks = { 8, 10, 7, 5 }, icon = 134155 },
-    { id = 19, name = "Alexstrasza", stars = 5, ranks = { 6, 8, 10, 6 }, icon = 134159 },
-    { id = 20, name = "Kel'Thuzad", stars = 5, ranks = { 7, 5, 9, 10 }, icon = 136188 },
+    { id = 1, name = L.CARD_1 or "Kobold", stars = 1, ranks = { 1, 6, 5, 4 }, icon = 134169 },
+    { id = 2, name = L.CARD_2 or "Murloc", stars = 1, ranks = { 5, 1, 6, 5 }, icon = 134170 },
+    { id = 3, name = L.CARD_3 or "Timber Wolf", stars = 1, ranks = { 6, 5, 1, 5 }, icon = 132203 },
+    { id = 4, name = L.CARD_4 or "Webwood Spider", stars = 1, ranks = { 4, 6, 6, 1 }, icon = 132196 },
+    { id = 5, name = L.CARD_5 or "Grizzled Bear", stars = 2, ranks = { 6, 5, 5, 4 }, icon = 132183 },
+    { id = 6, name = L.CARD_6 or "Imp", stars = 2, ranks = { 7, 3, 4, 6 }, icon = 136219 },
+    { id = 7, name = L.CARD_7 or "Raptor", stars = 2, ranks = { 5, 7, 4, 5 }, icon = 132194 },
+    { id = 8, name = L.CARD_8 or "Hogger", stars = 2, ranks = { 6, 6, 6, 3 }, icon = 134164 },
+    { id = 9, name = L.CARD_9 or "Voidwalker", stars = 3, ranks = { 7, 6, 7, 4 }, icon = 136222 },
+    { id = 10, name = L.CARD_10 or "Water Elemental", stars = 3, ranks = { 5, 8, 6, 5 }, icon = 135862 },
+    { id = 11, name = L.CARD_11 or "Troll Shadow Hunter", stars = 3, ranks = { 8, 5, 4, 7 }, icon = 134178 },
+    { id = 12, name = L.CARD_12 or "Stormwind Champion", stars = 3, ranks = { 6, 7, 5, 7 }, icon = 134167 },
+    { id = 13, name = L.CARD_13 or "Infernal", stars = 4, ranks = { 8, 8, 5, 6 }, icon = 135819 },
+    { id = 14, name = L.CARD_14 or "Thrall", stars = 4, ranks = { 9, 6, 7, 5 }, icon = 134171 },
+    { id = 15, name = L.CARD_15 or "Sylvanas", stars = 4, ranks = { 5, 9, 6, 8 }, icon = 134180 },
+    { id = 16, name = L.CARD_16 or "Azure Drake", stars = 4, ranks = { 7, 5, 9, 7 }, icon = 134156 },
+    { id = 17, name = L.CARD_17 or "Ragnaros", stars = 5, ranks = { 10, 8, 4, 8 }, icon = 135819, itemID = 17182 },
+    { id = 18, name = L.CARD_18 or "Onyxia", stars = 5, ranks = { 8, 10, 7, 5 }, icon = 134155 },
+    { id = 19, name = L.CARD_19 or "Alexstrasza", stars = 5, ranks = { 6, 8, 10, 6 }, icon = 134159 },
+    { id = 20, name = L.CARD_20 or "Kel'Thuzad", stars = 5, ranks = { 7, 5, 9, 10 }, icon = 136188 },
 }
 
 local CARDS_BY_ID = {}
@@ -61,7 +64,6 @@ local DIRS = {
     { dr = 0, dc = -1, myDir = 4, theirDir = 2 }, -- West vs East
 }
 
-ns.Triadcraft = ns.Triadcraft or {}
 ns.Triadcraft.CARDS = CARDS
 
 ---@class TriadcraftCard
@@ -102,26 +104,46 @@ Game.BOARD_SIZE = BOARD_SIZE
 Game.HAND_CARD_LIMIT = HAND_CARD_LIMIT
 Game.DIFFICULTIES = { "novice", "adept", "master" }
 Game.DIFF_LABELS = {
-    novice = "Novice",
-    adept = "Adept",
-    master = "Master",
+    novice = L.DIFF_NOVICE or "Novice",
+    adept = L.DIFF_ADEPT or "Adept",
+    master = L.DIFF_MASTER or "Master",
 }
 Game.DEFAULT_DIFF = "adept"
 Game.RULES = { "standard", "plus", "same", "reverse" }
 Game.RULE_LABELS = {
-    standard = "Standard",
-    plus = "Plus",
-    same = "Same",
-    reverse = "Reverse",
+    standard = L.RULE_STANDARD or "Standard",
+    plus = L.RULE_PLUS or "Plus",
+    same = L.RULE_SAME or "Same",
+    reverse = L.RULE_REVERSE or "Reverse",
 }
 Game.RULE_DESCS = {
-    standard = "Higher adjacent edge value captures enemy cards.",
-    plus = "2+ sides with equal edge-sums flip enemies & trigger Combo.",
-    same = "2+ sides with matching edge values flip enemies & trigger Combo.",
-    reverse = "Lower edge values capture higher values (1 beats A unless Fallen Ace).",
+    standard = L.RULE_DESC_STANDARD or "Higher adjacent edge value captures enemy cards.",
+    plus = L.RULE_DESC_PLUS or "2+ sides with equal edge-sums flip enemies & trigger Combo.",
+    same = L.RULE_DESC_SAME or "2+ sides with matching edge values flip enemies & trigger Combo.",
+    reverse = L.RULE_DESC_REVERSE or "Lower edge values capture higher values (1 beats A unless Fallen Ace).",
 }
 Game.DEFAULT_RULE = "standard"
 ns.Triadcraft.Game = Game
+
+local function RefreshLocale()
+    for _, c in ipairs(CARDS) do
+        local key = "CARD_" .. tostring(c.id)
+        if L[key] and L[key] ~= key then c.name = L[key] end
+    end
+    Game.DIFF_LABELS.novice = L.DIFF_NOVICE or "Novice"
+    Game.DIFF_LABELS.adept = L.DIFF_ADEPT or "Adept"
+    Game.DIFF_LABELS.master = L.DIFF_MASTER or "Master"
+    Game.RULE_LABELS.standard = L.RULE_STANDARD or "Standard"
+    Game.RULE_LABELS.plus = L.RULE_PLUS or "Plus"
+    Game.RULE_LABELS.same = L.RULE_SAME or "Same"
+    Game.RULE_LABELS.reverse = L.RULE_REVERSE or "Reverse"
+    Game.RULE_DESCS.standard = L.RULE_DESC_STANDARD or "Higher adjacent edge value captures enemy cards."
+    Game.RULE_DESCS.plus = L.RULE_DESC_PLUS or "2+ sides with equal edge-sums flip enemies & trigger Combo."
+    Game.RULE_DESCS.same = L.RULE_DESC_SAME or "2+ sides with matching edge values flip enemies & trigger Combo."
+    Game.RULE_DESCS.reverse = L.RULE_DESC_REVERSE or "Lower edge values capture higher values (1 beats A unless Fallen Ace)."
+end
+
+if ns.Locale and ns.Locale.OnChange then ns.Locale.OnChange(RefreshLocale) end
 
 local function PosKey(r, c)
     return r * 10 + c

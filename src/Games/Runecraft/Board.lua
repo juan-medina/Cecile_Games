@@ -29,6 +29,7 @@ local Ease = Util.Ease
 local Tex = Util.MediaPath("Runecraft")
 
 ns.Runecraft = ns.Runecraft or {}
+local L = ns.Runecraft.L
 
 local TEX_CELL = Tex("cell")
 local TEX_GLOW = Tex("glow")
@@ -66,21 +67,21 @@ local RAINBOW_BURST_RGB = { 0.65, 0.96, 1.0 }
 local TUT_NEXT_RGB = { 0.45, 0.96, 1.0 }
 local TUT_DONE_RGB = { 0.35, 1.0, 0.65 }
 local GAME_OVER_RGB = { 1.0, 0.35, 0.35 }
-local ASCENDANT_PRAISE = { text = "Ascendant!", size = 28, rgb = { 0.45, 0.96, 1.0 } }
+local ASCENDANT_PRAISE = { textKey = "PRAISE_ASCENDANT", size = 28, rgb = { 0.45, 0.96, 1.0 } }
 local EMPTY_OPTS = {}
 
 local COMBO_PRAISE = {
-    mega_cross = { text = "Leyline Cross!", size = 26, rgb = { 0.45, 0.96, 1.0 } },
-    mega_wrapped = { text = "Nova Blast!", size = 26, rgb = { 1.0, 0.72, 0.25 } },
-    rainbow_stripe = { text = "Prismatic Storm!", size = 26, rgb = { 0.88, 0.58, 1.0 } },
-    rainbow_wrapped = { text = "Prismatic Storm!", size = 26, rgb = { 0.88, 0.58, 1.0 } },
-    supernova = { text = "Titan Nova!", size = 28, rgb = { 0.45, 0.96, 1.0 } },
+    mega_cross = { textKey = "PRAISE_LEYLINE_CROSS", size = 26, rgb = { 0.45, 0.96, 1.0 } },
+    mega_wrapped = { textKey = "PRAISE_NOVA_BLAST", size = 26, rgb = { 1.0, 0.72, 0.25 } },
+    rainbow_stripe = { textKey = "PRAISE_PRISMATIC_STORM", size = 26, rgb = { 0.88, 0.58, 1.0 } },
+    rainbow_wrapped = { textKey = "PRAISE_PRISMATIC_STORM", size = 26, rgb = { 0.88, 0.58, 1.0 } },
+    supernova = { textKey = "PRAISE_TITAN_NOVA", size = 28, rgb = { 0.45, 0.96, 1.0 } },
 }
 
 local CASCADE_PRAISE = {
-    [2] = { text = "Resonant!", size = 22, rgb = { 0.45, 0.95, 0.92 } },
-    [3] = { text = "Empowered!", size = 24, rgb = { 1.0, 0.78, 0.25 } },
-    [4] = { text = "Arcane Surge!", size = 26, rgb = { 0.88, 0.48, 1.0 } },
+    [2] = { textKey = "PRAISE_RESONANT", size = 22, rgb = { 0.45, 0.95, 0.92 } },
+    [3] = { textKey = "PRAISE_EMPOWERED", size = 24, rgb = { 1.0, 0.78, 0.25 } },
+    [4] = { textKey = "PRAISE_ARCANE_SURGE", size = 26, rgb = { 0.88, 0.48, 1.0 } },
 }
 
 ---@class RunecraftBoard
@@ -813,10 +814,10 @@ end
 function Board:SpawnWavePraise(step)
     local combo = COMBO_PRAISE[step.kind]
     if combo then
-        self:SpawnPopup(self.rows * 0.35, self.cols * 0.5 + 0.5, combo.text, combo.size, combo.rgb)
+        self:SpawnPopup(self.rows * 0.35, self.cols * 0.5 + 0.5, L[combo.textKey], combo.size, combo.rgb)
     elseif step.cascade >= 2 then
         local info = CASCADE_PRAISE[step.cascade] or ASCENDANT_PRAISE
-        self:SpawnPopup(self.rows * 0.45, self.cols * 0.5 + 0.5, info.text, info.size, info.rgb)
+        self:SpawnPopup(self.rows * 0.45, self.cols * 0.5 + 0.5, L[info.textKey], info.size, info.rgb)
     end
 end
 
@@ -864,7 +865,7 @@ end
 
 function Board:StepTutorialStepDone()
     local hasNext = self.game and self.game.tutorial and (self.game.tutorialStepIndex or 1) < #self.game.tutorial.steps
-    local msg = hasNext and "Well Done! Next Step..." or "Tutorial Complete!"
+    local msg = hasNext and L.POPUP_WELL_DONE or L.POPUP_TUT_COMPLETE
     local rgb = hasNext and TUT_NEXT_RGB or TUT_DONE_RGB
     self:SpawnPopup(self.rows * 0.45, self.cols * 0.5 + 0.5, msg, 26, rgb)
     Addon:PlaySound("QUEST_COMPLETED")
@@ -878,7 +879,7 @@ function Board:StepTutorialAdvance()
 end
 
 function Board:StepGameOver(step)
-    self:SpawnPopup(self.rows * 0.45, self.cols * 0.5 + 0.5, "No Moves Left!", 28, GAME_OVER_RGB)
+    self:SpawnPopup(self.rows * 0.45, self.cols * 0.5 + 0.5, L.POPUP_NO_MOVES, 28, GAME_OVER_RGB)
     Addon:PlaySound("IG_MAINMENU_CLOSE")
     self.queue[#self.queue + 1] = {
         type = "game_over_modal",

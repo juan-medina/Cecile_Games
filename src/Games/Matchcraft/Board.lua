@@ -28,6 +28,7 @@ local MISMATCH_RIM = { 0.96, 0.30, 0.32, 1.00 }
 local UP_RIM = { 0.22, 0.94, 0.88, 0.95 }
 
 ns.Matchcraft = ns.Matchcraft or {}
+local L = ns.Matchcraft.L
 
 ---@class MatchcraftBoard
 ---@field owner MatchcraftModule
@@ -425,7 +426,7 @@ function Board:TryFlip(idx)
         Addon:PlaySound("IG_QUEST_LIST_COMPLETE", "QUEST_COMPLETED")
 
         local x, y = self:CardCenterPos(idx)
-        local msg = (res.streak and res.streak >= 2) and ("MATCH! x" .. res.streak) or "MATCH!"
+        local msg = (res.streak and res.streak >= 2) and L.POPUP_MATCH_STREAK_FMT:format(res.streak) or L.POPUP_MATCH
         local col = (res.streak and res.streak >= 2) and COLORS.goldBright or COLORS.green
         self:SpawnPopupXY(x, y, msg, 18, col)
 
@@ -434,7 +435,7 @@ function Board:TryFlip(idx)
         if res.won then
             self.wonPending = true
             local dur = g.isTutorial and 0.95 or 1.25
-            self:SpawnCenterPopup(g.isTutorial and "STEP COMPLETE!" or "ALL PAIRS MATCHED!", 24, COLORS.goldBright)
+            self:SpawnCenterPopup(g.isTutorial and L.POPUP_STEP_COMPLETE or L.POPUP_ALL_MATCHED, 24, COLORS.goldBright)
             Addon:PlaySound("UI_BONUS_LOOT_ROLL_END", "QUEST_COMPLETED", "IG_QUEST_LIST_COMPLETE")
             self.anim:After(dur, function()
                 self.wonPending = false

@@ -6,13 +6,14 @@
 local _, ns = ...
 
 ns.Triadcraft = ns.Triadcraft or {}
+local L = ns.Triadcraft.L
 local CARDS = ns.Triadcraft.CARDS
 
 local STEPS = {
     {
-        title = "Basic Capture",
+        title = L.TUT_STEP_1_TITLE,
         icon = 134167, -- Stormwind Champion
-        prompt = "Click your card at the bottom, then click the glowing slot left of Kobold so your East 7 beats its West 4!",
+        prompt = L.TUT_STEP_1_PROMPT,
         ruleKey = "standard",
         fallenAce = false,
         targetCell = { 2, 1 },
@@ -24,27 +25,27 @@ local STEPS = {
         aiHand = {},
     },
     {
-        title = "Plus & Combo Chain",
+        title = L.TUT_STEP_2_TITLE,
         icon = 135862, -- Arcane Tactician icon
-        prompt = "PLUS rule: match the same edge-sum on 2+ sides (3+7=10 and 4+6=10) to flip both cards AND trigger a COMBO chain!",
+        prompt = L.TUT_STEP_2_PROMPT,
         ruleKey = "plus",
         fallenAce = false,
         targetCell = { 2, 2 },
         goalType = "plus_combo",
         board = {
-            { r = 1, c = 2, card = { id = 101, name = "Flameguard", stars = 3, ranks = { 5, 5, 7, 5 }, icon = 135819 }, owner = "AI" },
-            { r = 2, c = 3, card = { id = 102, name = "Frostweaver", stars = 3, ranks = { 4, 4, 8, 6 }, icon = 135848 }, owner = "AI" },
-            { r = 3, c = 3, card = { id = 103, name = "Murloc", stars = 1, ranks = { 4, 5, 5, 5 }, icon = 134170 }, owner = "AI" },
+            { r = 1, c = 2, card = { id = 101, name = L.TUT_CARD_101, stars = 3, ranks = { 5, 5, 7, 5 }, icon = 135819 }, owner = "AI" },
+            { r = 2, c = 3, card = { id = 102, name = L.TUT_CARD_102, stars = 3, ranks = { 4, 4, 8, 6 }, icon = 135848 }, owner = "AI" },
+            { r = 3, c = 3, card = { id = 103, name = L.CARD_2, stars = 1, ranks = { 4, 5, 5, 5 }, icon = 134170 }, owner = "AI" },
         },
         playerHand = {
-            { id = 104, name = "Arcane Tactician", stars = 3, ranks = { 3, 4, 5, 5 }, icon = 135862 },
+            { id = 104, name = L.TUT_CARD_104, stars = 3, ranks = { 3, 4, 5, 5 }, icon = 135862 },
         },
         aiHand = {},
     },
     {
-        title = "Reverse Rule",
+        title = L.TUT_STEP_3_TITLE,
         icon = 134169, -- Kobold
-        prompt = "REVERSE rule: lower numbers beat higher numbers! Place your 1-star Kobold in the glowing slot to capture both 5-star bosses!",
+        prompt = L.TUT_STEP_3_PROMPT,
         ruleKey = "reverse",
         fallenAce = false,
         targetCell = { 2, 2 },
@@ -57,6 +58,19 @@ local STEPS = {
         aiHand = {},
     },
 }
+
+local function RefreshLocale()
+    for i, step in ipairs(STEPS) do
+        step.title = L["TUT_STEP_" .. i .. "_TITLE"]
+        step.prompt = L["TUT_STEP_" .. i .. "_PROMPT"]
+    end
+    STEPS[2].board[1].card.name = L.TUT_CARD_101
+    STEPS[2].board[2].card.name = L.TUT_CARD_102
+    STEPS[2].board[3].card.name = L.CARD_2
+    STEPS[2].playerHand[1].name = L.TUT_CARD_104
+end
+
+if ns.Locale and ns.Locale.OnChange then ns.Locale.OnChange(RefreshLocale) end
 
 ---@class TriadcraftTutorials
 local Tutorials = {}

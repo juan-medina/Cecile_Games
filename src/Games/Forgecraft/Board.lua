@@ -23,6 +23,7 @@ local Animator = ns.Animator
 local Addon = ns.Addon
 
 ns.Forgecraft = ns.Forgecraft or {}
+local L = ns.Forgecraft.L
 local Game = ns.Forgecraft.Game
 
 local SLIDE_DUR = 0.11
@@ -36,13 +37,6 @@ local KEY_STRIDE = 16 -- Supports grids up to 15x15
 local FORGED_2048_RGB = { 1.00, 0.58, 0.12 }
 local MERGE_SCORE_RGB = { 0.30, 0.96, 0.72 }
 local TUT_RETRY_RGB = { 1.0, 0.72, 0.25 }
-
-local DIR_CUES = {
-    RIGHT = ">>>  DRAG RIGHT  >>>",
-    LEFT = "<<<  DRAG LEFT  <<<",
-    UP = "^^^  DRAG UP  ^^^",
-    DOWN = "vvv  DRAG DOWN  vvv",
-}
 
 local TIER_LABELS = {}
 for t = 1, Game.MAX_TIER do
@@ -445,16 +439,16 @@ function Board:ApplySlideResult(res)
     if #res.merges > 0 then
         if res.reached2048 then
             Addon:PlaySound("QUEST_COMPLETED")
-            self:SpawnCenterPopup("SULFURAS FORGED! (2048)", 22, FORGED_2048_RGB)
+            self:SpawnCenterPopup(L.POPUP_SULFURAS_2048, 22, FORGED_2048_RGB)
         elseif maxMergedTier >= 9 then
             Addon:PlaySound("QUEST_COMPLETED")
             local info = Game.GetTierInfo(maxMergedTier)
-            self:SpawnPopup(res.merges[1].r, res.merges[1].c, ("%s!"):format(info.name), 18, info.border)
+            self:SpawnPopup(res.merges[1].r, res.merges[1].c, L.POPUP_TIER_NAME_FMT:format(info.name), 18, info.border)
         elseif maxMergedTier >= 7 or res.newBestTier then
             Addon:PlaySound("IG_QUEST_LIST_COMPLETE")
             if res.newBestTier then
                 local info = Game.GetTierInfo(res.newBestTier)
-                self:SpawnPopup(res.merges[1].r, res.merges[1].c, ("NEW: %s (%d)"):format(info.name, info.value), 17, info.border)
+                self:SpawnPopup(res.merges[1].r, res.merges[1].c, L.POPUP_NEW_TIER_FMT:format(info.name, info.value), 17, info.border)
             end
         else
             Addon:PlaySound("IG_MAINMENU_OPTION_CHECKBOX_ON")
@@ -470,18 +464,18 @@ function Board:ApplySlideResult(res)
 
     if res.tutorialComplete then
         Addon:PlaySound("QUEST_COMPLETED")
-        self:SpawnCenterPopup("FORGED!", 22, COLORS.green)
+        self:SpawnCenterPopup(L.POPUP_FORGED, 22, COLORS.green)
         self.anim:After(OUTCOME_DELAY, function()
             self.owner:OnTutorialStepDone()
         end, "outcome")
     elseif res.tutorialRetry then
-        self:SpawnCenterPopup("No merges left — retrying!", 16, TUT_RETRY_RGB)
+        self:SpawnCenterPopup(L.POPUP_TUT_RETRY, 16, TUT_RETRY_RGB)
         self.anim:After(RETRY_DELAY, function()
             self.owner:OnTutorialRetry()
         end, "outcome")
     elseif res.gameOver then
         Addon:PlaySound("IG_MAINMENU_CLOSE")
-        self:SpawnCenterPopup("FORGE FULL!", 22, COLORS.red)
+        self:SpawnCenterPopup(L.POPUP_FORGE_FULL, 22, COLORS.red)
         self.anim:After(OUTCOME_DELAY, function()
             self.owner:OnGameOver()
         end, "outcome")
@@ -604,8 +598,8 @@ function Board:UpdateHoverTooltip(canInteract)
         local info = Game.GetTierInfo(tile.tier)
         local nextInfo = Game.GetTierInfo(tile.tier + 1)
         UI.ShowTooltip(self.tileLayer, "ANCHOR_CURSOR", ("%s (%d)"):format(info.name, info.value), {
-            { ("%s Relic"):format(info.rarity), 0.80, 0.85, 0.92 },
-            { ("Merge two -> %s (%d)"):format(nextInfo.name, nextInfo.value), 0.65, 0.72, 0.82 },
+            { L.TOOLTIP_RELIC_FMT:format(info.rarity), 0.80, 0.85, 0.92 },
+            { L.TOOLTIP_MERGE_FMT:format(nextInfo.name, nextInfo.value), 0.65, 0.72, 0.82 },
         }, info.border)
     end
 end
@@ -636,7 +630,7 @@ function Board:UpdateTutorialCue(canInteract)
     local dir = step and step.requireDir
     if canInteract and dir and self.game.state == STATE.PLAYING and not self:Busy() then
         self.tutBanner:SetAlpha(Ease.Pulse(self.time, 6, 0.55, 0.45))
-        local cue = DIR_CUES[dir]
+        local cue = L["CUE_" .. dir]
         if cue ~= self.lastTutText then
             self.lastTutText = cue
             self.tutBanner:SetText(cue)

@@ -38,6 +38,7 @@ read_globals = {
     "InCombatLockdown",
     "UnitOnTaxi",
     "GetBuildInfo",
+    "GetLocale",
     "GetCursorPosition",
     "GetMinimapShape",
     "GetItemIcon",
